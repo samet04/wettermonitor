@@ -1,0 +1,22 @@
+services:
+  wettermonitor:
+    build: .
+    image: wettermonitor:latest
+    container_name: wettermonitor
+    restart: unless-stopped
+    ports:
+      - "${WM_PORT:-8090}:8080"
+    volumes:
+      - wetter-data:/data        # Einstellungen, Karten-Cache und Archiv
+      # Docker-Status auf der Technik-Seite (optional, nur lesen; zusätzlich z. B. user: "0" setzen):
+      # - /var/run/docker.sock:/var/run/docker.sock:ro
+    # Eigene Einstellungen und Zugangsdaten stehen in der Datei .env (Vorlage: .env.example).
+    # Ohne .env startet der Monitor mit Standardwerten (Ort Berlin, ohne Home Assistant).
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+
+volumes:
+  wetter-data:
