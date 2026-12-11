@@ -1,395 +1,243 @@
 # Wettermonitor
 
-Minimalistischer Wettermonitor für 16:9-Displays (Vollbild, Kiosk). Animierte Illustrationen
-für Tag, Dämmerung, Nacht und alle Wetterlagen (klar, bewölkt, Nebel, Niesel, Regen, Starkregen,
-Schnee, Gewitter).
+🇬🇧 English · 🇩🇪 [Deutsch](README.de.md)
 
-![Wettermonitor – Übersicht](docs/screenshots/uebersicht.jpg)
+A self-hosted weather dashboard for 16:9 displays (full screen, kiosk mode), built for a wall-mounted monitor or a Raspberry Pi. Animated illustrations for day, dusk, night and every kind of weather (clear, cloudy, fog, drizzle, rain, heavy rain, snow, thunderstorms), official DWD radar and warnings, EUMETSAT satellite imagery and an optional Home Assistant integration. Everything runs in one small Docker container: Python standard library on the server, plain JavaScript in the browser, no build step.
+
+The interface is available in **English and German** (see [Language](#language)).
+
+![Wettermonitor – overview](docs/screenshots/en/overview.jpg)
 
 <table>
 <tr>
-<td><img src="docs/screenshots/radar.jpg" alt="Radar & Karten"><br><sub>Radar & Karten: DWD-Niederschlagsradar</sub></td>
-<td><img src="docs/screenshots/satellit.jpg" alt="Satellitenbild bei Nacht"><br><sub>Satellit (EUMETSAT GeoColour) bei Nacht</sub></td>
+<td><img src="docs/screenshots/en/sunny.jpg" alt="Sunny day"><br><sub>Standard design, sunny day</sub></td>
+<td><img src="docs/screenshots/en/storm-night.jpg" alt="Thunderstorm at night"><br><sub>Thunderstorm at night with a DWD warning</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/sonnig.jpg" alt="Sonniger Tag"><br><sub>Standard-Design, sonniger Tag</sub></td>
-<td><img src="docs/screenshots/gewitter-nacht.jpg" alt="Gewitter nachts"><br><sub>Gewitter nachts, mit DWD-Warnung</sub></td>
+<td><img src="docs/screenshots/en/fog-hours.jpg" alt="Fog in the morning with hourly forecast"><br><sub>Morning fog, next 24 hours on the right</sub></td>
+<td><img src="docs/screenshots/en/liquid-week.jpg" alt="Liquid Glass design with week overview"><br><sub>“Liquid Glass” design with week overview</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/nebel-stunden.jpg" alt="Nebel am Morgen mit Stundenvorhersage"><br><sub>Nebel am Morgen, rechts die nächsten 24 Stunden</sub></td>
-<td><img src="docs/screenshots/liquid-woche.jpg" alt="Design Liquid Glass mit Wochenübersicht"><br><sub>Design „Liquid Glass“ mit Wochenübersicht</sub></td>
+<td><img src="docs/screenshots/en/graphite.jpg" alt="Graphite design"><br><sub>“Graphite” design</sub></td>
+<td><img src="docs/screenshots/en/graphite-snow.jpg" alt="Graphite design with snow"><br><sub>“Graphite” in snowfall</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/design-graphit.jpg" alt="Design Graphit"><br><sub>Design „Graphit“</sub></td>
-<td><img src="docs/screenshots/graphit-schnee.jpg" alt="Design Graphit bei Schnee"><br><sub>„Graphit“ bei Schneefall</sub></td>
+<td><img src="docs/screenshots/en/dramatic.jpg" alt="Dramatic design"><br><sub>“Dramatic” design</sub></td>
+<td><img src="docs/screenshots/en/dramatic-evening.jpg" alt="Dramatic design in the evening"><br><sub>“Dramatic” in the evening, sky & environment</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/design-dramatisch.jpg" alt="Design Dramatisch"><br><sub>Design „Dramatisch“</sub></td>
-<td><img src="docs/screenshots/dramatisch-abend.jpg" alt="Design Dramatisch am Abend"><br><sub>„Dramatisch“ am Abend</sub></td>
+<td><img src="docs/screenshots/radar.jpg" alt="Radar & maps"><br><sub>Radar & maps: DWD precipitation radar (German UI, real data)</sub></td>
+<td><img src="docs/screenshots/satellit.jpg" alt="Satellite image at night"><br><sub>Satellite (EUMETSAT GeoColour) at night (German UI, real data)</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/radar-dramatisch.jpg" alt="Radarseite im Design Dramatisch"><br><sub>Radarseite im Design „Dramatisch“</sub></td>
-<td><img src="docs/screenshots/aussen.jpg" alt="Außensensoren aus Home Assistant"><br><sub>Außen & Raumluft (Home Assistant)</sub></td>
+<td><img src="docs/screenshots/en/outdoor.jpg" alt="Outdoor sensors from Home Assistant"><br><sub>Outdoor & indoor air (Home Assistant)</sub></td>
+<td><img src="docs/screenshots/en/system.jpg" alt="System & network"><br><sub>System & network</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/einstellungen-design.jpg" alt="Einstellungen: Gerät & Design"><br><sub>Einstellungen: Design und Leistung je Gerät</sub></td>
-<td><img src="docs/screenshots/einstellungen-anzeige.jpg" alt="Einstellungen: Anzeige"><br><sub>Einstellungen: Ansicht, Einheiten, rechte Spalte</sub></td>
+<td><img src="docs/screenshots/en/settings-design.jpg" alt="Settings: device & design"><br><sub>Settings: design and performance per device</sub></td>
+<td><img src="docs/screenshots/en/settings-display.jpg" alt="Settings: display"><br><sub>Settings: language, view, units, right column</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/einstellungen-himmel.jpg" alt="Einstellungen: Himmel & Umwelt"><br><sub>Einstellungen: Himmel & Umwelt</sub></td>
-<td><img src="docs/screenshots/einstellungen-seiten.jpg" alt="Einstellungen: Seiten & Funktionen"><br><sub>Einstellungen: Seiten ein- und ausschalten</sub></td>
-</tr>
-<tr>
-<td><img src="docs/screenshots/technik.jpg" alt="Technik"><br><sub>Technik & Netzwerk</sub></td>
-<td align="center"><img src="docs/screenshots/handy.jpg" alt="Handy-Ansicht" width="200"><br><sub>Handy-Ansicht</sub></td>
+<td><img src="docs/screenshots/en/settings-sky.jpg" alt="Settings: sky & environment"><br><sub>Settings: sky & environment</sub></td>
+<td align="center"><img src="docs/screenshots/en/phone.jpg" alt="Phone view" width="200"><br><sub>Phone view</sub></td>
 </tr>
 </table>
 
-<sub>Übersicht, Radar, Satellit, „Graphit“ und „Dramatisch“ zeigen echte Daten; die übrigen Bilder sind im Demo-Modus (`DEMO=1`) mit Testdaten entstanden.</sub>
+<sub>The radar and satellite pictures show real data; all other pictures were taken in demo mode (`DEMO=1`) with test data.</sub>
 
-## Starten
+## Quick start
 
-Voraussetzung: Docker mit Compose v2 (ab 2.24).
+Requirement: Docker with Compose v2 (2.24 or newer).
 
-    cp .env.example .env      # Einstellungen anpassen (Ort, Home Assistant …) – optional
+    git clone https://github.com/samet04/wettermonitor.git
+    cd wettermonitor
+    cp .env.example .env      # adjust settings (location, language, Home Assistant …) – optional
     docker compose up -d --build
 
-Dann `http://<server>:8090` im Browser öffnen (am Monitor mit F11 / Kiosk-Modus).
-Ort ändern: Zahnrad oben rechts → Stadt oder PLZ eintippen → auswählen.
-Der Ort wird im Volume gespeichert und gilt für alle Displays.
+Then open `http://<server>:8090` in a browser (on the display use F11 or kiosk mode).
+To change the location: gear icon at the top right → type a city or postcode → choose it. The location is stored in the data volume and applies to all displays.
 
-Alle Einstellungen per Umgebungsvariable stehen kommentiert in **`.env.example`**. Zugangsdaten (Home-Assistant-Token, Telegram, `API_TOKEN` …) gehören nur in deine eigene `.env`, die nicht mit veröffentlicht wird (`.gitignore`). Ohne `.env` startet der Monitor mit Standardwerten (Berlin, ohne Home Assistant).
+All environment options are listed, with comments, in **`.env.example`**. Credentials (Home Assistant token, Telegram, `API_TOKEN` …) belong only in your own `.env`, which is excluded from git (`.gitignore`). Without a `.env` the monitor starts with defaults (Berlin, German interface, no Home Assistant).
 
-Ältere Compose-Version ohne `required: false`? Dann die beiden Zeilen `path:`/`required:` in der `docker-compose.yml` durch `- .env` ersetzen und die `.env` anlegen.
+Older Compose without `required: false`? Replace the two lines `path:` / `required:` in `docker-compose.yml` with `- .env` and create the `.env` file.
 
-## Sicherheit
+## Language
 
-- Gedacht fürs **Heimnetz**. Einstellungen, Listen und die Debug-Seite sind ohne Anmeldung erreichbar.
-- Nicht ungeschützt ins Internet stellen. Für Zugriff von außen (Android-App, Cloudflare Tunnel o. Ä.) `API_TOKEN` setzen – dann brauchen Zugriffe von außerhalb des Heimnetzes das Token.
-- Der Home-Assistant-Token bleibt auf dem Server und wird nie an Browser ausgeliefert.
-- Der Container läuft als normaler Benutzer (uid 10001), nicht als root. Den Docker-Socket nur bei Bedarf und nur lesend einbinden.
+The interface comes in German (default) and English. Choose one of:
 
-## Inhalt
+- **Settings → Display → Language** – applies to all displays; the pages reload by themselves.
+- `WM_LANG=en` in the `.env` – default language for a fresh installation.
+- `?lang=en` (or `?lang=de`) appended to the address – for one device only, e.g. `http://<server>:8090/?lang=en`.
 
-* aktuelles Wetter: Temperatur, Wind, Luftfeuchtigkeit, Regenwahrscheinlichkeit
-* die nächsten drei Tage
-* DWD-Warnungen (Stufe 1 gelb, 2 orange, 3 rot, 4 violett), dezent oben; Klick öffnet Details
-* Regenradar des DWD (Verlauf 90 Min. + Prognose 60 Min.), automatische Aktualisierung alle 5 Min.
+Dates, times and numbers follow the language (e.g. “Friday 11 December”, “12.5 °C”). Push messages and voice announcements are sent in the chosen language. Text that comes from outside sources is shown as delivered: DWD warning texts (the DWD publishes in German), news headlines, calendar entries, football club names and the names of your Home Assistant devices. For an English voice on a Raspberry Pi install `espeak-ng` (see [Voice announcements](#voice-announcements)).
 
-## Datenquellen
+The translation lives in `app/static/i18n/en.json` (German → English). Missing a word? Add a line there; the server picks up the change without a restart.
 
-| Was | Quelle |
-|---|---|
-| Wetter | Open-Meteo (DWD-ICON-Modelle, kein API-Key) |
-| Ortssuche | Open-Meteo Geocoding |
-| Warnungen | DWD über Bright Sky (`api.brightsky.dev/alerts`) |
-| Radar | DWD GeoServer WMS `maps.dwd.de` (`Niederschlagsradar`, `Radar_wn-product_1x1km_ger`) |
-| Wetterkarten, Satellit | DWD GeoServer (`maps.dwd.de`), EUMETSAT EUMETView (`view.eumetsat.int`) |
-| Grundkarte | Esri World Dark Gray, Rückfall OpenStreetMap (änderbar mit `TILE_URL`) |
-| Information | RSS-Feeds (Standard Tagesschau), OpenLigaDB, aWATTar |
+## Security
 
-Der Container braucht ausgehenden Internetzugriff auf diese Hosts.
+- Made for your **home network**. Settings, lists and the debug page can be reached without logging in.
+- Do not expose it to the internet unprotected. For access from outside (Android app, Cloudflare Tunnel or similar) set `API_TOKEN` – requests from outside the home network then need the token.
+- The Home Assistant token stays on the server and is never sent to a browser.
+- The container runs as a normal user (uid 10001), not as root. Mount the Docker socket only if you need it, and read-only.
 
-**Nutzungsbedingungen der Datenquellen** – der Monitor zeigt die Quellenangaben an; bitte nicht entfernen:
-- **Deutscher Wetterdienst:** Geodaten unter CC BY 4.0 bzw. GeoNutzV, Quelle „Deutscher Wetterdienst“ nennen.
-- **Open-Meteo:** kostenlos für nicht-kommerzielle Nutzung, Daten unter CC BY 4.0. Für kommerzielle Nutzung ist ein Tarif von Open-Meteo nötig.
-- **EUMETSAT:** Bilder mit Quellenangabe „© EUMETSAT“; es gelten die Datenrichtlinien von EUMETSAT.
-- **Esri / OpenStreetMap:** Quellenangabe „© Esri, © OpenStreetMap-Mitwirkende“; die Nutzungsbedingungen von Esri und die Tile Usage Policy von OpenStreetMap gelten. Bei viel Verkehr einen eigenen Kachelanbieter per `TILE_URL` eintragen.
-- Bitte die Dienste schonen: Kachel-Vorladen und Archiv sind standardmäßig aus (siehe „Karten-Cache“).
+## Features
 
-## Lizenz
+**Weather page**
+- Current weather: temperature, feels-like, wind, humidity, chance of rain, the next three days. Tap a tile for details (day details with morning/midday/evening/night and hourly curve; wind, humidity and rain details).
+- **Right column**, rotating if several are on: rain radar (90 min history + 60 min nowcast), more days, next 24 hours, week overview (10 days), sky & environment, tips & indoor air, everyday & home.
+- **Hints below the temperature**: rain countdown (“Rain in approx. 25 min · lasts approx. 45 min”, from Open-Meteo 15-minute data), clothing and activity tips, comparison with yesterday, heating tip, measured vs. forecast (Home Assistant).
+- **Sky & environment**: sun arc, moon phase, UV index, air quality, pollen (in season), water level of the nearest gauge within 30 km (PEGELONLINE, Germany).
+- **Everyday & home**: laundry drying index, air feel (dew point), starry sky tonight, heating tip, history & records (daily record, average since 2010, last 30 days), Home Assistant tiles (e.g. solar, consumption).
+- **DWD warnings** (level 1 yellow to 4 purple): a new warning first appears as a large window, then shrinks to a pill next to the clock. Test any level under Settings → Device & design.
+- **Multiple locations**: main location plus up to 6 more, optionally rotating (30 s to 5 min).
+- **Night mode & schedule**: dim or black at fixed times or after sunset; e.g. hourly view in the morning, radar during the day, outdoor page in the evening.
+- **Focus mode** (key `F`): only the current weather. **Idle clock** after a few minutes without touch. **Swipe gestures**, seasonal decoration.
+- **Offline display**: if the connection drops, the last data stays on screen with “As of HH:MM”.
 
-Der Wettermonitor steht unter der MIT-Lizenz (`LICENSE`). Mitgeliefert werden: Leaflet (BSD-2-Clause, `app/static/vendor/leaflet/LICENSE`), QR Code Generator von Kazuhiko Arase (MIT, Hinweis in `app/static/vendor/qrcode.js`) und die Schrift Inter (SIL Open Font License 1.1, `app/static/fonts/OFL.txt`).
+**More pages** (bar at the bottom: Weather · Radar · Home · Smart Home · Information · System). Each page can be turned off under Settings → Pages & features; after a set time without touch the monitor returns to the weather page.
 
-## Vorschau aller Wetterlagen
+| Page | Address | Content |
+|---|---|---|
+| Radar & maps | `/radar` | DWD radar up to 8 h back, nowcast, warnings, lightning, storm tracking, pollen, forecast maps, EUMETSAT satellite (Europe, up to 48 h), thunderstorm mode, multiview |
+| Outdoor | `/aussen` | Outdoor sensors from Home Assistant with 24-hour curves, indoor air |
+| Home | `/zuhause` | Calendar (iCal links), shopping list, to-do, notice board (shown on all displays), kitchen timer, countdowns |
+| Smart Home | `/smart` | Switch lights, scenes, blinds and thermostats, who is home, door camera, music, “appliance running” |
+| Information | `/info` | News (RSS), Bundesliga (OpenLigaDB), electricity price with the cheapest 3 hours (aWATTar, Germany/Austria) |
+| System | `/technik` | CPU/RAM/temperature/storage, Docker containers, network check, guest Wi-Fi QR code |
+| Remote | `/remote` | Phone remote control: view, location, pages, night mode, test warning, reload displays |
+| Status | `/status` | Status of all data sources |
+| Map debug | `/debug` | Live view of map loading, cache and DWD requests |
 
-    http://<server>:8090/?preview=1                      automatischer Durchlauf
-    http://<server>:8090/?scene=thunder&phase=night&warn=3
+**Designs** (Settings → Device & design, per device): *Standard* (colourful sky), *Liquid Glass* (glass with edge light), *Graphite* (calm and dark, own layout) and *Dramatic* (stormy sky, large delicate type, own layout). Performance levels *High / Balanced / Economy / Minimal* – use *Economy* on a Raspberry Pi 4. Try them via the address: `?theme=liquid|graphite|dramatic`, `?perf=high|mid|low|min`.
 
-`scene`: clear, mostly, partly, cloudy, fog, drizzle, rain, heavy, snow, thunder
-`phase`: night, dawn, day, dusk · `warn`: Stufen, z. B. `1,3` · `temp`: Temperatur
-Mit `DEMO=1` liefert der Server komplett synthetische Daten (auch Radar), ganz ohne Internet.
+**Phone view**: the interface adapts automatically to screens up to 820 px wide (force with `?mobile=1` / `?mobile=0`).
 
-## Hinweise
+## Home Assistant (optional)
 
-* Die Seite skaliert eine feste 1920×1080-Fläche auf jedes Fenster und bleibt immer 16:9.
-* Auf schwacher Hardware schaltet die Oberfläche automatisch Unschärfe-Effekte und Partikel herunter.
-* Es gibt keine Anmeldung: Wer die Seite im Netzwerk erreicht, kann den Ort ändern.
+Set `HA_URL` and `HA_TOKEN` (long-lived access token: HA → Profile → Security) in the `.env`. Then choose sensors directly in the settings menu:
 
+- **Outdoor page**: up to 8 sensors (`HA_SENSORS=entity_id|Name,…` as an alternative); the first one is the main value.
+- **Indoor air (CO₂ monitor)**: CO₂, humidity, temperature and window sensor (`ROOM_CO2`, `ROOM_HUM`, `ROOM_TEMP`, `ROOM_WINDOW`). From 1000 ppm a yellow “Please air the room” notice appears, from 1500 ppm a red one, with an airing tip matching the outdoor temperature. A second room can be added.
+- **Window sensor**: notices “Window opened / closed”, “Window is still open” in the cold, “window can be closed” once the air is fresh.
+- **Home tiles** (`HA_TILES`), **Smart Home** devices, **doorbell** with camera image, **appliance done** (washing machine via power sensor).
+- **Events to Home Assistant** (optional): `wettermonitor_warnung`, `wettermonitor_frost`, `wettermonitor_sturm`, `wettermonitor_hitze`, plus the sensors `sensor.wettermonitor_temperatur`, `_boeen`, `_regen_in_min`, `_warnstufe`. Example automation:
 
-## Neu: Bedienung & Ansichten
-
-- **Kacheln antippen/anklicken**: Tageskacheln (Morgen, Dienstag, …) öffnen Tagesdetails (Morgens/Mittags/Abends/Nachts + Stundenverlauf); Wind-, Feuchte- und Regenkachel öffnen jeweils eigene Details. Die Kachel vergrößert sich weich und kehrt beim Schließen (X, Esc, Klick) an ihren Platz zurück.
-- **Regenradar ausblenden** (Radar-Symbol oben rechts oder Taste `R`): rechts erscheinen stattdessen die weiteren vier Tage.
-- **Fokus-Modus** (Symbol oben rechts oder Taste `F`): nur das aktuelle Wetter, keine Kacheln.
-- **Einstellungen** (Zahnrad): Ort, Ansicht, rechte Spalte, Windeinheit (km/h, m/s, Beaufort), Animationen (voll/reduziert). Ansicht/Anzeige werden pro Display im Browser gespeichert; per URL überschreibbar: `?view=focus&radar=0&wind=ms&anim=reduced`.
-
-## Karte & Radar
-
-- Die Grundkarte nutzt jetzt schlüsselfreie Kacheln (Esri Dark Gray, Rückfall OpenStreetMap). Anpassbar mit `TILE_URL`, `TILE_LABELS_URL`, `TILE_FALLBACK_URL`, `TILE_ATTRIBUTION`, `TILE_MAX_ZOOM`.
-- Radarebenen: `RADAR_LAYER_PAST`, `RADAR_LAYER_FCST`. Die Zeitschritte werden aus dem WMS-GetCapabilities des DWD gelesen.
-- Diagnose, falls keine Prognose erscheint: `http://<server>:<Port>/api/radar/debug` aufrufen (zeigt gefundene Zeiten je Ebene) sowie `docker logs wettermonitor`.
-
-
-## Sensorseite /aussen (Home Assistant)
-
-`http://<server>:<Port>/aussen` zeigt Außentemperatur und Luftfeuchtigkeit aus Home Assistant mit 24-Stunden-Verlauf. In der `.env` eintragen: `HA_URL` (z. B. `http://192.168.1.10:8123`), `HA_TOKEN` (langlebiges Zugriffstoken: Profil → Sicherheit) und `HA_SENSORS` (`entity_id|Name`, Komma-getrennt; der erste Sensor ist der große Wert). Das Token bleibt auf dem Server.
-Beide Seiten im Wechsel anzeigen (z. B. am Pi): `http://<server>:<Port>/?swap=45` – wechselt alle 45 Sekunden.
-
-## Warnungen
-
-Neue Warnungen erscheinen zuerst eine Minute lang als großes Fenster mit allen Informationen und schrumpfen danach zu einer Pille neben der Uhr (Klick auf die Pille öffnet das Fenster wieder). Unter Einstellungen → „Testwarnung" lässt sich jede Stufe 10 Sekunden lang ausprobieren. Das Symbol mit dem Thermometer oben rechts öffnet `/aussen`, das Wolkensymbol dort führt zurück.
-
-## Leistungsstufen
-
-Einstellungen → „Leistung": **Hoch** (alle Effekte), **Ausgewogen** (weniger Regen/Schnee, keine Glas-Unschärfe), **Sparsam** (zusätzlich ruhige Wolken, 30 Bilder/s, einfachere Schatten – für den Raspberry Pi 4), **Minimal** (stehendes Bild). Per Adresse vorgebbar: `?perf=high|mid|low|min` (das alte `?anim=reduced` entspricht „Ausgewogen").
-
-## Theme „Liquid Glass"
-
-Einstellungen → „Design" → „Liquid Glass" (oder `?theme=liquid`). Optisch an [QuickLiquid](https://github.com/amarnath3003/quickLiquid) angelehnt, aber reines CSS: Glas mit Randlicht, federnde Druck-Animation, Einblend-Animation, mitlaufendes Licht am Mauszeiger (nur Leistung „Hoch") und ein gleitender Auswahl-Indikator in den Schaltern. Die echte Lichtbrechung der Bibliothek (SVG-Filter) wird nicht mehr benutzt, weil sie auch auf starken PCs ruckelte. Nur große Flächen haben einen Hintergrundfilter; bei „Sparsam"/„Minimal" entfällt er ganz.
-
-## Neue Funktionen (Einstellungen → Seitenleiste)
-
-Die Einstellungen haben jetzt Kategorien: **Orte · Anzeige · Hinweise · Himmel & Umwelt · Nacht & Zeitplan · Home Assistant · Gerät & Design**.
-Alles außer *Design* und *Leistung* wird auf dem Server gespeichert und gilt für **alle Displays** (und die Handy-Fernbedienung).
-
-- **Rechte Spalte, vier Anzeigen:** Regenradar, Weitere Tage, *Nächste 24 Stunden* (Temperatur, Regen, Wind, gefühlt) und *Himmel & Umwelt*. Mehrere gleichzeitig eingeschaltet → Wechsel im Takt; Knopf oben (Radar-Symbol) oder Taste `R` schaltet von Hand weiter.
-- **Hinweise unter der Temperatur:** Regenhinweis („Regen in ca. 25 Min. · dauert ca. 45 Min.“, aus den 15-Minuten-Daten von Open-Meteo), Kleidungs-/Aktivitätstipps (Jacke, Schirm, Wäsche, Grillen, Radfahren, UV, Sturm) und Messwert-gegen-Vorhersage (Home Assistant). Passt nicht alles nebeneinander, wechseln die Hinweise seitenweise.
-- **Himmel & Umwelt:** Sonnenbogen, Mondphase, UV-Index, Luftqualität und Pollenflug (Open-Meteo/CAMS, Pollen nur in der Saison), Pegelstand der nächsten Messstelle im Umkreis von 30 km (PEGELONLINE). Jede Karte einzeln schaltbar.
-- **Mehrere Orte:** Hauptort + bis zu 6 weitere Orte, optional im Wechsel (30 s bis 5 Min.).
-- **Nachtmodus:** zu festen Zeiten abdunkeln oder schwarz. Antippen weckt für 1 Minute. Ein Browser kann den Monitor nicht ausschalten; am Raspberry Pi (Bookworm/labwc) geht das z. B. per Cron:
-  `wlr-randr --output HDMI-A-1 --off` (abends) und `wlr-randr --output HDMI-A-1 --on` (morgens). Den Ausgangsnamen zeigt `wlr-randr`.
-- **Zeitplan:** z. B. ab 6 Uhr 24-Stunden-Ansicht, ab 10 Uhr Radar, ab 18 Uhr die Seite „Außen“.
-- **Home Assistant:** Sensoren für die Seite „Außen“ direkt im Menü auswählen (bis zu 8; ab 4 Sensoren als Kacheln), Vergleich Messwert ↔ Vorhersage mit „Ø Abweichung heute“. Optional meldet der Server Ereignisse an HA: `wettermonitor_warnung`, `wettermonitor_frost`, `wettermonitor_sturm`, `wettermonitor_hitze`. Beispiel-Automation:
   ```yaml
   trigger:
     - platform: event
       event_type: wettermonitor_sturm
   action:
     - service: cover.open_cover
-      target: { entity_id: cover.wohnzimmer }
+      target: { entity_id: cover.living_room }
   ```
-- **Offline-Anzeige:** Fällt die Verbindung aus, zeigt der Monitor die letzten Daten mit „Stand HH:MM“.
-- **Handy-Fernbedienung:** `http://<NAS-IP>:<Port>/remote` – Anzeige, Ort, Nachtmodus, Testwarnung und „Displays neu laden“.
 
-## Noch mehr Funktionen
+## Notifications
 
-**Raumluft (CO₂-Monitor aus Home Assistant)** – Sensoren im Menü unter *Raumluft* auswählen oder per `ROOM_CO2`, `ROOM_HUM`, `ROOM_TEMP` setzen. Ab 1000 ppm erscheint eine **gelbe** Meldung „Bitte lüften“, ab 1500 ppm eine **rote** „Dringend lüften!“ – auf der Hauptseite und auf `/aussen`, mit Lüftungstipp passend zur Außentemperatur. „Verstanden“ blendet die Meldung 15 bzw. 5 Minuten aus. Schwellen einstellbar.
+**Push to your phone** (works even when no display is on). Targets in the `.env`, switches under Settings → Announcements & push:
 
-**Neue Anzeigen (rechte Spalte):** *Wochenübersicht* (10 Tage mit Temperaturband, Regen, Sonnenstunden) und *Tipps & Raumluft* (Raumluft-Verlauf, Joggen/Wäsche/Gießen, Sonnenstunden, Niederschlag 7 Tage zurück/voraus und letzte 24 h).
-
-**Weitere Funktionen (alle im Einstellungsmenü schaltbar):** Regen-Countdown als große Einblendung, Frost-/Hitzewarnung für Pflanzen, Nachtmodus nach Sonnenuntergang, Wischgesten, Uhr bei Inaktivität, Jahreszeiten-Deko, Export/Import der Einstellungen, Statusseite `/status`.
-
-**Home Assistant:** Bei aktivierter Meldung („Ereignisse an Home Assistant melden“) legt der Monitor zusätzlich die Sensoren `sensor.wettermonitor_temperatur`, `_boeen`, `_regen_in_min` (−1 = kein Regen in Sicht) und `_warnstufe` an – damit lassen sich Automationen bauen (statt MQTT, ohne zusätzlichen Broker).
-
-## Alltag, Fenster, Ansagen & Push (neu)
-
-**Panel „Alltag & Zuhause“** (Einstellungen → Anzeige → Rechte Spalte, Karten unter „Himmel & Umwelt“ einzeln schaltbar):
-Wäsche-Trockenindex (0–100 aus Luftfeuchte, Wind, Wolken, Regen – mit bester Zeit zum Aufhängen), Luftgefühl (Taupunkt, gefühlte Temperatur),
-Sternenhimmel heute Nacht (Wolken + Mondlicht), Heizungs-Tipp (heute gegen morgen), Chronik & Rekorde (Tagesrekord, Mittel seit 2010,
-letzte 30 Tage – aus dem Open-Meteo-Archiv, ca. 5 Tage verzögert) und frei wählbare **Zuhause-Kacheln**.
-
-**Fenstersensor.** Einstellungen → Raumluft → Fenstersensor, oder `ROOM_WINDOW` in der `.env`.
-„an“ bedeutet offen – zeigt der Monitor es vertauscht an, den Schalter „Zustand umkehren“ einschalten.
-Bei offenem Fenster bleibt die CO₂-Meldung aus (du lüftest ja schon). Ist die Luft wieder frisch (unter 700 ppm), steht unter der Temperatur
-„Fenster kann wieder zu“. Bleibt das Fenster bei Kälte zu lange offen (einstellbar: nach 10/20/30/60 Min., unter 0/5/10/15 °C), erscheint ein
-blaues Fenster „Fenster ist noch offen“.
-
-**Zweiter Raum.** Einstellungen → Raumluft → Zweiter Raum: eigener CO₂-/Feuchte-/Temperatur-/Fenstersensor, eigene Karte, eigene Meldung mit Raumnamen.
-
-**Vergleich zu gestern und Heizungs-Tipp** erscheinen als Hinweise unter der Temperatur (Einstellungen → Hinweise).
-
-**Zuhause-Kacheln (Strom, Solar).** Einstellungen → Home Assistant → Kacheln: bis zu 4 Sensoren (z. B. Solarleistung, Hausverbrauch) werden groß angezeigt.
-Alternativ per `HA_TILES: "sensor.solar_leistung|Solar,sensor.hausverbrauch|Verbrauch"`.
-
-**Sprachansage** (Einstellungen → Ansagen & Push). Nutzt die Sprachausgabe von Chromium. Am Raspberry Pi:
-```bash
-sudo apt install speech-dispatcher espeak-ng      # deutsche Stimme: espeak-ng -v de
-```
-und Chromium mit `--autoplay-policy=no-user-gesture-required` starten (sonst blockiert der Browser Ton ohne vorherige Berührung).
-Mit „Ansage testen“ prüfen. Gesprochen wird bei neuer Unwetterwarnung, Regen in Kürze, CO₂-Meldung und Fenster in der Kälte
-(jede Ansage höchstens alle 15–60 Minuten).
-
-**Push aufs Handy** (auch wenn kein Display an ist). Ziele in der `.env`, Schalter unter Einstellungen → Ansagen & Push:
 ```sh
-HA_NOTIFY=notify.mobile_app_dein_handy   # Dienst der Home-Assistant-App (Entwicklerwerkzeuge → Aktionen → "notify.mobile_app_…")
-# oder Telegram: Bot mit @BotFather anlegen, mit dem Bot schreiben, Chat-ID z. B. über @userinfobot
+HA_NOTIFY=notify.mobile_app_your_phone   # Home Assistant app service
+# or Telegram: create a bot with @BotFather, write to it, get the chat ID e.g. via @userinfobot
 TELEGRAM_TOKEN=123456:ABC…
 TELEGRAM_CHAT=123456789
+# or ntfy (for server rules)
+NTFY_URL=https://ntfy.sh/a-long-secret-topic
 ```
-Gemeldet wird: Wetterwarnung ab Stufe 2, Regen in 15 Minuten, Nachtfrost, Fenster zu lange offen bei Kälte, CO₂ über dem Alarmwert länger als 10 Minuten
-(jede Meldung einmal pro Ereignis). „Testnachricht senden“ prüft die Einrichtung. Tokens gehören nur in die `.env`, nicht weitergeben.
 
-**Mehrere Orte im Wechsel** gab es schon: Einstellungen → Orte → „Orte im Wechsel anzeigen“.
+Notified events: weather warning from level 2, rain in 15 minutes, night frost, window open too long in the cold, CO₂ above the alarm level for more than 10 minutes (each once per event). “Send test message” checks the setup.
 
+### Voice announcements
 
-## Mehrere Seiten & Meldungen (neu)
+Settings → Announcements & push. Uses the browser's speech output (Chromium). On a Raspberry Pi:
 
-Unten rechts sitzt eine Leiste zum Wechseln: **Wetter · Zuhause · Smart Home · Information · Technik**. Nach einigen Sekunden ohne Berührung wird sie abgedunkelt; nach der eingestellten Zeit (Standard 5 Min.) springt der Monitor von selbst zurück zum Wetter. Von der Handy-Fernbedienung (`/remote`) kannst du jede Seite aufrufen. Alles einstellbar unter **Einstellungen → Seiten & Funktionen**.
+```bash
+sudo apt install speech-dispatcher espeak-ng
+```
 
-| Seite | Adresse | Inhalt |
+and start Chromium with `--autoplay-policy=no-user-gesture-required`. The monitor speaks on new severe weather warnings, rain soon, poor indoor air and an open window in the cold (each announcement at most every 15–60 minutes).
+
+## Radar & maps
+
+- Timeline with scrubber, history 1 / 3 / 8 h (satellite up to 48 h), speed 1×–8×, opacity, space bar and arrow keys, full screen (`F`), auto-update every minute.
+- **Maps**: precipitation radar, radar + nowcast, RADOLAN, lightning, warnings (tap for all warnings at that spot), storm tracking (cells, track, forecast cone; tap for cell data such as hail probability), pollen, UV, temperature, wind, pressure, rain amount, feels-like and more. **Satellite** (EUMETSAT): GeoColour, true colour, infrared, cloud type, fog, thunderstorm RGB, air masses, water vapour, rapid scan, rain rate, lightning, snow, dust, volcanic ash, fires.
+- **Fast / Sharp**: one image from the server cache, or sharp tiles that stay crisp when you zoom in.
+- **Thunderstorm mode** (several maps stacked on one timeline, distance rings 25/50/100 km) and **Multiview** (2 or 4 maps side by side).
+- **Thunderstorm window**: on a thunderstorm warning the weather page opens the thunderstorm monitor for a set time.
+- **Choose maps**: hide maps you don't need; they are then no longer preloaded.
+- The DWD maps cover Germany; satellite images cover Europe. Warnings, radar and storm tracking are only available for Germany.
+
+### Map cache, archive, consideration for the DWD
+
+The server loads map images, caches them in memory and on disk (`/data/mapcache`) and shares them between all displays. To go easy on the services, tile preloading and the archive are **off** by default:
+
+| Variable | Default | Meaning |
 |---|---|---|
-| Zuhause | `/zuhause` | Kalender (iCal-Links), Einkaufsliste, To-do, Pinnwand (Nachricht erscheint auf allen Displays), Küchentimer, Countdowns |
-| Smart Home | `/smart` | Lichter/Schalter/Szenen/Rollläden/Thermostate schalten, Wer ist zuhause, Türkamera, Musik-Steuerung, „Gerät läuft“ |
-| Information | `/info` | Nachrichten (RSS), Bundesliga (OpenLigaDB), Strompreis mit günstigsten 3 Stunden (aWATTar) |
-| Technik | `/technik` | CPU/RAM/Temperatur/Speicher, Docker-Container, Netzwerk-Check, QR-Code fürs Gäste-WLAN |
+| `MAP_WARM` | `1` | preload map images (latest first, then history) |
+| `MAP_TILE_WARM` | `0` | also preload tiles for sharp mode around your locations |
+| `MAP_ARCHIVE` | `0` | keep images of selected maps for days (📅 button in the player) |
+| `MAP_DISK_MB` | `3000` | size of the disk cache |
+| `MAP_DWD_PARALLEL` | `4` | simultaneous requests to DWD/EUMETSAT |
+| `MAP_WAIT_S` | `4` | max. wait for a tile before answering from the cache |
 
-**Meldungen oben:** Bei jeder Änderung des Fenstersensors erscheint auf *allen* Seiten und Displays oben „Fenster geöffnet“ bzw. „Fenster geschlossen“ (abschaltbar unter Raumluft → „Meldung bei jeder Änderung“; mit Sprachansage und optional als Push aufs Handy). Ebenso: Türklingel (mit Kamerabild), „Waschmaschine ist fertig“, neue Pinnwand-Nachricht. Unter Ansagen & Push gibt es Testknöpfe.
+If a map service refuses requests or is down, preloading pauses automatically (1 to 16 minutes) and the radar page shows a notice; pages keep working from the cache. More options (zoom levels, radius, archive size …) are in `.env.example`. Diagnostics: `/api/map/test?layer=Wind`, `/api/map/scale?layer=UV`, `/api/radar/debug`, `/debug`.
 
-Hinweise zur Einrichtung:
-- **Kalender**: iCal-Link in Einstellungen eintragen oder `CAL_URLS` setzen. Einfache Wiederholungen (täglich/wöchentlich/monatlich/jährlich) werden unterstützt.
-- **Smart Home**: braucht `HA_URL`/`HA_TOKEN`. Es lassen sich nur Geräte steuern, die du in den Einstellungen ausgewählt hast.
-- **Gerät fertig**: Leistungssensor (W) der Steckdose wählen; „fertig“ wird gemeldet, wenn das Gerät mindestens 2 Min. lief und dann 3 Min. unter dem Schwellwert (Standard 10 W) bleibt.
-- **Docker-Status**: Socket nur lesend einbinden (auskommentierte Zeile in der docker-compose.yml). Ohne Socket zeigt die Karte einen Hinweis.
-- Listen, Pinnwand und Einstellungen liegen im Datenvolumen `/data`.
+## Data sources
 
-## Seite „Radar & Karten“ (neu)
-
-Unter `/radar` (Leiste unten: **Radar**) gibt es eine eigene Kartenseite mit DWD-Daten. Die Karte lässt sich mit Finger/Maus verschieben und zoomen.
-
-- **Zeitachse mit Wischregler**: Niederschlagsradar und RADOLAN bis zu **8 Stunden zurück** (Verlauf wählbar: 1 / 3 / 8 Std.), Radar + Nowcast mit 2 Stunden Vorhersage, Satellit bis 8 Std. zurück.
-- **Abspielgeschwindigkeit** einstellbar (1×, 2×, 4×, 8×), Pause/Abspielen, Leertaste und Pfeiltasten; **Deckkraft** der Ebene einstellbar. Letzte Wahl (Karte, Tempo, Verlauf) wird für alle Displays gemerkt.
-- **Karten**: Niederschlag, Radar + Nowcast, RADOLAN, **Blitze**, **Warnungen** (auf die Karte tippen → alle Warnungen des Ortes mit Beschreibung und Empfehlung), **Stormtracking** (Gewitterzellen, Zugbahn, Vorhersagekegel; tippen → Zelldaten wie Hagelwahrscheinlichkeit), **Pollenflug**, Satellit, Temperatur, Wind, Luftdruck, Regenmenge, Strahlung.
-- Die Bilder werden vom Server geladen und zwischengespeichert, mehrere Displays teilen sich die Abrufe.
-- Die Radar-Ansicht auf der Wetterseite bleibt unverändert; die neue Seite ist die Vollversion.
-
-## Handy-Ansicht (neu)
-
-Die Weboberfläche passt sich automatisch an Smartphones an (Bildschirmbreite ≤ 820 px). Am Rechner, Tablet quer und auf dem Pi/Kiosk (1920×1080) bleibt alles wie bisher.
-
-- **Wetter**: Himmel/Wolken als Hintergrund, darüber eine scrollende Spalte (Temperatur, Hinweise, Kennzahlen, 3 Tage). Unter den Tagen wählst du per Tab die Anzeige: Radar, Tage, Stunden, Woche, Himmel, Tipps, Alltag. Es wird am Handy nicht automatisch weitergeblättert.
-- **Radar & Karten**: Karte oben, darunter Player (Zeitleiste, Verlauf 1/3/8 Std., Tempo, Neu laden) und Kartenauswahl; Zoom per Finger oder +/−.
-- **Zuhause, Smart Home, Information, Technik**: Karten untereinander.
-- **Seitenleiste** wird unten zur festen Tab-Leiste (blendet nach der eingestellten Zeit aus, Berühren blendet sie wieder ein).
-- **Meldungen** („Fenster geöffnet“ usw.) erscheinen oben, Einstellungen als Vollbild mit Tab-Leiste.
-- Erzwingen/abschalten: `?mobile=1` bzw. `?mobile=0` an die Adresse hängen. Tipp: Seite im Handy-Browser „Zum Home-Bildschirm“ hinzufügen.
-- Noch nicht angepasst: die Außensensor-Seite `/aussen`.
-
-**Karten-Diagnose:** `http://<server>:<port>/api/map/test?layer=Wind` (auch `Satellit`, `Luftdruck`, `Regenmenge`, `Strahlung`) fragt den DWD direkt ab und zeigt, welcher Layer ein Bild liefert (`ok`, `bytes`) oder welcher Fehler kommt.
-
-**Kartenlayer (Stand DWD-GeoServer, Oktober 2026):** Satellit nutzt den 3-Stunden-Layer (einen 15-Minuten-Layer gibt es nicht), Wind/Luftdruck kommen als Windfiedern/Isobaren aus `Icon_reg025`, Regenmenge aus `Icon-eu_reg00625_fd_sl_TOTPREC01H`, und statt „Strahlung“ gibt es den UV-Index (`UVI_Global_CL`), weil der DWD keinen Strahlungs-Layer mehr anbietet.
-
-**Design auf allen Seiten:** „Liquid Glass“ und die Leistungsstufe (Einstellungen → Gerät & Design) gelten jetzt auch auf Radar, Zuhause, Smart Home, Information und Technik. Die Auswahl wird im Browser gespeichert, jedes Gerät hat also sein eigenes Design. Zum Testen geht auch `?theme=liquid` an der Adresse.
-
-**UV-Index:** Statt Player gibt es eine Taste pro Tag (Heute, Morgen, Freitag, …) – so viele, wie der DWD gerade Tage vorhersagt.
-
-**Weitere Karten (neu):** Radar RV, RADOLAN RW, 24h-Summe, Tagesregen · Blitzfläche, Blitzlinien, Zellcluster, Unwetter +1h, Blitzwarnung · Biowetter, UV wolkenlos · Gefühlt, Gefühlt max/min, Regen 24 h. Tageskarten haben Tasten statt Player. Blitzfläche, Blitzlinien, Zellcluster, Unwetter +1h und Blitzwarnung zeigen immer den aktuellen Stand.
-
-**Diagnose erweitert:** `/api/map/test?layer=Gefuehlt` probiert mehrere Anfrage-Varianten (Standard, mit Stilname, mit REFERENCE_TIME) und zeigt bei Fehlern die Antwort des DWD (`antwort`). Die Skala steht jetzt fest unter der Kartenauswahl.
-
-**Skala:** Unter dem Player gibt es eine eigene Leiste mit der Farbskala der gewählten Karte (waagerecht, wenn der DWD sie so liefert) und dem Knopf „⤢ Bild“, der die Skala groß in einem neuen Tab öffnet.
-
-## Satellit (EUMETSAT)
-Neue Gruppe **Satellit** mit Meteosat-Bildern von EUMETView (`view.eumetsat.int`, ohne Anmeldung): GeoColour, Echtfarben, Infrarot, Sichtbar, Wolkentyp, Nebel (MTG, alle 10 Min.) sowie Gewitter-RGB, Luftmassen, Wasserdampf (MSG, alle 15 Min.). Die Bilder sind ca. 30 Min. alt. Quelle: © EUMETSAT. Diagnose wie bei den anderen Karten: `/api/map/test?layer=SatGeo`.
-
-### Satellit: Europa, Verlauf, Vorladen
-- EUMETSAT-Bilder decken ganz Europa ab (25° W – 45° O, 30° – 72° N), Verlauf bis 48 Std. (Knöpfe 24/48 Std.).
-- Beim Serverstart und danach alle 2 Min. werden alle Karten in den Server-Cache vorgeladen (Satellit: letzte 8 Std.). Cache-Größe `MAP_CACHE_MB` (Standard 400), Vorladen abschaltbar mit `MAP_WARM=0`.
-
-## Vollbild, Auto-Update, Seitenübergang
-- **Vollbild** (Knopf ⛶ links an der Karte, Taste `F`): Karte füllt den ganzen Bildschirm. Einmal tippen blendet Player, Skala und Zoom ein, nach ca. 4,5 Sekunden ohne Berührung verschwinden sie wieder. Beenden mit ✕ oder `Esc`.
-- **Auto-Update** (Karten mit Verlauf, z. B. Radar und alle Satelliten): jede Minute wird nach neuen Bildern gesucht. Sie kommen automatisch dazu, älteste fallen heraus, der Player spielt sie mit ab. Steht der Player auf Pause am letzten Bild, springt er zum neuesten.
-- **Weicher Seitenwechsel**: aus-/einblenden, auf der Radarseite fahren Karte, Leiste und Player nacheinander ein (aus bei „Bewegung reduzieren“).
-- Neue Satellit-Karten: Rapid Scan, Regenrate, Blitze (Sat.), Schnee, Wolkenphase, Gewitter-Zellen, Labilität (K-Index), Staub, Vulkanasche, Brände.
-
-## Kachel-Modus, Gewitter-Modus, Multiview (Radar-Seite)
-Oben in der rechten Leiste: **Karte · Gewitter · Multiview**.
-- **Scharf (Kachel-Modus)**: bei jeder EUMETSAT-Satellitenkarte unter der Info „Bild: Schnell | Scharf“. *Schnell* = bisheriger Modus (ein Bild, Server-Cache). *Scharf* = der Browser lädt Kacheln direkt von `view.eumetsat.int` passend zum Ausschnitt, beim Hineinzoomen wird es scharf (max. 24 Zeitschritte). Pi/Handy müssen EUMETSAT direkt erreichen. Wird gemerkt.
-- **Gewitter-Modus**: mehrere Karten übereinander an einer gemeinsamen Zeitachse. Auswahl per Haken (Standard / Alle / Keine): Satellit (Gewitter-RGB, Infrarot, Wolkentyp, Regenrate, Labilität, Gewitter-Zellen, Blitze), Radar (Niederschlag, RV, Radar+Nowcast), Blitze & Zellen (Blitze, Blitzfläche, Blitzlinien, Zellcluster, Stormtracking), Warnungen (Unwetter +1h, Blitzwarnung, Warnungen). Klick auf die Karte zeigt Details zu Warnungen/Zellen. Die Auswahl wird gespeichert.
-- **Multiview**: 2 oder 4 Felder, jedes mit eigener Karte, gemeinsamer Player, gekoppelter Ausschnitt. Feld antippen (blauer Rahmen), dann rechts eine Karte wählen.
-- Vollbild und Auto-Update funktionieren in allen Modi.
-
-### Skala
-Die Skala wird jetzt selbst gezeichnet (Farben + Beschriftung aus der JSON-Legende des GeoServers) und passt sich immer der Breite an – kein seitliches Scrollen. Zu viele Beschriftungen werden automatisch ausgedünnt. Falls ein Layer keine JSON-Legende liefert, wird weiter das Legendenbild angezeigt. Test: `/api/map/scale?layer=UV`.
-
-## Gewitter-Fenster
-Kommt eine Gewitterwarnung (Ereignis/Überschrift enthält „Gewitter“), erscheint zuerst wie gewohnt die Meldung. Sobald sie geschlossen wird, öffnet sich ein Fenster mit dem **Gewitter-Monitor** (Radar-Seite im Gewitter-Modus als Einbettung `/radar?embed=1&mode=storm`, mit Ringen 25/50/100 km) und schließt sich nach der eingestellten Zeit selbst (Standard 1 Minute).
-- Einstellungen → *Gerät & Design* → **Gewitter-Fenster**: an/aus, Anzeigedauer 30 s / 1 / 2 / 3 Min., Knopf **„Gewitter-Fenster testen“** (zeigt Test-Warnung, danach das Fenster).
-- Auch auf der Fernbedienungs-Seite als Knopf „Gewitter-Fenster“.
-- Seitenwechsel Wetter ↔ Außen blenden jetzt weich aus und ein (wie bei Radar).
-- **Ebenen** des Gewitter-Fensters wählst du in Einstellungen → Gerät & Design → Gewitter-Fenster → „Angezeigte Ebenen“ (Standard: Niederschlag, Blitzdichte, Gewittercluster, Zugbahnen). Unabhängig vom Gewitter-Modus der Radar-Seite.
-- **Warn-Pop-up sichtbar**: gleiche Stelle, 15 s bis 5 Min. (Standard 1 Min.).
-
-**Seitenwechsel ohne Himmel-Reset:** Der zuletzt angezeigte Himmel (Wetter, Tageszeit, Wolken) wird im Browser gemerkt und beim Laden einer Seite sofort wieder gezeigt – kein kurzes „sonnig“ mehr.
-
-## Kartenschärfe
-- **Warnungen, Blitze, Pollen & Co. (statische DWD-Karten)** werden jetzt als scharfe Kacheln geladen, die der Monitor beim DWD abholt und zwischenspeichert (`/api/map/tile`). Beim Hineinzoomen bleiben Gemeindegrenzen und Flächen messerscharf.
-- **Zeitabhängige DWD-Karten (Radar, Nowcast, …)**: Im Player erscheint der Schalter **Bild: Schnell / Scharf**. „Schnell“ (Standard) lädt ein Gesamtbild und spielt flüssig ab, „Scharf“ lädt Kacheln (bis zu 24 Zeitschritte).
-- **Radar weich statt eckig:** Die Radardaten selbst sind 1 km groß. Der Monitor lädt sie jetzt mit etwa 1 Pixel je km und der Browser filtert beim Zoomen weich. Mit `MAP_RADAR_SMOOTH=0` in der `.env` gibt es wieder das alte Bild.
-- Alle Gesamtbilder haben jetzt das Seitenverhältnis des Kartenausschnitts (quadratische Pixel, mehr Auflösung nach Norden/Süden).
-- **Kacheln vorab laden (optional, `MAP_TILE_WARM=1`):** Der Server holt die Kacheln für Radar, Warnungen, Blitze usw. selbst rund um deine Orte, in mehreren Zoomstufen (Zoom 9 nur für die letzten 4 Std.) und für den ganzen Verlauf, und legt sie unter `/data/mapcache` ab. Beim Zoomen und Abspielen kommen sie daher sofort aus dem Cache. Standardmäßig aus, weil es viele Anfragen beim DWD erzeugt; ohne Vorladen werden Kacheln beim ersten Ansehen geholt und dann zwischengespeichert. Einstellbar per Umgebungsvariable: `MAP_TILE_WARM` (1 = an), `MAP_TILE_ZOOMS` (Standard `5,6,7,8,9`, Kachel-Zoom = Kartenzoom − 1), `MAP_TILE_RADIUS_KM` (Standard 140), `MAP_TILE_HOURS` (Standard 24), `MAP_WORKERS` (4), `MAP_TILE_WORKERS` (3) und `MAP_DWD_PARALLEL` (4) für die Parallelität; Archiv-Tage funktionieren auch im Scharf-Modus (Kacheln, solange der DWD den Zeitschritt noch vorhält, sonst Bildmodus), `MAP_TILE_LAYERS` (`auto` = Radar, Gefahren, DWD-Satellit; `all` oder eine Kommaliste). Das erste Befüllen dauert eine Weile (einige tausend Kacheln je Radarkarte), danach kommen nur noch neue Zeitschritte dazu.
-- **Ausfall-Hinweis:** Ist der DWD- oder EUMETSAT-Kartendienst nicht erreichbar (5 Fehler in Folge, z. B. Wartungsseite „steht derzeit nicht zur Verfügung“ oder 503), zeigt die Radar-Seite oben auf der Karte einen roten Hinweis; die Debug-Seite ebenso. Solange der Ausfall anhält, fragt der Server dort gar nicht mehr an, sondern antwortet sofort mit dem letzten Stand aus dem Cache (sonst würden hängende Abrufe alle Verbindungen des Browsers belegen und auch normale Seiten minutenlang laden). Alle 30 s prüft eine winzige Anfrage, ob der Dienst wieder da ist; dann läuft alles sofort weiter. Abfragbar unter `/api/map/status`.
-- **Kein Hängen bei langsamem DWD:** Ein Bildschirm wartet auf eine Kachel höchstens 4 s und auf ein Kartenbild höchstens 8 s (`MAP_WAIT_S`). Dauert der Abruf beim DWD länger, läuft er im Hintergrund weiter und landet im Cache; der Browser bekommt sofort eine Antwort und fragt kurz darauf erneut. Zeitschrittlisten werden im Hintergrund erneuert, angezeigt wird solange die letzte. So belegen langsame Abrufe nicht die nur 6 Verbindungen, die Chrome je Server öffnet.
-- **Kartenauswahl:** Unten in der Kartenliste rechts öffnet „✎ Karten auswählen“ einen Dialog, in dem du Karten ein- und ausblendest (einzeln oder ganze Gruppen). Abgewählte Karten verschwinden aus der Liste und werden vom Server nicht mehr vorgeladen. Die Auswahl gilt für alle Bildschirme (Einstellung `radar.hidden`). Denselben Dialog öffnet auch der Knopf **Karten** oben rechts; daneben führt **Debug** zur Debug-Seite.
-- **Rücksicht auf den DWD:** Höchstens 4 Anfragen gleichzeitig (`MAP_DWD_PARALLEL`). Vergangene Zeitschritte ändern sich nicht mehr und bleiben 14 Tage im Cache (`MAP_KEEP_DAYS`), statt ständig neu geladen zu werden. Lehnt der Kartendienst ab (8 Fehler in einer Minute, z. B. „503“ oder Zeitüberschreitung), pausiert das Vorladen automatisch 1, 2, 4, 8 bis 16 Minuten; Seitenaufrufe laufen weiter. Die Debug-Seite zeigt die Pause an; dort lässt sie sich mit dem Schalter „Pause bei Ablehnung“ auch abschalten (Einstellung `mapdebug.backoff`).
-- **Scharf-Modus mit längerem Verlauf:** Bis 4 Stunden alle 5 Minuten, darüber im 10-Minuten-Raster. Bis 8 Std. höchstens 48 Bilder, bei 24 Std. bis 150 Bilder (10-Minuten-Raster), bei 48 Std. im 20-Minuten-Raster. Der Server lädt standardmäßig 24 Std. vor (`MAP_TILE_HOURS`); 48 Std. werden beim ersten Aufruf nachgeladen.
-- Das Einstellungsmenü blendet sanft ein und aus, und beim Wechsel des Designs wächst das neue Design als Kreis aus der Klickstelle (Browser ohne Unterstützung dunkeln kurz ab).
-- Warnkarte: Die Ereignisart (z. B. „Windböen“) kommt jetzt aus den DWD-Angaben, Parameter wie „Böen ~55 km/h“ sind auf Deutsch.
-
-## Karten-Cache (Vorladen)
-Beim Start lädt der Server alle Karten vor: zuerst überall die jüngsten Bilder, danach im Hintergrund den kompletten Verlauf (z. B. 48 Std. bei Satellit) und die Skalen. Die Bilder liegen zusätzlich auf der Platte (`/data/mapcache` im Volume `wetter-data`) und überleben einen Neustart. Alle 2 Minuten kommen nur neue Bilder dazu. Mit `MAP_WARM=0` werden Kartenbilder erst beim Ansehen geladen.
-- `MAP_DISK_MB` (Standard 3000 = 3 GB): maximale Größe des Platten-Caches, älteste Bilder fliegen zuerst raus.
-- `MAP_CACHE_MB` (Standard 250): Arbeitsspeicher-Cache.
-- Das erste vollständige Vorladen dauert einige Minuten bis Stunden (viele Bilder, EUMETSAT ist gemächlich), danach ist alles sofort da.
-- Gewitter-Modus: Knopf **◎ Ringe** blendet die Entfernungsringe aus; für das Gewitter-Fenster gibt es dazu einen Schalter in den Einstellungen.
-
-## Karten-Archiv (Rückblick, optional)
-Mit `MAP_ARCHIVE=1` speichert der Server die Bilder ausgewählter Karten dauerhaft (Ordner `/data/archive` im Volume `wetter-data`) und räumt automatisch auf. Standardmäßig aus.
-- **Standard-Karten im Archiv:** Niederschlag, Radar RV, Blitzdichte, Satellit GeoColour, Infrarot, Gewitter-RGB, Blitze (Sat.), Regenrate, Wolkentyp. Mit `MAP_ARCHIVE_LAYERS` ändern (`all` = alle Verlaufs-Karten).
-- **Aufbewahrung:** `MAP_ARCHIVE_DAYS` (14 Tage) und `MAP_ARCHIVE_MB` (8000 MB); was zuerst überschritten wird, löscht die ältesten Bilder. Grobe Größe: Radar ca. 25 MB/Tag je Karte, Satellit ca. 45 MB/Tag je Karte.
-- **Im Player:** Bei archivierten Karten schalten **24 Std. / 48 Std.** automatisch auf das Archiv um, der Knopf **📅** zeigt die gespeicherten Tage (Heute, Gestern, …). Ein Tag läuft komplett durch; **● Live** springt zurück. Auto-Update ist im Archiv aus.
-- Gespeichert wird ab dem Update; frühere Tage gibt es nicht rückwirkend. Die Satelliten-Karte „Scharf“ (Kacheln) zeigt keine Archivtage, im Archiv wird automatisch „Schnell“ benutzt.
-
-## Design „Graphit“
-Drittes Design neben Standard und Liquid Glass: ruhige dunkle Flächen mit feinen Rändern, zarte Schrift, neutrales Grau mit warmem Akzent; das Wetter bleibt als gedämpfter, grauer Hintergrund (Wolken, Regen) sichtbar. Gilt für alle Seiten (Übersicht, Radar, Außen, Zuhause, Smart Home, Information, Technik). **Eigenes Layout:** Navigation als Icon-Leiste links (alle Seiten), Übersicht mit großer Wetterkarte, Stundenleiste, 7-Tage-Karten und Kennzahlen (Wind, Luftfeuchte, Regen); rechts die normale Spalte (Radar, Tage, Stunden, Woche, Himmel, Tipps, Zuhause).
-- Einstellungen → Gerät & Design → **Design: Graphit**. Zum Ausprobieren auch per Adresse: `…/?theme=graphite`.
-- Die Optik liegt in `app/static/graphite.css` (Farben oben in der Datei), lässt sich also leicht nachjustieren.
-
-## Design „Dramatisch“
-Viertes Design, angelehnt an einen Gewitterhimmel: fast schwarzer, wolkiger Himmel mit warmem Licht am Horizont, große zarte Schrift (Wetterlage in Großbuchstaben-Größe, gedämpft), Flächen nur noch als zarte Rahmen, orange Akzente. Gilt für alle Seiten. **Eigenes Layout der Übersicht:** Seitenpanel links (Status-Kurve, Orte zum Umschalten), riesige Wetterworte, 7 Tage als Wellenlinie mit Temperaturen, Kennzahlen unter dem Wetterwort; rechts die normale Spalte (Radar, Tage, Stunden, …). Die anderen Seiten behalten ihre Anordnung im neuen Stil.
-- Einstellungen → Gerät & Design → **Design: Dramatisch**, zum Ausprobieren auch `…/?theme=dramatic`.
-- Optik in `app/static/dramatic.css`.
-
-Alle Funktionen bleiben erhalten: Kacheln (Wind, Luftfeuchte, Regen, Tage, Hero) öffnen ihre Detailansicht, der Rundlauf/Knopf für die rechte Spalte, Fokus-Modus (F), Orte und Einstellungen funktionieren wie im Standard; das Stundenband im Graphit-Layout springt zur Stundenansicht. Die Layouts entstehen aus denselben Wetterdaten (`app/static/altview.js`, `alt.css`); Standard und Liquid Glass bleiben unverändert und sind jederzeit wieder wählbar.
-
-## Speicherort
-Alles Gespeicherte (Einstellungen, `mapcache/`, `archive/`) liegt im Docker-Volume `wetter-data`; es bleibt bei Updates erhalten. Der Monitor ist unter Port **8090** erreichbar.
-
-## Debug-Seite für die Karten
-
-Unter `http://<server>:8090/debug` zeigt eine Live-Übersicht (alle 2 s aktualisiert), was die Karten im Hintergrund tun: laufende und wartende DWD-Anfragen, Warteschlangen, Vorlade-Fortschritt, Cache-Abdeckung je Karte und Zoomstufe (Kacheln vorhanden / erwartet), Trefferquote, Antwortzeiten, Fehler, Archiv-Größe und ein Live-Protokoll der zuletzt geladenen Kacheln (Browser oder Vorladen). Die Zähler gelten seit dem letzten Start des Containers.
-
-## Android-App
-
-Die Android-App bietet alle Seiten des Monitors: Wetter, **Radar & Karten** (alle Karten aus `maps.py` mit Zeitachse, Gewitter-Modus, Multiview, Scharf-Modus mit Kacheln aus dem Server-Cache, Archiv-Tage, Antippen für Warnungen/Gewitterzellen), **Zuhause** (Listen, Pinnwand, Kalender, Küchentimer, Countdowns), **Smart Home**, **Information** und **Technik**. Die Meldungen oben (Fenster, Türklingel, Gerät fertig, Pinnwand) und das Gewitter-Fenster erscheinen auch in der App. Einstellungen für diese Seiten gibt es in der App unter *Einstellungen → Seiten & Funktionen*; sie gelten wie auf der Webseite für alle Displays.
-
-Ein paar Schnittstellen nur für die App stehen in **`app/appapi.py`**. Damit sie aktiv sind, braucht `server.py` zwei Zeilen (sind drin – **nach einem Austausch von `server.py` bitte wieder einfügen**, und `appapi.py` im Ordner `app` behalten; eine Sicherungskopie liegt im Android-Projekt unter `server-addon/`):
-
-```python
-import appapi                      # oben bei den Imports, nach "import maps"
-appapi.init(sys.modules[__name__]) # in main(), direkt nach maps.init(...)
-```
-
-| Schnittstelle | Zweck |
+| What | Source |
 |---|---|
-| `/api/solar` | Solar-Prognose der eigenen Anlage (Einstellung „solar“: kWp, Neigung, Ausrichtung) |
-| `/api/rules/state`, Einstellung „rules“ | Automationsregeln, die **auf dem Server** laufen (z. B. „CO₂ > 1200 → Lüfter an + Push“) |
-| `/api/room/stats` | CO₂-Muster der letzten 3 Wochen (Wochentag × Stunde) |
-| `/api/accuracy` | Treffsicherheit der Vorhersage (Messwert ↔ Vorhersage) |
-| `/api/ha/actions`, `POST /api/ha/action` | Freigegebene Home-Assistant-Aktionen (`HA_ACTIONS`) |
-| `/api/radar/warn` | DWD-Warnkarte über dem Regenradar am eigenen Ort (`WARN_LAYER`) |
-| `/api/app`, `/api/app/apk`, `/api/app/wear` | App-Updates direkt vom eigenen Server |
-| Einstellung „rooms“ | bis zu 6 weitere Räume (CO₂/Temperatur/Feuchte/Fenster aus Home Assistant) |
+| Weather | Open-Meteo (DWD ICON models, no API key) |
+| Location search | Open-Meteo Geocoding |
+| Warnings | DWD via Bright Sky (`api.brightsky.dev/alerts`) |
+| Radar, weather maps | DWD GeoServer WMS `maps.dwd.de` |
+| Satellite | EUMETSAT EUMETView (`view.eumetsat.int`) |
+| Base map | Esri World Dark Gray, fallback OpenStreetMap (change with `TILE_URL`) |
+| Information | RSS feeds (default: Tagesschau), OpenLigaDB, aWATTar |
+| Water levels | PEGELONLINE |
 
-Außerdem ergänzt `appapi.py` Luftdruck und Verdunstung (Barometer, Gießplan) sowie Heizgradtage in der Chronik.
+The container needs outgoing internet access to these hosts.
 
-**App-Updates:** Inhalt von `build/server-app` aus dem Android-Projekt (`wettermonitor.apk`, `wettermonitor-wear.apk`, `version.json`) in den Ordner `app` im Datenordner kopieren, also `/data/app` (auf dem NAS: `data/app` neben der `docker-compose.yml`). Die App meldet sich dann mit „Update verfügbar“.
+**Terms of use** – the monitor shows the source credits; please do not remove them:
+- **Deutscher Wetterdienst:** geodata under CC BY 4.0 / GeoNutzV, credit “Deutscher Wetterdienst”.
+- **Open-Meteo:** free for non-commercial use, data under CC BY 4.0. Commercial use needs an Open-Meteo plan.
+- **EUMETSAT:** images credited “© EUMETSAT”; EUMETSAT's data policy applies.
+- **Esri / OpenStreetMap:** credit “© Esri, © OpenStreetMap contributors”; Esri's terms and the OpenStreetMap tile usage policy apply. With a lot of traffic, set your own tile provider via `TILE_URL`.
 
-**Unterwegs ohne VPN (Cloudflare Tunnel):**
-1. In der `.env` `API_TOKEN` auf einen langen Zufallswert setzen (z. B. `python -c "import secrets; print(secrets.token_urlsafe(32))"`).
-2. Bei Cloudflare (Zero Trust → Networks → Tunnels) einen Tunnel anlegen und `cloudflared` starten. Öffentlicher Hostname z. B. `wetter.deine-domain.de` → `http://wettermonitor:8080`.
-3. In der App unter Einstellungen → Unterwegs die Adresse `https://wetter.deine-domain.de` und den Schlüssel eintragen. Zu Hause nimmt die App die lokale Adresse, unterwegs automatisch den Tunnel.
+## Preview of all weather scenes
 
-Anfragen aus dem Heimnetz brauchen keinen Schlüssel; alles über den Tunnel (Header `Cf-Connecting-Ip` bzw. `X-Forwarded-For` mit öffentlicher IP) schon. Im Browser genügt einmal `https://wetter…/?token=SCHLÜSSEL`, danach merkt sich der Browser ihn als Cookie. `/healthz` ist immer frei.
+    http://<server>:8090/?preview=1                      automatic run through all scenes
+    http://<server>:8090/?scene=thunder&phase=night&warn=3
 
-**Push für Regeln:** `NTFY_URL` (z. B. `https://ntfy.sh/ein-geheimes-thema`) setzen und in der ntfy-App dasselbe Thema abonnieren. Telegram und die Home-Assistant-App gehen wie oben beschrieben ebenfalls.
+`scene`: clear, mostly, partly, cloudy, fog, drizzle, rain, heavy, snow, thunder ·
+`phase`: night, dawn, day, dusk · `warn`: levels, e.g. `1,3` · `temp`: temperature · `panel`: radar, days, hours, week, sky, tips, home.
+With `DEMO=1` the server delivers completely synthetic data (including radar), no internet needed.
+
+## Additional configuration
+
+- **Calendar**: iCal links in the settings or `CAL_URLS="Family|https://…/basic.ics"`. Simple recurrences (daily/weekly/monthly/yearly) are supported.
+- **Network check** (System page): `NET_HOSTS=Router|192.168.1.1:80,NAS|192.168.1.20:5000`.
+- **Guest Wi-Fi QR code**: `WIFI_SSID`, `WIFI_PASS`, `WIFI_AUTH`.
+- **Docker status**: mount the socket read-only (commented line in `docker-compose.yml`).
+- **Switching the display off** on a Raspberry Pi (a browser can only show black): e.g. via cron `wlr-randr --output HDMI-A-1 --off` / `--on`.
+- **Extra script**: `EXTRA_SCRIPT=/static/my.js` is included in every page (e.g. a “back” button for a kiosk menu).
+
+## Android app & remote access
+
+The companion Android app (separate project) uses a few extra endpoints in `app/appapi.py` (solar forecast, server-side rules, CO₂ statistics, forecast accuracy, Home Assistant actions, app updates). For access without VPN, e.g. through a Cloudflare Tunnel:
+
+1. Set `API_TOKEN` in the `.env` to a long random value (`python -c "import secrets; print(secrets.token_urlsafe(32))"`).
+2. Create a tunnel in Cloudflare (Zero Trust → Networks → Tunnels) to `http://wettermonitor:8080`.
+3. Requests from the home network need no token; everything through the tunnel does. In a browser open `https://…/?token=KEY` once – it is then kept as a cookie. `/healthz` is always open.
+
+## Storage
+
+Everything that is saved (settings, lists, `mapcache/`, `archive/`) lives in the Docker volume `wetter-data` and survives updates. Settings can be exported and imported under Settings → Device & design.
+
+## Notes
+
+- The page scales a fixed 1920×1080 stage to any window and always stays 16:9.
+- On weak hardware the interface automatically reduces blur effects and particles.
+- There is no login: anyone who can reach the page on the network can change settings.
+
+## License
+
+Wettermonitor is released under the MIT License (`LICENSE`). Bundled: Leaflet (BSD-2-Clause, `app/static/vendor/leaflet/LICENSE`), QR Code Generator by Kazuhiko Arase (MIT, notice in `app/static/vendor/qrcode.js`) and the Inter typeface (SIL Open Font License 1.1, `app/static/fonts/OFL.txt`).
