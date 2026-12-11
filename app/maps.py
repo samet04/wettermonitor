@@ -1,0 +1,1675 @@
+"""Wettermonitor – Radar & Karten (eigene Seite /radar).
+
+DWD-GeoServer-Karten als Einzelbilder über ganz Deutschland (ein PNG pro Zeitschritt), mit
+Serverseitigem Cache, Zeitachsen (bis 8 Stunden Rückblick), GetFeatureInfo (Klick auf Warnungen / Gewitterzellen)
+und Legenden. Wird von server.py eingebunden: maps.init(server_modul), maps.handle_get(...).
+"""
+import json
+import math
+import os
+import threading
+import time
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutTimeout
+from datetime import datetime, timedelta, timezone
+
+S = None
+WEST, EAST, SOUTH, NORTH = 5.5, 15.5, 46.5, 55.5     # Kartenausschnitt (Deutschland)
+BOUNDS = [[SOUTH, WEST], [NORTH, EAST]]
+IMG_W, IMG_H = 1024, 1138      # Seitenverhältnis wie der Kartenausschnitt (Mercator, ca. 0,9:1) → quadratische Pixel
+WMS = "https://maps.dwd.de/geoserver/dwd/wms"
+EUM_WMS = "https://view.eumetsat.int/geoserver/ows"   # EUMETView (Meteosat), Layername mit Präfix "eum~"
+HOURS_MAX = 8
+EUROPE = (-25.0, 45.0, 30.0, 72.0)    # West, Ost, Süd, Nord für EUMETSAT-Bilder
+EUM_W, EUM_H = 1400, 1300
+CACHE_MB = int(os.environ.get("MAP_CACHE_MB", "250"))
+DISK_MB = int(os.environ.get("MAP_DISK_MB", "3000"))
+
+RADAR_SMOOTH = os.environ.get("MAP_RADAR_SMOOTH", "1") != "0"     # Radar mit ~1 Pixel je km laden → weiches statt eckiges Bild beim Zoomen
+# kind: past   = Zeitachse nur Vergangenheit (hours)
+#       nowcast= Vergangenheit + kurze Vorhersage
+#       model  = Modell, stündlich in die Zukunft
+#       sat    = Satellit, 15-Minuten-Schritte
+#       static = ein Bild, kein Zeitstempel
+CAT = {
+    "Niederschlagsradar": dict(label="Niederschlag", group="Radar", icon="🌧", kind="past", hours=8, step=300, wms="dwd:Niederschlagsradar",
+                               opacity=0.78, info="Offizieller DWD-Niederschlagsradar, alle 5 Minuten – bis zu 8 Stunden zurück.", legend="dwd:Niederschlagsradar"),
+    "WN-Produkt": dict(label="Radar + Nowcast", group="Radar", icon="📡", kind="nowcast", past=3, fut=2, step=300, wms="dwd:Radar_wn-product_1x1km_ger",
+                       opacity=0.8, info="Radar mit Vorhersage für die nächsten 2 Stunden (Nowcast).", legend="dwd:Radar_wn-product_1x1km_ger"),
+    "RADOLAN-RY": dict(label="RADOLAN", group="Radar", icon="🎯", kind="past", hours=8, step=300, wms="dwd:RADOLAN-RY",
+                       opacity=0.78, info="An Bodenstationen eichkorrigierter Niederschlag (mm/h), bis zu 8 Stunden zurück.", legend="dwd:RADOLAN-RY"),
+    "Blitzdichte": dict(label="Blitze", group="Gefahren", icon="⚡", kind="static", wms="dwd:Blitzdichte", opacity=0.9,
+                        info="Blitzdichte der letzten Minuten (NowCastMIX) – zeigt aktive Gewitter.", legend="dwd:Blitzdichte"),
+    "Warnungen": dict(label="Warnungen", group="Gefahren", icon="⚠️", kind="static", wms="dwd:Warnungen_Gemeinden", opacity=0.7, w=2048, h=1536, click="warn",
+                      info="Amtliche Warnungen nach Gemeinden. Auf die Karte tippen für Details zu einem Ort.", legend=""),
+    "Stormtracking": dict(label="Stormtracking", group="Gefahren", icon="⛈", kind="static", wms="dwd:RADOLAN-RY", opacity=0.75, click="storm", composite=True,
+                          info="Gewitterzellen mit Zugbahn und Vorhersagekegel (DWD K3D). Auf eine Zelle tippen für Details.", legend=""),
+    "Pollen": dict(label="Pollenflug", group="Umwelt", icon="🌿", kind="static", wms="dwd:Pollenflug", opacity=0.75,
+                   info="Pollenflug-Gefahrenindex des DWD (heute).", legend="dwd:Pollenflug"),
+    "Satellit": dict(label="DWD 3 h", group="Satellit", icon="🛰", kind="sat", step=10800, hours=24, wms="dwd:Satellite_meteosat_1km_euat_rgb_day_hrv_and_night_ir108_3h",
+                     opacity=1.0, info="Meteosat: tagsüber Echtfarben, nachts Infrarot. Der DWD veröffentlicht alle 3 Stunden ein Bild.", legend=""),
+    "SatGeo": dict(label="GeoColour", group="Satellit", icon="🛰", kind="past", hours=48, step=600, wms="eum~mtg_fd:rgb_geocolour", opacity=1.0, sat=1,
+                   info="Meteosat Third Generation (EUMETSAT): Echtfarben am Tag, Infrarot in der Nacht. Alle 10 Minuten, ca. 30 Min. Verzögerung.", legend=""),
+    "SatTrue": dict(label="Echtfarben", group="Satellit", icon="🌍", kind="past", hours=48, step=600, wms="eum~mtg_fd:rgb_truecolour", opacity=1.0, sat=1,
+                    info="MTG True Colour (nur bei Tageslicht sinnvoll). Alle 10 Minuten.", legend=""),
+    "SatIR": dict(label="Infrarot", group="Satellit", icon="🌡", kind="past", hours=48, step=600, wms="eum~mtg_fd:ir105_hrfi", opacity=1.0, sat=1,
+                  info="MTG Infrarot 10,5 µm: Wolkenobergrenzen, Tag und Nacht. Alle 10 Minuten.", legend=""),
+    "SatVIS": dict(label="Sichtbar", group="Satellit", icon="☁️", kind="past", hours=48, step=600, wms="eum~mtg_fd:vis06_hrfi", opacity=1.0, sat=1,
+                   info="MTG Sichtbares Licht 0,6 µm, hochaufgelöst (nur tagsüber). Alle 10 Minuten.", legend=""),
+    "SatWolken": dict(label="Wolkentyp", group="Satellit", icon="🌥", kind="past", hours=48, step=600, wms="eum~mtg_fd:rgb_cloudtype", opacity=1.0, sat=1,
+                      info="MTG Cloud Type RGB: Wolkenarten und -höhen. Alle 10 Minuten.", legend=""),
+    "SatNebel": dict(label="Nebel", group="Satellit", icon="🌫", kind="past", hours=48, step=600, wms="eum~mtg_fd:rgb_fog", opacity=1.0, sat=1,
+                     info="MTG Fog / Low Clouds RGB: Nebel und tiefe Wolken. Alle 10 Minuten.", legend=""),
+    "SatKonv": dict(label="Gewitter-RGB", group="Satellit", icon="⛈", kind="past", hours=48, step=900, wms="eum~msg_fes:rgb_convection", opacity=1.0, sat=1,
+                    info="Meteosat Convection RGB: kräftige Konvektion (Gewitterwolken). Alle 15 Minuten.", legend=""),
+    "SatLuftmasse": dict(label="Luftmassen", group="Satellit", icon="🌀", kind="past", hours=48, step=900, wms="eum~msg_fes:rgb_airmass", opacity=1.0, sat=1,
+                         info="Meteosat Airmass RGB: Luftmassen und Tiefdruckwirbel. Alle 15 Minuten.", legend=""),
+    "SatWV": dict(label="Wasserdampf", group="Satellit", icon="💧", kind="past", hours=48, step=900, wms="eum~msg_fes:wv062", opacity=1.0, sat=1,
+                  info="Meteosat Wasserdampf 6,2 µm: Feuchte in der mittleren Atmosphäre. Alle 15 Minuten.", legend=""),
+    "SatRapid": dict(label="Rapid Scan", group="Satellit", icon="⚡", kind="past", hours=48, step=300, wms="eum~msg_rss:rgb_naturalenhncd_nrt", opacity=1.0, sat=1,
+                     info="Meteosat Rapid Scan (EUMETSAT): Echtfarben alle 5 Minuten – die schnellste Bildfolge, etwas kleinerer Ausschnitt.", legend=""),
+    "SatRegen": dict(label="Regenrate", group="Satellit", icon="🌧", kind="past", hours=48, step=600, wms="eum~mtg_fd:h40b", opacity=0.85, sat=1, tr=1,
+                     info="Niederschlagsrate aus Satellit (MTG + Mikrowelle, EUMETSAT): Regen auch dort, wo kein Radar hinreicht. Alle 10 Minuten.", legend="eum~mtg_fd:h40b"),
+    "SatBlitz": dict(label="Blitze (Sat.)", group="Satellit", icon="⚡", kind="past", hours=48, step=300, wms="eum~mtg_fd:li_afa", opacity=0.9, sat=1, tr=1,
+                     info="Blitzfläche vom MTG Lightning Imager (EUMETSAT) über ganz Europa. Alle 5 Minuten.", legend="eum~mtg_fd:li_afa"),
+    "SatSchnee": dict(label="Schnee", group="Satellit", icon="❄️", kind="past", hours=48, step=600, wms="eum~mtg_fd:rgb_snow", opacity=1.0, sat=1,
+                      info="MTG Snow RGB (EUMETSAT): Schneebedeckung und Schneewolken. Alle 10 Minuten (nur tagsüber aussagekräftig).", legend=""),
+    "SatPhase": dict(label="Wolkenphase", group="Satellit", icon="🧊", kind="past", hours=48, step=600, wms="eum~mtg_fd:rgb_cloudphase", opacity=1.0, sat=1,
+                     info="MTG Cloud Phase RGB (EUMETSAT): Wasser- oder Eiswolken. Alle 10 Minuten.", legend=""),
+    "SatRDT": dict(label="Gewitter-Zellen", group="Satellit", icon="🌩", kind="past", hours=48, step=900, wms="eum~msg_fes:rdt", opacity=0.9, sat=1, tr=1,
+                   info="Rapidly Developing Thunderstorms (EUMETSAT): sich schnell entwickelnde Gewitterzellen. Alle 15 Minuten.", legend="eum~msg_fes:rdt"),
+    "SatKIdx": dict(label="Labilität", group="Satellit", icon="📈", kind="past", hours=48, step=900, wms="eum~msg_fes:gii_kindex", opacity=0.8, sat=1, tr=1,
+                    info="K-Index (EUMETSAT): Gewitterneigung der Atmosphäre. Je höher, desto labiler. Alle 15 Minuten.", legend="eum~msg_fes:gii_kindex"),
+    "SatStaub": dict(label="Staub", group="Satellit", icon="🏜", kind="past", hours=48, step=600, wms="eum~mtg_fd:rgb_dust", opacity=1.0, sat=1,
+                     info="MTG Dust RGB (EUMETSAT): Saharastaub und Staubwolken. Alle 10 Minuten.", legend=""),
+    "SatAsche": dict(label="Vulkanasche", group="Satellit", icon="🌋", kind="past", hours=48, step=900, wms="eum~msg_fes:rgb_ash", opacity=1.0, sat=1,
+                     info="Meteosat Ash RGB (EUMETSAT): Vulkanasche und Schwefeldioxid. Alle 15 Minuten.", legend=""),
+    "SatFRP": dict(label="Brände", group="Satellit", icon="🔥", kind="past", hours=48, step=600, wms="eum~mtg_fd:frp", opacity=0.9, sat=1, tr=1,
+                   info="Fire Radiative Power (EUMETSAT): aktive Brände. Alle 10 Minuten.", legend="eum~mtg_fd:frp"),
+    "Temperatur": dict(label="Temperatur", group="Vorhersage", icon="🌡", kind="model", step=3600, wms="dwd:Icon_reg025_fd_sl_T2M",
+                       fallback="dwd:Aicon_reg025_fd_sl_T", opacity=0.7,
+                       info="ICON: Temperatur in 2 m Höhe, stündlich bis ca. 7 Tage.", legend="dwd:Icon_reg025_fd_sl_T2M"),
+    "Wind": dict(label="Wind", group="Vorhersage", icon="💨", kind="model", step=3600, wms="dwd:Icon_reg025_fd_sl_UV10M",
+                 fallback="dwd:Aicon_reg025_fd_sl_UV10M", opacity=1.0,
+                 info="ICON: Wind in 10 m Höhe als Windfiedern (Knoten), stündlich.", legend=""),
+    "Luftdruck": dict(label="Luftdruck", group="Vorhersage", icon="🧭", kind="model", step=3600, wms="dwd:Icon_reg025_fd_sl_PMSL",
+                      fallback="dwd:Aicon_reg025_fd_sl_PMSL", opacity=1.0, info="ICON: Luftdruck auf Meereshöhe als Isobaren (hPa).", legend=""),
+    "Regenmenge": dict(label="Regenmenge", group="Vorhersage", icon="💧", kind="model", step=3600, wms="dwd:Icon-eu_reg00625_fd_sl_TOTPREC01H",
+                       fallback="dwd:Icon_reg025_fd_sl_TOTPREC06H", opacity=0.8, info="ICON-EU: erwarteter Niederschlag pro Stunde.", legend="dwd:Icon-eu_reg00625_fd_sl_TOTPREC01H"),
+    "UV": dict(label="UV-Index", group="Vorhersage", icon="☀️", kind="day", step=86400, wms="dwd:UVI_Global_CL",
+               opacity=0.8, info="Vorhergesagter UV-Index (mit Bewölkung), ein Wert pro Tag.", legend="dwd:UVI_Global_CL"),
+    # ── weitere Karten ──
+    "RadarRV": dict(label="Radar RV", group="Radar", icon="📡", kind="nowcast", past=3, fut=2, step=300, wms="dwd:Radar_rv_product_1x1km_ger",
+                    opacity=0.8, info="Radarkomposit mit Vorhersage (RV-Produkt) – 3 Stunden zurück, 2 Stunden voraus.", legend="dwd:Radar_rv_product_1x1km_ger"),
+    "RADOLAN-RW": dict(label="RADOLAN RW", group="Radar", icon="🎚", kind="past", hours=8, step=600, wms="dwd:RADOLAN-RW",
+                       opacity=0.78, info="Mit Stationsdaten angeeichter stündlicher Radarniederschlag, alle 10 Minuten aktualisiert.", legend="dwd:RADOLAN-RW"),
+    "SF24": dict(label="24h-Summe", group="Radar", icon="🧮", kind="past", hours=8, step=3600, wms="dwd:SF-Produkt",
+                 opacity=0.78, info="Niederschlagssumme der jeweils letzten 24 Stunden (gleitend, stündlich).", legend="dwd:SF-Produkt"),
+    "SFTag": dict(label="Tagesregen", group="Radar", icon="📅", kind="day", back_days=6, step=86400, wms="dwd:SF-Produkt_(0-24)",
+                  opacity=0.78, info="Niederschlagssumme pro Kalendertag (angeeicht), die letzten Tage.", legend="dwd:SF-Produkt_(0-24)"),
+    "FlashArea": dict(label="Blitzfläche", group="Gefahren", icon="🌩", kind="static", wms="dwd:Accumulated_Flash_Area", opacity=0.9,
+                      info="Aufsummierte Blitzfläche (Satellit MTG Lightning Imager).", legend=""),
+    "FlashGeo": dict(label="Blitzlinien", group="Gefahren", icon="⚡", kind="static", wms="dwd:Accumulated_Flash_Geometry", opacity=0.95,
+                     info="Aufsummierte Blitzgeometrie der letzten 5 Minuten.", legend="dwd:Accumulated_Flash_Geometry"),
+    "Gewittercluster": dict(label="Zellcluster", group="Gefahren", icon="🌀", kind="static", wms="dwd:Gewittercluster", opacity=0.9,
+                            info="Spuren und Schwerpunkte erkannter Gewitterzellen-Cluster (NowCastMIX).", legend="dwd:Gewittercluster"),
+    "Autowarn": dict(label="Unwetter +1h", group="Gefahren", icon="🚨", kind="static", wms="dwd:Autowarn_Vorhersage", opacity=0.8,
+                     info="Autowarn-Polygone für signifikantes Wetter, Vorhersage der Verlagerung für 60 Minuten (NowCastMIX).", legend="dwd:Autowarn_Vorhersage"),
+    "NCEW": dict(label="Blitzwarnung", group="Gefahren", icon="🔶", kind="static", wms="dwd:NCEW_EU", opacity=0.85,
+                 info="Polygone um erkannte und vorhergesagte Blitzeinschläge (NowCast WarnWetter-App).", legend="dwd:NCEW_EU"),
+    "Biowetter": dict(label="Biowetter", group="Umwelt", icon="🫀", kind="day", step=86400, wms="dwd:Biowettervorhersage", opacity=0.8,
+                      info="Gefahrenindex für Wetterfühlige, ein Wert pro Tag.", legend="dwd:Biowettervorhersage"),
+    "UVcs": dict(label="UV wolkenlos", group="Umwelt", icon="🕶", kind="day", step=86400, wms="dwd:UVI_CS", opacity=0.8,
+                 info="Maximaler UV-Index bei wolkenlosem Himmel (Europa), ein Wert pro Tag.", legend="dwd:UVI_CS"),
+    "Gefuehlt": dict(style="GefuehlteTemp", label="Gefühlt", group="Vorhersage", icon="🥶", kind="model", step=3600, wms="dwd:GefuehlteTemp", opacity=0.75,
+                     info="Gefühlte Temperatur in 1 m Höhe (ICON-EU), stündlich.", legend="dwd:GefuehlteTemp"),
+    "GefuehltMax": dict(style="GefuehlteTemp", label="Gefühlt max", group="Vorhersage", icon="🥵", kind="day", step=86400, wms="dwd:GefuehlteTempMax", opacity=0.75,
+                        info="Höchste gefühlte Temperatur des Tages.", legend="dwd:GefuehlteTempMax"),
+    "GefuehltMin": dict(style="GefuehlteTemp", label="Gefühlt min", group="Vorhersage", icon="🧊", kind="day", step=86400, wms="dwd:GefuehlteTempMin", opacity=0.75,
+                        info="Tiefste gefühlte Temperatur des Tages.", legend="dwd:GefuehlteTempMin"),
+    "Regen24": dict(label="Regen 24 h", group="Vorhersage", icon="☔", kind="model", step=21600, wms="dwd:Icon-eu_reg00625_fd_sl_TOTPREC24H", opacity=0.8,
+                    info="ICON-EU: erwartete Niederschlagssumme über 24 Stunden, alle 6 Stunden.", legend="dwd:Icon-eu_reg00625_fd_sl_TOTPREC24H"),
+}
+for _c in CAT.values():
+    if _c.get("sat"):
+        _c.update(bbox=EUROPE, w=EUM_W, h=EUM_H, pre=8, fmt="image/png" if _c.get("tr") else "image/jpeg")
+if RADAR_SMOOTH:        # Radar-Rohdaten sind 1 km groß: ~1 Pixel je km laden, der Browser filtert beim Zoomen weich statt blockig
+    for _k in ("Niederschlagsradar", "WN-Produkt", "RADOLAN-RY"):
+        if _k in CAT:
+            CAT[_k]["w"], CAT[_k]["h"] = 900, 1000
+EXT = {c["wms"]: c for c in CAT.values() if c.get("bbox")}
+GROUPS = ["Radar", "Satellit", "Gefahren", "Umwelt", "Vorhersage"]
+K3D = [
+    ("K3D_cells", "dwd:K3D_EVAL_current_cells", "Aktuelle Zellen", "#ff2200", True),
+    ("K3D_tracks", "dwd:K3D_EVAL_cur_track_lines", "Bisherige Zugbahn", "#44aaff", True),
+    ("K3D_cone", "dwd:K3D_EVAL_fcst_cone", "Vorhersage-Kegel", "#ff44aa", True),
+    ("K3D_ftrack", "dwd:K3D_EVAL_fcst_track", "Vorhersage-Zugbahn", "#cc44ff", True),
+    ("K3D_ell", "dwd:K3D_EVAL_fcst_ellipses", "Ellipsen", "#ffaa00", False),
+    ("K3D_pts", "dwd:K3D_EVAL_track_points", "Track-Punkte", "#00ddff", False),
+    ("K3D_sev", "dwd:K3D_EVAL_id_sevTrend", "Intensitätstrend", "#ffee00", False),
+]
+for _k, _w, _l, _c, _d in K3D:
+    CAT[_k] = dict(label=_l, group="_k3d", kind="static", wms=_w, opacity=0.95, hidden=True)
+QUERY_STORM = ["dwd:K3D_EVAL_current_cells", "dwd:K3D_EVAL_cell_info", "dwd:K3D_EVAL_track_points", "dwd:K3D_EVAL_id_sevTrend",
+               "dwd:K3D_EVAL_fcst_cone", "dwd:K3D_EVAL_fcst_track"]
+
+_cache = {}
+_clock = threading.Lock()
+_pool = None
+_tpool = None
+_fpool = None         # Abrufe für Bildschirme (mit Zeitbudget, damit der Browser nie lange hängt)
+_pre = {}
+import collections
+STAT = {"t0": time.time(), "dwd_ok": 0, "dwd_err": 0, "dwd_ms": 0.0, "inflight": 0, "waiting": 0, "tile_hit": 0, "tile_miss": 0, "tile_fail": 0}
+LSTAT = {}            # Ebene -> Treffer / geladen / Fehler / Summe ms (nur kurze Zeit nach dem Start relevant, zählt seit Serverstart)
+EVENTS = collections.deque(maxlen=120)
+WARM_IMG = {"cycles": 0, "last_end": 0.0}
+WARM = {"state": "wartet", "layer": "", "frame": 0, "frames": 0, "submitted": 0, "skipped": 0, "cycles": 0, "last_s": 0.0, "started": 0.0, "last_end": 0.0}
+
+
+def _ev(kind, key, z, t, ms, src=None, info=""):
+    EVENTS.appendleft({"ts": time.time(), "kind": kind, "layer": key, "z": z, "t": t, "ms": int(ms),
+                       "src": src or ("Vorladen" if threading.current_thread().name.startswith("wm-tile") else "Browser"), "info": info})
+
+
+BREAK = {"until": 0.0, "level": 0, "fails": collections.deque(maxlen=40), "trips": 0, "reason": ""}
+
+
+HEALTH = {}           # Host -> Zustand des Kartendienstes (DWD, EUMETSAT)
+_SVC = {"maps.dwd.de": "DWD", "view.eumetsat.int": "EUMETSAT"}
+
+
+def _health(url, ok, err=""):
+    try:
+        host = urllib.parse.urlparse(url).hostname or "?"
+    except Exception:
+        host = "?"
+    h = HEALTH.setdefault(host, {"ok_at": 0.0, "fail_at": 0.0, "streak": 0, "since": 0.0, "err": ""})
+    now = time.time()
+    if ok:
+        h.update(ok_at=now, streak=0, since=0.0)
+    else:
+        h["streak"] += 1
+        h["fail_at"] = now
+        h["err"] = err[:160]
+        if h["streak"] >= 5 and now - h["ok_at"] > 45 and not h["since"]:
+            h["since"] = now          # seitdem gilt der Dienst als nicht erreichbar
+
+
+_probe_tl = threading.local()
+
+
+def _guard_http(orig):
+    """Alle Abrufe bei DWD/EUMETSAT laufen hier durch: Zustand merken, und bei erkanntem Ausfall sofort abbrechen
+    statt 15–25 s auf eine Zeitüberschreitung zu warten (sonst blockieren hängende Abrufe die Verbindungen des Browsers)."""
+    def g(url, timeout=12, headers=None):
+        try:
+            host = urllib.parse.urlparse(url).hostname or ""
+        except Exception:
+            host = ""
+        if host not in _SVC:
+            return orig(url, timeout, headers)
+        h = HEALTH.get(host)
+        if h and h["since"] and not getattr(_probe_tl, "on", False):
+            raise ConnectionError(_SVC[host] + " nicht erreichbar (Ausfall erkannt)")
+        try:
+            r = orig(url, min(timeout, 15), headers)
+        except Exception as e:
+            _health(url, False, str(e))
+            raise
+        if "html" in (r[1] or "").lower():
+            _health(url, False, "Dienst meldet: derzeit nicht verfügbar")
+        else:
+            _health(url, True)
+        return r
+    return g
+
+
+def _probe_loop():
+    """Ist ein Dienst ausgefallen, jede Minute mit einer winzigen Anfrage prüfen, ob er wieder da ist."""
+    _probe_tl.on = True
+    sat = next((k for k, c in CAT.items() if str(c.get("wms", "")).startswith("eum~")), None)
+    probes = {"maps.dwd.de": "Niederschlagsradar", "view.eumetsat.int": sat}
+    while True:
+        time.sleep(30)
+        for host, key in probes.items():
+            h = HEALTH.get(host)
+            if not (h and h["since"]) or not key:
+                continue
+            try:
+                png = _wms_png(CAT[key]["wms"], None, 8, 8, bbox=(700000, 6600000, 720000, 6620000))
+                if png:
+                    BREAK["until"] = 0.0            # wieder da: Vorladen sofort fortsetzen
+                    BREAK["level"] = 0
+            except Exception:
+                pass
+
+
+LAG = collections.deque(maxlen=120)
+
+
+def _lag_loop():
+    """Misst, wie verzögert der Server auf Arbeit reagiert (sollte nahe 0 ms sein). Hohe Werte = Server überlastet."""
+    while True:
+        t = time.perf_counter()
+        time.sleep(0.25)
+        LAG.append((time.time(), max(0.0, (time.perf_counter() - t - 0.25) * 1000)))
+
+
+def svc_down(host="maps.dwd.de"):
+    h = HEALTH.get(host)
+    return bool(h and h["since"])
+
+
+def services():
+    """Für die Seiten: welche Kartendienste gerade nicht erreichbar sind."""
+    out = {}
+    for host, h in HEALTH.items():
+        out[_SVC.get(host, host)] = {"down": bool(h["since"]), "since": h["since"], "last_ok": h["ok_at"], "err": h["err"]}
+    return out
+
+
+_bo_cfg = {"t": 0.0, "on": True}
+
+
+def backoff_enabled():
+    """Automatische Pause erlaubt? (Schalter auf der Debug-Seite, Einstellung mapdebug.backoff)"""
+    if time.time() - _bo_cfg["t"] > 5:
+        try:
+            _bo_cfg["on"] = ((S.get_settings() or {}).get("s") or {}).get("mapdebug", {}).get("backoff", True) is not False
+        except Exception:
+            pass
+        _bo_cfg["t"] = time.time()
+    return _bo_cfg["on"]
+
+
+def backoff_active():
+    return time.time() < BREAK["until"] and backoff_enabled()
+
+
+def _note(ok, err=""):
+    now = time.time()
+    if ok:
+        BREAK["fails"].clear()
+        if BREAK["level"] and not backoff_active():
+            BREAK["level"] = max(0, BREAK["level"] - 1)
+        return
+    BREAK["fails"].append(now)
+    recent = [t for t in BREAK["fails"] if t > now - 60]
+    if len(recent) >= 8 and not backoff_active() and backoff_enabled():      # 8 Fehler in einer Minute: Kartendienst überlastet oder drosselt
+        BREAK["level"] = min(BREAK["level"] + 1, 5)
+        BREAK["until"] = now + 60 * (2 ** (BREAK["level"] - 1))   # 1, 2, 4, 8, 16 Min. Pause fürs Vorladen
+        BREAK["trips"] += 1
+        BREAK["reason"] = err[:120]
+        BREAK["fails"].clear()
+
+
+def _dget(url, timeout, hdr):
+    try:
+        host = urllib.parse.urlparse(url).hostname or ""
+    except Exception:
+        host = ""
+    hh = HEALTH.get(host)
+    if hh and hh["since"] and not getattr(_probe_tl, "on", False):
+        raise ConnectionError(_SVC.get(host, host) + " nicht erreichbar (Ausfall erkannt)")
+    STAT["waiting"] += 1
+    with S._dwd_sem:
+        STAT["waiting"] -= 1
+        STAT["inflight"] += 1
+        t0 = time.time()
+        try:
+            r = S.http_get(url, timeout=timeout, headers=hdr)
+            if "html" in (r[1] or "").lower():          # Wartungsseite statt Karte („steht derzeit nicht zur Verfügung“)
+                STAT["dwd_err"] += 1
+                _note(False, "Wartungsseite")
+                return r
+            STAT["dwd_ok"] += 1
+            _note(True)
+            return r
+        except Exception as e:
+            STAT["dwd_err"] += 1
+            if "Ausfall erkannt" not in str(e):
+                _note(False, str(e))
+            raise
+        finally:
+            STAT["inflight"] -= 1
+            STAT["dwd_ms"] += (time.time() - t0) * 1000
+
+
+def init(server_module):
+    global S, _pool, _tpool, _fpool
+    S = server_module
+    _pool = ThreadPoolExecutor(int(os.environ.get("MAP_WORKERS", "4")))
+    _tpool = ThreadPoolExecutor(int(os.environ.get("MAP_TILE_WORKERS", "3")), thread_name_prefix="wm-tile")
+    _fpool = ThreadPoolExecutor(8, thread_name_prefix="wm-fetch")
+    S.http_get = _guard_http(S.http_get)
+    threading.Thread(target=_lag_loop, daemon=True).start()
+    if not S.DEMO:
+        threading.Thread(target=_probe_loop, daemon=True).start()
+    if not S.DEMO and os.environ.get("MAP_WARM", "1") != "0":
+        threading.Thread(target=_warm, daemon=True).start()
+        if TILE_WARM:
+            threading.Thread(target=_warm_tiles, daemon=True).start()
+
+
+# ── Archiv: alle Bilder ausgewählter Karten dauerhaft speichern (Rückblick im Player) ──
+ARCH_ON = os.environ.get("MAP_ARCHIVE", "0") == "1"
+ARCH_DAYS = max(1, int(os.environ.get("MAP_ARCHIVE_DAYS", "14")))
+ARCH_MB = int(os.environ.get("MAP_ARCHIVE_MB", "8000"))
+ARCH_DEFAULT = ["Niederschlagsradar", "RadarRV", "Blitzdichte", "SatGeo", "SatIR", "SatKonv", "SatBlitz", "SatRegen", "SatWolken"]
+_aenv = os.environ.get("MAP_ARCHIVE_LAYERS", "").strip()
+_atimes = {}
+_aput = 0
+
+
+def _arch_set():
+    if not ARCH_ON:
+        return set()
+    if _aenv.lower() == "all":
+        return {k for k, c in CAT.items() if c.get("kind") == "past" and not c.get("hidden")}
+    names = [x.strip() for x in _aenv.split(",") if x.strip()] or ARCH_DEFAULT
+    return {k for k in names if CAT.get(k, {}).get("kind") == "past"}
+
+
+def _arch_root():
+    return os.environ.get("MAP_ARCHIVE_DIR") or os.path.join(os.environ.get("DATA_DIR", "/tmp"), "archive")
+
+
+def _tc(t_iso):
+    return t_iso.replace("-", "").replace(":", "")
+
+
+def _arch_file(key, t_iso):
+    d = os.path.join(_arch_root(), key)
+    base = os.path.join(d, _tc(t_iso))
+    for ext in (".jpg", ".png"):
+        if os.path.exists(base + ext):
+            return base + ext
+    return None
+
+
+def _arch_save(key, t_iso, png):
+    global _aput
+    if not t_iso or key not in _arch_set():
+        return
+    try:
+        d = os.path.join(_arch_root(), key)
+        os.makedirs(d, exist_ok=True)
+        p = os.path.join(d, _tc(t_iso) + (".jpg" if png[:2] == b"\xff\xd8" else ".png"))
+        if os.path.exists(p):
+            return
+        with open(p + ".tmp", "wb") as f:
+            f.write(png)
+        os.replace(p + ".tmp", p)
+        _atimes.pop(key, None)
+        _aput += 1
+        if _aput % 200 == 0:
+            _arch_prune()
+    except Exception:
+        pass
+
+
+def _arch_get(key, t_iso):
+    if not t_iso or key not in _arch_set():
+        return None
+    p = _arch_file(key, t_iso)
+    if not p:
+        return None
+    try:
+        with open(p, "rb") as f:
+            return f.read()
+    except Exception:
+        return None
+
+
+def _arch_times(key):
+    """Sortierte Zeitpunkte (datetime, UTC), die im Archiv liegen. Im Demo-Modus künstlich (7 Tage)."""
+    if key not in _arch_set():
+        return []
+    c = CAT[key]
+    hit = _atimes.get(key)
+    if hit and hit[0] > time.time():
+        return hit[1]
+    out = []
+    if S.DEMO:
+        step = max(1800, int(c.get("step", 600)))
+        now = datetime.now(timezone.utc)
+        t = datetime.fromtimestamp(now.timestamp() // step * step, timezone.utc) - timedelta(days=7)
+        while t < now - timedelta(hours=c.get("hours", 8)):
+            out.append(t)
+            t += timedelta(seconds=step)
+    else:
+        try:
+            for n in os.listdir(os.path.join(_arch_root(), key)):
+                if n.endswith((".jpg", ".png")):
+                    try:
+                        out.append(datetime.strptime(n[:16], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc))
+                    except ValueError:
+                        pass
+        except OSError:
+            pass
+        out.sort()
+    _atimes[key] = (time.time() + 30, out)
+    return out
+
+
+def _arch_prune():
+    """Alte Bilder löschen (älter als MAP_ARCHIVE_DAYS) und die Gesamtgröße unter MAP_ARCHIVE_MB halten."""
+    root = _arch_root()
+    try:
+        cut = time.time() - ARCH_DAYS * 86400
+        fl, tot = [], 0
+        for k in os.listdir(root):
+            d = os.path.join(root, k)
+            if not os.path.isdir(d):
+                continue
+            for n in os.listdir(d):
+                p = os.path.join(d, n)
+                try:
+                    st = os.stat(p)
+                except OSError:
+                    continue
+                if n.endswith(".tmp") or st.st_mtime < cut:
+                    try:
+                        os.remove(p)
+                    except OSError:
+                        pass
+                    continue
+                fl.append((n, st.st_size, p))
+                tot += st.st_size
+        cap = ARCH_MB * 1048576
+        if tot > cap:
+            for n, sz, p in sorted(fl):          # Dateiname beginnt mit der Zeit → älteste zuerst
+                try:
+                    os.remove(p)
+                    tot -= sz
+                except OSError:
+                    pass
+                if tot <= cap * 0.92:
+                    break
+        _atimes.clear()
+    except OSError:
+        pass
+
+
+def archive_info(key):
+    ts = _arch_times(key)
+    if not ts:
+        return {"layer": key, "n": 0}
+    return {"layer": key, "n": len(ts), "first": _utc(ts[0]), "last": _utc(ts[-1])}
+
+
+def _src(wms):
+    """(Basis-URL, Layername, Header) – Layer mit Präfix 'eum~' kommen von EUMETSAT, alle anderen vom DWD."""
+    if wms.startswith("eum~"):
+        return EUM_WMS, wms[4:], {"Referer": "https://view.eumetsat.int/"}
+    return WMS, wms, {"Referer": "https://www.dwd.de/"}
+
+
+def _times(layer):
+    """Zeitpunkte eines Layers: DWD wie bisher, EUMETSAT aus der gemeinsamen GetCapabilities-Datei."""
+    if not layer.startswith("eum~"):
+        return S.layer_times(layer)
+    def load():
+        xml, _ = S.http_get(EUM_WMS + "?service=WMS&version=1.3.0&request=GetCapabilities", timeout=40, headers=_src(layer)[2])
+        return xml
+    xml = S.cached(("eumcaps",), 240, load)
+    return S.parse_caps_times(xml, layer[4:]) or None
+
+
+def _drain(maxwait=1800):
+    """Wartet, bis die Vorlade-Warteschlange (fast) leer ist."""
+    t0 = time.time()
+    while time.time() - t0 < maxwait:
+        try:
+            if _pool._work_queue.qsize() < 3:
+                return
+        except Exception:
+            return
+        time.sleep(2)
+
+
+def _warm():
+    """Beim Start und danach alle 5 Min.: alle Karten vorab laden (Server-Speicher + Platte unter /data/mapcache).
+    Runde 1 holt überall die jüngsten Bilder (Karte sofort nutzbar), Runde 2 den kompletten Verlauf (z. B. 48 Std.)."""
+    time.sleep(8)
+    order = sorted(CAT, key=lambda k: (CAT[k].get("group") not in ("Radar", "Satellit"), CAT[k].get("kind") == "model"))
+    while True:
+        while backoff_active():
+            time.sleep(5)
+        for full in (False, True):
+            for k in order:
+                c = CAT[k]
+                if c.get("hidden") or k in hidden_layers():
+                    continue
+                if full and (c["kind"] in ("static", "model") or c.get("group") not in ("Radar", "Satellit", "Gefahren")):
+                    continue
+                try:
+                    if not full and c.get("legend"):
+                        scale(k)
+                    if c["kind"] == "static":
+                        if not full:
+                            _safe_img(k, "", False)
+                    else:
+                        frames(k, full)          # stößt _prefetch an
+                except Exception:
+                    pass
+                if full:
+                    _drain()
+                else:
+                    time.sleep(0.3)
+            _drain()
+        _disk_prune()
+        _arch_prune()
+        WARM_IMG.update(cycles=WARM_IMG["cycles"] + 1, last_end=time.time())
+        time.sleep(120)
+
+
+def _utc(t):
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _parse(s):
+    return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
+def catalog():
+    layers = [dict(key=k, **{x: v[x] for x in ("label", "group", "icon", "kind", "info", "opacity") if x in v},
+                   click=v.get("click"), legend=bool(v.get("legend")), sat=bool(v.get("sat")), arch=(k in _arch_set()),
+                   **({"tile": {"url": EUM_WMS, "layer": v["wms"][4:], "fmt": "image/png" if v.get("tr") else "image/jpeg", "tr": bool(v.get("tr"))}}
+                      if v.get("sat") and v["wms"].startswith("eum~") else {}),
+                   **({"tile": {"tpl": "/api/map/tile?layer=" + k + "&z={z}&x={x}&y={y}&t={t}", "always": v.get("kind") == "static", "xyz": True}}
+                      if tile_ok(k) and not v.get("sat") else {}),
+                   **({"bounds": [[v["bbox"][2], v["bbox"][0]], [v["bbox"][3], v["bbox"][1]]]} if v.get("bbox") else {}))
+              for k, v in CAT.items() if not v.get("hidden")]
+    return {"bounds": BOUNDS, "groups": GROUPS, "layers": layers, "hoursMax": HOURS_MAX, "demo": S.DEMO,
+            "k3d": [dict(key=k, label=l, color=c, on=d) for k, _w, l, c, d in K3D]}
+
+
+def _grid(now, step, past_s, fut_s, snap_lag=0):
+    last = datetime.fromtimestamp((now.timestamp() - snap_lag) // step * step, timezone.utc)
+    out, t = [], last - timedelta(seconds=past_s)
+    while t <= last + timedelta(seconds=fut_s):
+        out.append(t)
+        t += timedelta(seconds=step)
+    return out
+
+
+def _icon_run(now):
+    """Start des letzten abgeschlossenen ICON-Laufs (Daten stehen ca. 2 h nach Laufbeginn bereit)."""
+    avail = now - timedelta(hours=2)
+    return avail.replace(hour=(avail.hour // 6) * 6, minute=0, second=0, microsecond=0)
+
+
+def frames(key, full=False, hours=None, start=None, end=None):
+    c = CAT.get(key)
+    if not c:
+        raise ValueError("layer")
+    if c["kind"] == "static":
+        return {"key": key, "frames": [{"t": "", "kind": "now", "url": "/api/map/img?layer=" + key}], "now": 0}
+    now = datetime.now(timezone.utc)
+    step = c["step"]
+    if c["kind"] in ("past", "sat"):
+        lo, hi = now - timedelta(hours=c["hours"], minutes=10), now + timedelta(minutes=2)
+    elif c["kind"] == "nowcast":
+        lo, hi = now - timedelta(hours=c["past"], minutes=10), now + timedelta(hours=c["fut"])
+    else:
+        lo, hi = now - timedelta(seconds=max(5400, step)), now + timedelta(hours=96)
+        if c.get("back_days"):
+            lo = now - timedelta(days=c["back_days"], hours=1)
+    use_primary, times, sel = False, None, None
+    if not S.DEMO:
+        for layer in [x for x in (c["wms"], c.get("fallback")) if x]:
+            try:
+                t = _swr(("mapcaps", layer), 180, lambda l=layer: _times(l))
+            except Exception:
+                t = None
+            if t:
+                times = t
+                if layer != c["wms"]:
+                    use_primary = True       # p=1 → Bild vom Ausweich-Layer holen
+                break
+    if times:
+        sel = [t for t in times if lo <= t <= hi]
+        if c["kind"] in ("model", "day"):
+            sel = sel[:96]
+        if not sel:
+            sel = times[-(int(c.get("hours", 3) * 3600 // step) + 1):]
+    elif c["kind"] == "day":
+        d0 = datetime.fromtimestamp(now.timestamp() // 86400 * 86400, timezone.utc)
+        sel = [d0 + timedelta(days=i - c.get("back_days", 0)) for i in range(4 + c.get("back_days", 0) if c.get("back_days") else 4)]
+        if c.get("back_days"):
+            sel = [d0 - timedelta(days=k) for k in range(c["back_days"], -1, -1)]
+    elif c["kind"] == "model":
+        run = _icon_run(now)
+        sel = [run + timedelta(seconds=i * step) for i in range(max(4, 78 * 3600 // step))]
+    elif c["kind"] == "sat":
+        base = datetime.fromtimestamp(now.timestamp() // step * step, timezone.utc)
+        sel = [base - timedelta(seconds=step * k) for k in range(c["hours"] * 3600 // step, 0, -1)]
+    elif c["kind"] == "past":
+        sel = _grid(now, step, c["hours"] * 3600, 0, snap_lag=(45 if c.get("sat") else 8) * 60)
+    else:
+        sel = _grid(now, step, c["past"] * 3600, c["fut"] * 3600, snap_lag=8 * 60)
+    out = []
+    for t in sel:
+        kind = "fcst" if t > now + timedelta(minutes=3) else "past"
+        q = {"layer": key, "t": _utc(t)}
+        if use_primary:
+            q["p"] = "1"
+        out.append({"t": _utc(t), "kind": kind, "url": "/api/map/img?" + urllib.parse.urlencode(q)})
+    _LASTF[(key, full)] = out
+    if not S.DEMO and out and key not in hidden_layers():
+        _prefetch(key, out, full)
+    arch = _arch_times(key) if c["kind"] == "past" else []
+    if arch and (start or hours):
+        have = {f["t"] for f in out}
+        if start and end:
+            lo2, hi2 = _parse(start), _parse(end)
+            out = [f for f in out if lo2 <= _parse(f["t"]) <= hi2]
+            have = {f["t"] for f in out}
+        else:
+            lo2 = now - timedelta(hours=min(int(hours), ARCH_DAYS * 24))
+            hi2 = _parse(out[0]["t"]) if out else now
+        extra = []
+        for t in arch:
+            if lo2 <= t <= hi2 and _utc(t) not in have:
+                q = {"layer": key, "t": _utc(t)}
+                extra.append({"t": _utc(t), "kind": "past", "url": "/api/map/img?" + urllib.parse.urlencode(q)})
+        out = sorted(extra + out, key=lambda f: f["t"])
+        # lange Zeiträume ausdünnen (höchstens ~300 Bilder, das neueste bleibt)
+        if len(out) > 300:
+            stp = -(-len(out) // 300)
+            keep = out[::-1][::stp][::-1]
+            out = keep
+    nowi = max([i for i, f in enumerate(out) if f["kind"] == "past"] or [0])
+    return {"key": key, "frames": out, "now": nowi, "arch": bool(arch)}
+
+
+def _bbox(ext=None):
+    w, e, so, n = ext or (WEST, EAST, SOUTH, NORTH)
+    x0, y0 = S.merc_xy(so, w)
+    x1, y1 = S.merc_xy(n, e)
+    return x0, y0, x1, y1
+
+
+_last_err = {}
+
+
+def _wms_png(wms, t_iso, w=IMG_W, h=IMG_H, style=None, ref=None, bbox=None):
+    """Holt ein Kartenbild. style = Stilname statt Standard, ref = REFERENCE_TIME (ICON-Läufe). Fehlertext landet in _last_err."""
+    base_key = wms
+    ec = EXT.get(wms) or {}
+    if ec and bbox is None:
+        w, h = ec.get("w", w), ec.get("h", h)
+    base, wms, hdr = _src(wms)
+    n = len(wms.split(","))
+    params = {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap", "FORMAT": ec.get("fmt", "image/png"), "TRANSPARENT": "false" if (ec and not ec.get("tr")) else "true",
+              "LAYERS": wms, "STYLES": style if style else ",".join([""] * n), "CRS": "EPSG:3857", "BBOX": ",".join("%.2f" % v for v in (bbox or _bbox(ec.get("bbox")))),
+              "WIDTH": str(w), "HEIGHT": str(h)}
+    if t_iso:
+        params["TIME"] = t_iso
+    if ref:
+        params["REFERENCE_TIME"] = ref
+    data, _ = _dget(base + "?" + urllib.parse.urlencode(params), 25, hdr)
+    if data[:4] == b"\x89PNG" or data[:2] == b"\xff\xd8":
+        return data
+    if ec.get("fmt") and ec["fmt"] != "image/png":        # Server mag das Format nicht → PNG versuchen
+        ec = dict(ec, fmt="image/png")
+        params["FORMAT"] = "image/png"
+        data, _ = _dget(base + "?" + urllib.parse.urlencode(params), 40, hdr)
+        if data[:4] == b"\x89PNG":
+            return data
+    _last_err[(base_key, t_iso, style, ref)] = data[:300].decode("utf-8", "replace")
+    return None
+
+
+def _feature_text(wms, t_iso, fx=0.5, fy=0.55):
+    """Messwert an einem Punkt (GetFeatureInfo, Text) – zeigt, ob der Layer dort überhaupt Daten hat und in welcher Einheit."""
+    base, wms, hdr = _src(wms)
+    x0, y0, x1, y1 = _bbox()
+    params = {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetFeatureInfo", "LAYERS": wms.split(",")[0], "QUERY_LAYERS": wms.split(",")[0], "STYLES": "",
+              "INFO_FORMAT": "text/plain", "FEATURE_COUNT": "1", "I": str(int(IMG_W * fx)), "J": str(int(IMG_H * fy)), "WIDTH": str(IMG_W), "HEIGHT": str(IMG_H),
+              "CRS": "EPSG:3857", "BBOX": ",".join("%.2f" % v for v in (x0, y0, x1, y1))}
+    if t_iso:
+        params["TIME"] = t_iso
+    with S._dwd_sem:
+        data, _ = S.http_get(base + "?" + urllib.parse.urlencode(params), timeout=15, headers=hdr)
+    return " ".join(data.decode("utf-8", "replace").split())[:400]
+
+
+def _wms_variants(c, wms, t_iso):
+    """Gleiche Anfrage mit Ausweich-Parametern, falls der DWD die einfache Form ablehnt (Stilname, REFERENCE_TIME)."""
+    w, h = c.get("w", IMG_W), c.get("h", IMG_H)
+    png = _wms_png(wms, t_iso or None, w, h)
+    if png is None and c.get("style") and wms == c["wms"]:
+        png = _wms_png(wms, t_iso or None, w, h, style=c["style"])
+    if png is None and t_iso and c["kind"] in ("model", "day"):
+        ref = _utc(_parse(t_iso).replace(hour=0, minute=0, second=0, microsecond=0))
+        png = _wms_png(wms, t_iso, w, h, style=c.get("style"), ref=ref)
+    return png
+
+
+_dir = None
+_puts = 0
+
+
+def _disk_dir():
+    global _dir
+    if _dir is None:
+        d = os.environ.get("MAP_CACHE_DIR") or os.path.join(os.environ.get("DATA_DIR", "/tmp"), "mapcache")
+        try:
+            os.makedirs(d, exist_ok=True)
+            _dir = d
+        except Exception:
+            _dir = ""
+    return _dir
+
+
+def _dpath(k):
+    import hashlib
+    return os.path.join(_disk_dir(), hashlib.sha1(repr(k).encode()).hexdigest() + ".bin")
+
+
+def _cache_get(k):
+    with _clock:
+        v = _cache.get(k)
+    if v is None and not S.DEMO and _disk_dir():
+        try:
+            p = _dpath(k)
+            with open(p, "rb") as f:
+                exp = float(f.readline())
+                data = f.read()
+            v = (exp, data)
+            if exp > time.time():
+                with _clock:
+                    _cache[k] = v
+        except Exception:
+            v = None
+    return v
+
+
+def _cache_fresh(k, margin=0):
+    """Liegt der Eintrag noch mindestens `margin` Sekunden gültig im Cache? Liest von der Platte nur die erste Zeile."""
+    lim = time.time() + margin
+    with _clock:
+        v = _cache.get(k)
+    if v is not None:
+        return v[0] > lim
+    if S.DEMO or not _disk_dir():
+        return False
+    try:
+        with open(_dpath(k), "rb") as f:
+            return float(f.readline()) > lim
+    except Exception:
+        return False
+
+
+_prune_at = [0.0]
+
+
+def _disk_prune(force=False):
+    """Hält den Platten-Cache unter MAP_DISK_MB (älteste Dateien zuerst). Höchstens alle 30 Min."""
+    if not force and time.time() - _prune_at[0] < 1800:
+        return
+    _prune_at[0] = time.time()
+    d = _disk_dir()
+    if not d:
+        return
+    try:
+        fl = []
+        for n in os.listdir(d):
+            p = os.path.join(d, n)
+            try:
+                st = os.stat(p)
+                fl.append((st.st_mtime, st.st_size, p))
+            except OSError:
+                pass
+        tot = sum(x[1] for x in fl)
+        cap = DISK_MB * 1048576
+        if tot > cap:
+            for _, sz, p in sorted(fl):
+                try:
+                    os.remove(p)
+                    tot -= sz
+                except OSError:
+                    pass
+                if tot <= cap * 0.9:
+                    break
+    except Exception:
+        pass
+
+
+def _cache_put(k, png, ttl):
+    global _puts
+    exp = time.time() + ttl
+    with _clock:
+        _cache[k] = (exp, png)
+        tot = sum(len(v[1]) for v in _cache.values()) if (len(_cache) % 40 == 0 or len(_cache) > 60000) else 0
+        if tot > CACHE_MB * 1048576 or len(_cache) > 60000:
+            for old in list(_cache)[:max(60, len(_cache) // 8)]:       # zuerst die am längsten gespeicherten
+                _cache.pop(old, None)
+    if not S.DEMO and _disk_dir():
+        try:
+            p = _dpath(k)
+            with open(p + ".tmp", "wb") as f:
+                f.write(("%f\n" % exp).encode())
+                f.write(png)
+            os.replace(p + ".tmp", p)
+            _puts += 1
+        except Exception:
+            pass
+
+
+KEEP_DAYS = float(os.environ.get("MAP_KEEP_DAYS", "14"))
+
+
+def _ttl(c, t_iso):
+    """Wie lange ein Bild/eine Kachel gültig bleibt. Vergangene Zeitschritte ändern sich nicht mehr."""
+    if not t_iso:
+        return 600 if c["kind"] == "static" else 240      # „aktuell“-Ebenen (Warnungen, Blitze …)
+    tt = _parse(t_iso)
+    now = datetime.now(timezone.utc)
+    if c["kind"] in ("model", "day") and tt > now - timedelta(hours=1):
+        return 3 * 3600                                  # Vorhersage: neu erst mit dem nächsten Modelllauf
+    if tt > now:
+        return 600                                       # Nowcast (alle 5 Min. neu gerechnet)
+    if tt > now - timedelta(minutes=30):
+        return 900                                       # ganz frisch: kann noch nachgeliefert werden
+    return KEEP_DAYS * 86400
+
+
+def img(key, t_iso, primary):
+    c = CAT.get(key)
+    if not c:
+        raise ValueError("layer")
+    ck = (key, t_iso, primary)
+    hit = _cache_get(ck)
+    if hit and hit[0] > time.time():
+        return hit[1]
+    if S.DEMO:
+        png = demo_png(key, t_iso)
+        ttl = 3600
+    elif (png := _arch_get(key, t_iso)) is not None:
+        ttl = 6 * 3600
+    else:
+        alt = c.get("fallback")
+        wms = alt if (primary and alt) else c["wms"]
+        try:
+            png = _wms_variants(c, wms, t_iso)
+            if png is None and not primary and alt and c["kind"] == "model":
+                png = _wms_png(alt, t_iso or None, c.get("w", IMG_W), c.get("h", IMG_H))
+        except Exception:
+            if hit:
+                return hit[1]       # Dienst gestört: älteren Stand zeigen
+            raise
+        if png is None:
+            return hit[1] if hit else None
+        ttl = _ttl(c, t_iso)
+        old = bool(t_iso) and _parse(t_iso) < datetime.now(timezone.utc) - timedelta(minutes=12)
+        if old and len(png) > 2000:
+            _arch_save(key, t_iso, png)
+    _cache_put(ck, png, ttl)
+    return png
+
+
+def tile_ok(key):
+    c = CAT.get(key) or {}
+    return bool(c) and not c.get("composite") and not c.get("hidden") and not str(c.get("wms", "")).startswith("eum~") and not S.DEMO
+
+
+WAIT_S = float(os.environ.get("MAP_WAIT_S", "4"))
+_flight = {}
+_flock = threading.Lock()
+
+
+def budget(key, fn, wait=None):
+    """fn im Hintergrund ausführen und höchstens `wait` Sekunden warten. (Ergebnis, fertig?)
+    Läuft der Abruf länger, geht er im Hintergrund weiter und landet im Cache – der Browser bekommt sofort eine Antwort.
+    Sonst belegen langsame DWD-Abrufe die nur 6 Verbindungen, die Chrome je Server öffnet, und alle Seiten laden ewig."""
+    with _flock:
+        f = _flight.get(key)
+        if f is None:
+            f = _fpool.submit(fn)
+            _flight[key] = f
+            f.add_done_callback(lambda _f, k=key: _flight.pop(k, None))
+    try:
+        return f.result(timeout=WAIT_S if wait is None else wait), True
+    except FutTimeout:
+        return None, False
+
+
+_swrc = {}
+_swr_busy = set()
+
+
+def _swr(key, ttl, fn, wait=5):
+    """Wie S.cached, aber veraltete Werte kommen sofort zurück und werden im Hintergrund erneuert."""
+    now = time.time()
+    e = _swrc.get(key)
+    if e and now - e[0] < ttl:
+        return e[1]
+    fut = None
+    if key not in _swr_busy:
+        _swr_busy.add(key)
+
+        def run():
+            try:
+                v = fn()
+                if v:
+                    _swrc[key] = (time.time(), v)
+                return v
+            finally:
+                _swr_busy.discard(key)
+        fut = _fpool.submit(run)
+    if e:
+        return e[1]
+    if fut:
+        try:
+            return fut.result(timeout=wait)
+        except Exception:
+            return None
+    return None
+
+
+def tile(key, z, x, y, t_iso):
+    """Scharfe Web-Mercator-Kachel (512 px) direkt vom DWD – für Warnungen & Co. statt eines hochgezoomten Gesamtbildes."""
+    if not tile_ok(key):
+        raise ValueError("layer")
+    z, x, y = int(z), int(x), int(y)
+    if not (0 <= z <= 12 and 0 <= x < (1 << z) and 0 <= y < (1 << z)):
+        raise ValueError("tile")
+    c = CAT[key]
+    ck = ("tile", key, t_iso, z, x, y)
+    ls = LSTAT.setdefault(key, {"hit": 0, "miss": 0, "fail": 0, "ms": 0.0})
+    hit = _cache_get(ck)
+    if hit and hit[0] > time.time():
+        ls["hit"] += 1
+        STAT["tile_hit"] += 1
+        return hit[1]
+    world = 40075016.685578488
+    size = world / (1 << z)
+    x0, y1 = -world / 2 + x * size, world / 2 - y * size
+    bb = (x0, y1 - size, x0 + size, y1)
+    t0 = time.time()
+    try:
+        png = _wms_png(c["wms"], t_iso or None, 512, 512, bbox=bb)
+        if png is None and c.get("style"):
+            png = _wms_png(c["wms"], t_iso or None, 512, 512, style=c["style"], bbox=bb)
+    except Exception as e:
+        ls["fail"] += 1
+        STAT["tile_fail"] += 1
+        if "Ausfall erkannt" not in str(e):
+            _ev("fail", key, z, t_iso, (time.time() - t0) * 1000, info=str(e)[:80])
+        if hit:
+            return hit[1]           # älterer Stand ist besser als eine Lücke
+        raise
+    ms = (time.time() - t0) * 1000
+    if png is None:
+        ls["fail"] += 1
+        STAT["tile_fail"] += 1
+        _ev("fail", key, z, t_iso, ms, info="keine Daten")
+        return hit[1] if hit else None
+    ls["miss"] += 1
+    ls["ms"] += ms
+    STAT["tile_miss"] += 1
+    _ev("load", key, z, t_iso, ms, info="%d KB" % (len(png) // 1024))
+    _cache_put(ck, png, _ttl(c, t_iso))
+    return png
+
+
+# ── Kacheln vorab laden (Modus „Scharf“ und Warnungen & Co.): mehrere Zoomstufen rund um die Orte ──
+TILE_WARM = os.environ.get("MAP_TILE_WARM", "0") == "1"
+TILE_ZOOMS = [int(z) for z in os.environ.get("MAP_TILE_ZOOMS", "5,6,7,8,9").split(",") if z.strip().isdigit()]   # Kachel-Zoom = Kartenzoom − 1
+TILE_RADIUS_KM = float(os.environ.get("MAP_TILE_RADIUS_KM", "140"))
+TILE_HOURS = float(os.environ.get("MAP_TILE_HOURS", "24"))
+TILE_LAYERS = os.environ.get("MAP_TILE_LAYERS", "auto").strip()     # auto = Radar, Gefahren, DWD-Satellit | all | Liste (Komma)
+
+
+_hid = {"t": 0.0, "v": frozenset()}
+
+
+def hidden_layers():
+    """Karten, die im Radar abgewählt sind – werden nicht vorgeladen (Einstellung radar.hidden)."""
+    if time.time() - _hid["t"] > 20:
+        try:
+            h = ((S.get_settings() or {}).get("s") or {}).get("radar", {}).get("hidden") or []
+            _hid["v"] = frozenset(k for k in h if isinstance(k, str))
+        except Exception:
+            pass
+        _hid["t"] = time.time()
+    return _hid["v"]
+
+
+def _tile_layer_keys():
+    hid = hidden_layers()
+    return [k for k in _tile_layer_keys_all() if k not in hid]
+
+
+def _tile_layer_keys_all():
+    if TILE_LAYERS == "all":
+        return [k for k in CAT if tile_ok(k)]
+    if TILE_LAYERS in ("", "auto"):
+        return [k for k in CAT if tile_ok(k) and (CAT[k].get("group") in ("Radar", "Gefahren", "Satellit") or CAT[k]["kind"] == "static")]
+    return [k.strip() for k in TILE_LAYERS.split(",") if tile_ok(k.strip())]
+
+
+def _ll_tile(lat, lon, z):
+    n = 1 << z
+    lr = math.radians(max(-85.0, min(85.0, lat)))
+    return (lon + 180.0) / 360.0 * n, (1.0 - math.log(math.tan(lr) + 1.0 / math.cos(lr)) / math.pi) / 2.0 * n
+
+
+def tiles_around(lat, lon, z, radius_km=None):
+    """Alle Kachel-Koordinaten (x, y) eines Zoomlevels im Umkreis um einen Ort."""
+    r = radius_km or TILE_RADIUS_KM
+    dlat = r / 111.0
+    dlon = r / (111.0 * max(0.2, math.cos(math.radians(lat))))
+    xa, yb = _ll_tile(lat - dlat, lon - dlon, z)
+    xb, ya = _ll_tile(lat + dlat, lon + dlon, z)
+    n = 1 << z
+    return [(x, y) for x in range(max(0, int(xa)), min(n - 1, int(xb)) + 1) for y in range(max(0, int(ya)), min(n - 1, int(yb)) + 1)]
+
+
+def _tile_centers():
+    out = []
+    try:
+        cur = [S.load_config()] + list((S.get_settings() or {}).get("locations") or [])
+        for l in cur:
+            if l and isinstance(l.get("lat"), (int, float)) and isinstance(l.get("lon"), (int, float)):
+                out.append((float(l["lat"]), float(l["lon"])))
+    except Exception:
+        pass
+    return out or [(S.DEFAULT_LOCATION["lat"], S.DEFAULT_LOCATION["lon"])]
+
+
+def _safe_tile(key, z, x, y, t):
+    if backoff_active() or svc_down():
+        return
+    try:
+        tile(key, z, x, y, t)
+    except Exception:
+        pass
+
+
+def _tile_frames(key, cached_only=False):
+    """Zeitschritte, die der Player im Kachel-Modus abfragt: die letzten 4 Std. komplett, davor im 10-Minuten-Raster."""
+    c = CAT[key]
+    if c["kind"] == "static":
+        return [""]
+    try:
+        fr = (_LASTF.get((key, True)) or []) if cached_only else frames(key, True).get("frames", [])
+    except Exception:
+        return []
+    now = datetime.now(timezone.utc)
+    out = []
+    for f in fr:
+        try:
+            tt = _parse(f["t"])
+        except Exception:
+            continue
+        age = (now - tt).total_seconds()
+        if age > TILE_HOURS * 3600:
+            continue
+        if age <= 4 * 3600 or int(tt.timestamp() // 60) % 10 == 0:
+            out.append(f["t"])
+    return sorted(out, reverse=True)
+
+
+def _tdrain(maxwait=600):
+    t0 = time.time()
+    while time.time() - t0 < maxwait:
+        try:
+            if _tpool._work_queue.qsize() < 8:
+                return
+        except Exception:
+            return
+        time.sleep(1)
+
+
+def _warm_tiles():
+    """Kacheln vorab holen: neueste Zeitschritte zuerst, kleine Zoomstufen zuerst; alle 60 s neu (neue Radarbilder)."""
+    time.sleep(15)
+    while True:
+        try:
+            centers = _tile_centers()
+            WARM.update(state="lädt", started=time.time(), submitted=0, skipped=0)
+            for k in _tile_layer_keys():
+                while backoff_active() or svc_down():
+                    WARM["state"] = "Pause – DWD nicht erreichbar" if svc_down() else "Pause – Kartendienst lehnt ab"
+                    time.sleep(5)
+                WARM["state"] = "lädt"
+                tf = _tile_frames(k)
+                WARM.update(layer=k, frames=len(tf), frame=0)
+                for t in tf:
+                    WARM["frame"] += 1
+                    deep = not t or t >= (datetime.now(timezone.utc) - timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    for z in sorted(TILE_ZOOMS):
+                        if z >= 9 and not deep:
+                            continue
+                        for lat, lon in centers:
+                            for x, y in tiles_around(lat, lon, z):
+                                if _cache_fresh(("tile", k, t, z, x, y), 120):
+                                    WARM["skipped"] += 1
+                                    continue
+                                while _tpool._work_queue.qsize() > 300 or backoff_active() or svc_down():
+                                    time.sleep(0.5)
+                                _tpool.submit(_safe_tile, k, z, x, y, t)
+                                WARM["submitted"] += 1
+                WARM["state"] = "wartet auf Abschluss"
+                _tdrain(300)
+            WARM.update(last_s=time.time() - WARM["started"], last_end=time.time(), cycles=WARM["cycles"] + 1)
+        except Exception:
+            pass
+        WARM["state"] = "Pause (2 Min.)"
+        time.sleep(120)
+
+
+def _disk_scan():
+    d = _disk_dir()
+    n = sz = 0
+    if d:
+        try:
+            with os.scandir(d) as it:
+                for e in it:
+                    if e.name.endswith(".bin"):
+                        n += 1
+                        try:
+                            sz += e.stat().st_size
+                        except OSError:
+                            pass
+        except Exception:
+            pass
+    return n, sz
+
+
+_covc = {}
+
+
+def debug_info(cov=False):
+    now = time.time()
+    with _clock:
+        keys = list(_cache.items())
+    mem = {}
+    tot_b = 0
+    for k, v in keys:
+        lk = k[1] if k and k[0] == "tile" else (k[0] if k else "?")
+        kind = "tile" if k and k[0] == "tile" else "img"
+        e = mem.setdefault(str(lk), {"tile": 0, "img": 0, "bytes": 0})
+        e[kind] += 1
+        e["bytes"] += len(v[1])
+        tot_b += len(v[1])
+    out = {
+        "now": now, "uptime": now - STAT["t0"], "demo": bool(S.DEMO),
+        "config": {"zooms": TILE_ZOOMS, "radius_km": TILE_RADIUS_KM, "hours": TILE_HOURS, "layers": TILE_LAYERS, "warm": TILE_WARM,
+                   "dwd_parallel": int(os.environ.get("MAP_DWD_PARALLEL", "4")), "cache_mb": CACHE_MB, "disk_mb": DISK_MB,
+                   "workers": getattr(_pool, "_max_workers", 0), "tile_workers": getattr(_tpool, "_max_workers", 0), "centers": _tile_centers()},
+        "stat": dict(STAT),
+        "queues": {"img": _pool._work_queue.qsize() if _pool else 0, "tile": _tpool._work_queue.qsize() if _tpool else 0},
+        "warm": dict(WARM),
+        "mem": {"entries": len(keys), "bytes": tot_b, "by_layer": mem},
+        "layers": {k: dict(v) for k, v in LSTAT.items()},
+        "events": list(EVENTS)[:80],
+        "errors": [{"k": str(k[0]), "t": str(k[1]), "msg": v} for k, v in list(_last_err.items())[-6:]],
+        "archive": {k: (_arch_times(k) and len(_arch_times(k))) or 0 for k in sorted(_arch_set())} if not S.DEMO else {},
+        "warm_img": dict(WARM_IMG, queued=len(_queued)),
+        "hidden": sorted(hidden_layers()),
+        "labels": {k: {"label": v.get("label", k), "group": v.get("group", ""), "icon": v.get("icon", ""), "kind": v.get("kind", "")}
+                   for k, v in CAT.items() if not v.get("hidden")},
+    }
+    out["services"] = services()
+    recent = [v for t, v in LAG if t > now - 60]
+    out["lag"] = {"max": round(max(recent), 1) if recent else 0, "avg": round(sum(recent) / len(recent), 1) if recent else 0}
+    out["backoff"] = {"enabled": backoff_enabled(), "active": backoff_active(), "until": BREAK["until"], "level": BREAK["level"], "trips": BREAK["trips"], "reason": BREAK["reason"]}
+    if cov:
+        _covc["want"] = now
+        if not _covc.get("thread"):
+            _covc["thread"] = threading.Thread(target=_cov_loop, daemon=True)
+            _covc["thread"].start()
+        if _covc.get("v"):
+            out.update(_covc["v"])
+            out["cov_at"] = _covc.get("t", 0)
+    return out
+
+
+def _cov_calc():
+    """Abdeckung zählen – nur aus dem, was schon bekannt ist (kein Abruf beim DWD)."""
+    now = time.time()
+    n, sz = _disk_scan()
+    centers = _tile_centers()
+    zl = sorted(TILE_ZOOMS)
+    per = {z: [xy for lat, lon in centers for xy in tiles_around(lat, lon, z)] for z in zl}
+    deep_cut = (datetime.now(timezone.utc) - timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    res = {}
+    for k in _tile_layer_keys():
+        tf = _tile_frames(k, cached_only=True)
+        zs = {}
+        for z in zl:
+            have = exp = 0
+            for t in tf:
+                if z >= 9 and t and t < deep_cut:
+                    continue
+                for x, y in per[z]:
+                    exp += 1
+                    if _cache_fresh(("tile", k, t, z, x, y)):
+                        have += 1
+            zs[z] = [have, exp]
+        res[k] = {"frames": len(tf), "zooms": zs}
+    imgs = {}
+    for k, c in CAT.items():
+        if c.get("hidden"):
+            continue
+        fr = _LASTF.get((k, False)) or []
+        pre = c.get("pre")
+        if pre and fr:
+            cut = (_parse(fr[-1]["t"]) - timedelta(hours=pre)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            fr = [f for f in fr if f["t"] >= cut]
+        imgs[k] = [sum(1 for f in fr if _cache_fresh(_frame_ck(k, f))), len(fr)]
+    _covc.update(t=now, v={"disk": {"files": n, "bytes": sz}, "coverage": res, "images": imgs})
+
+
+def _cov_loop():
+    """Läuft nur, solange jemand die Debug-Seite offen hat; rechnet höchstens alle 30 s."""
+    while time.time() - _covc.get("want", 0) < 120:
+        try:
+            _cov_calc()
+        except Exception:
+            pass
+        time.sleep(30)
+    _covc["thread"] = None
+
+
+def _frame_ck(key, f):
+    q = dict(urllib.parse.parse_qsl(f["url"].split("?", 1)[1]))
+    return (key, q.get("t", ""), bool(q.get("p")))
+
+
+_queued = set()
+_LASTF = {}          # zuletzt berechnete Zeitschrittliste je Karte (für die Debug-Seite, ohne Netzabruf)
+
+
+def _prefetch(key, fr, full=False):
+    """Alle Zeitschritte in den Cache holen, die fehlen oder in den nächsten Minuten ablaufen."""
+    if not fr:
+        return
+    pre = None if full else CAT[key].get("pre")
+    if pre:
+        cut = (_parse(fr[-1]["t"]) - timedelta(hours=pre)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        fr = [f for f in fr if f["t"] >= cut]
+    for f in reversed(fr):
+        ck = _frame_ck(key, f)
+        if ck in _queued or _cache_fresh(ck, 150):
+            continue
+        _queued.add(ck)
+        _pool.submit(_safe_img, key, ck[1], ck[2])
+
+
+def _safe_img(key, t, p):
+    if backoff_active():
+        _queued.discard((key, t, p))
+        return
+    try:
+        img(key, t, p)
+    except Exception:
+        pass
+    finally:
+        _queued.discard((key, t, p))
+
+
+# ── Klick-Abfrage (GetFeatureInfo) ──
+def info(key, lat, lng):
+    c = CAT.get(key) or {}
+    kind = c.get("click")
+    if not kind:
+        return {"features": []}
+    if S.DEMO:
+        return demo_info(kind, lat, lng)
+    w, h = (c.get("w", IMG_W), c.get("h", IMG_H)) if kind == "warn" else (IMG_W, IMG_H)
+    x0, y0, x1, y1 = _bbox()
+    mx, my = S.merc_xy(lat, lng)
+    i = max(0, min(w - 1, int((mx - x0) / (x1 - x0) * w)))
+    j = max(0, min(h - 1, int((y1 - my) / (y1 - y0) * h)))
+    layers = ["dwd:Warnungen_Gemeinden"] if kind == "warn" else QUERY_STORM
+    feats = []
+    for lay in layers:
+        params = {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetFeatureInfo", "LAYERS": lay, "QUERY_LAYERS": lay, "STYLES": "",
+                  "INFO_FORMAT": "application/json", "FEATURE_COUNT": "20", "I": str(i), "J": str(j), "WIDTH": str(w), "HEIGHT": str(h),
+                  "CRS": "EPSG:3857", "BBOX": ",".join("%.2f" % v for v in (x0, y0, x1, y1)), "BUFFER": "0" if kind == "warn" else "8"}
+        try:
+            with S._dwd_sem:
+                data, _ = S.http_get(WMS + "?" + urllib.parse.urlencode(params), timeout=12, headers={"Referer": "https://www.dwd.de/"})
+            import json as _j
+            for f in (_j.loads(data).get("features") or []):
+                p = {k: v for k, v in (f.get("properties") or {}).items() if isinstance(v, (str, int, float, bool)) or v is None}
+                feats.append({"layer": lay.split(":")[-1], "props": p})
+        except Exception:
+            continue
+    return {"features": feats}
+
+
+def legend(key, horizontal=False):
+    c = CAT.get(key) or {}
+    lay = c.get("legend")
+    if not lay:
+        return None
+    ck = ("legend", lay, horizontal)
+    hit = _cache_get(ck)
+    if hit and hit[0] > time.time():
+        return hit[1]
+    if S.DEMO:
+        w, h = (420, 26) if horizontal else (60, 220)
+        stops = [(0, (60, 90, 220)), (0.4, (80, 200, 200)), (0.6, (250, 230, 70)), (1, (230, 70, 50))]
+        rows = [bytes(sum(([*_lerp(stops, (x / w) if horizontal else (y / h))[:3], 255] for x in range(w)), [])) for y in range(h)]
+        return S._png(w, h, rows)
+    params = {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetLegendGraphic", "LAYER": lay, "FORMAT": "image/png", "TRANSPARENT": "true"}
+    if horizontal:
+        params["LEGEND_OPTIONS"] = "layout:horizontal;forceTitles:off;fontAntiAliasing:true;fontSize:17;dpi:96;bgColor:0xFFFFFF"
+        params["WIDTH"], params["HEIGHT"] = "22", "22"
+    base, params["LAYER"], hdr = _src(lay)
+    data, _ = S.http_get(base + "?" + urllib.parse.urlencode(params), timeout=12, headers=hdr)
+    if data[:4] != b"\x89PNG":
+        return None
+    _cache_put(ck, data, 3600)
+    return data
+
+
+def scale(key):
+    """Skala als Daten (Farbe + Beschriftung) aus der JSON-Legende des GeoServers – das Frontend zeichnet sie selbst, passend zur Breite."""
+    c = CAT.get(key) or {}
+    lay = c.get("legend")
+    if not lay:
+        return None
+    ck = ("scale", lay)
+    hit = _cache_get(ck)
+    if hit and hit[0] > time.time():
+        return hit[1]
+    if S.DEMO:
+        stops = [(0, (60, 90, 220)), (0.4, (80, 200, 200)), (0.6, (250, 230, 70)), (1, (230, 70, 50))]
+        items = [{"c": "#%02x%02x%02x" % tuple(int(v) for v in _lerp(stops, i / 13.0)[:3]), "l": str(i * 2 - 4)} for i in range(14)]
+        return {"title": c.get("label", ""), "items": items}
+    import json as _j
+    base, name, hdr = _src(lay)
+    params = {"SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetLegendGraphic", "LAYER": name, "FORMAT": "application/json"}
+    data = None
+    for attempt in range(2):
+        try:
+            data, _ = S.http_get(base + "?" + urllib.parse.urlencode(params), timeout=12, headers=hdr)
+            break
+        except Exception:
+            time.sleep(0.6)
+    if data is None:
+        return None
+    try:
+        j = _j.loads(data)
+    except Exception:
+        return None
+    leg = (j.get("Legend") or [{}])[0]
+    items = []
+
+    def lab(v):
+        if v in (None, ""):
+            return ""
+        try:
+            f = float(v)
+            return ("%g" % f)
+        except (TypeError, ValueError):
+            return str(v)
+
+    for rule in leg.get("rules") or []:
+        for sym in rule.get("symbolizers") or []:
+            r = sym.get("Raster")
+            if r and (r.get("colormap") or {}).get("entries"):
+                for e in r["colormap"]["entries"]:
+                    try:
+                        if float(e.get("opacity", "1")) <= 0.02:
+                            continue
+                    except ValueError:
+                        pass
+                    if e.get("color"):
+                        items.append({"c": e["color"], "l": e.get("label") or lab(e.get("quantity"))})
+                continue
+            for k in ("Polygon", "Line", "Point"):
+                sy = sym.get(k)
+                if not sy:
+                    continue
+                col = sy.get("fill") or sy.get("stroke") or ((sy.get("graphics") or [{}])[0].get("fill")) or ((sy.get("graphics") or [{}])[0].get("stroke"))
+                if col:
+                    items.append({"c": col, "l": rule.get("title") or rule.get("name") or ""})
+                break
+    if not items:
+        return None
+    out = {"title": leg.get("title") or c.get("label", ""), "items": items[:80]}
+    _cache_put(ck, out, 24 * 3600)
+    return out
+
+
+# ── Demo: synthetische Karten (ohne Netz) ──
+def _field(w, h, fn):
+    rows = []
+    for y in range(h):
+        row = bytearray()
+        for x in range(w):
+            row += bytes(fn(x / w, y / h))
+        rows.append(bytes(row))
+    return S._png(w, h, rows)
+
+
+def _lerp(stops, v):
+    v = max(0.0, min(1.0, v))
+    for (a, ca), (b, cb) in zip(stops, stops[1:]):
+        if v <= b:
+            f = (v - a) / ((b - a) or 1)
+            return tuple(int(ca[i] + (cb[i] - ca[i]) * f) for i in range(3))
+    return stops[-1][1]
+
+
+def demo_png(key, t_iso):
+    c = CAT[key]
+    ts = _parse(t_iso).timestamp() if t_iso else time.time()
+    step = (ts / 300.0) % 1000.0
+    w, h = 160, 120
+    g = lambda x, y, cx, cy, r: math.exp(-(((x - cx) ** 2 * 1.3 + (y - cy) ** 2) / (r * r)) * 2.2)
+    cells = lambda x, y: sum(s * g(x, y, (cx + 0.012 * (step % 70)) % 1.5 - 0.25, cy + 0.2 * math.sin(step / 30 + cx), r) for cx, cy, r, s in
+                             [(-0.05, 0.55, 0.16, 0.95), (-0.35, 0.35, 0.12, 0.8), (-0.2, 0.8, 0.1, 0.7), (-0.6, 0.5, 0.15, 0.9)])
+    key = {"RadarRV": "Niederschlagsradar", "RADOLAN-RW": "RADOLAN-RY", "SF24": "Regenmenge", "SFTag": "Regenmenge", "Regen24": "Regenmenge",
+           "FlashArea": "Blitzdichte", "FlashGeo": "Blitzdichte", "Gewittercluster": "Blitzdichte", "NCEW": "Blitzdichte", "Autowarn": "Warnungen",
+           "Biowetter": "Pollen", "UVcs": "UV", "Gefuehlt": "Temperatur", "GefuehltMax": "Temperatur", "GefuehltMin": "Temperatur"}.get(key, "Satellit" if c.get("sat") else key)
+    kind = key
+    if key in ("Niederschlagsradar", "WN-Produkt", "RADOLAN-RY", "Regenmenge") or key == "Stormtracking":
+        def fn(x, y):
+            v = cells(x, y)
+            if v < 0.08:
+                return (0, 0, 0, 0)
+            r, gg, b = S._ramp(min(v, 1.0))
+            return (r, gg, b, 225)
+    elif key == "Blitzdichte":
+        def fn(x, y):
+            v = cells(x, y) * (1 if cells(x, y) > 0.7 else 0) * (0.6 + 0.4 * math.sin(x * 90 + step) * math.sin(y * 80))
+            return (255, 220, 40, 235) if v > 0.55 else (0, 0, 0, 0)
+    elif key == "Warnungen":
+        def fn(x, y):
+            for cx, cy, r, col in [(0.35, 0.4, 0.14, (255, 220, 0)), (0.7, 0.62, 0.1, (255, 140, 0)), (0.5, 0.25, 0.07, (235, 40, 40)), (0.2, 0.7, 0.09, (255, 220, 0))]:
+                if ((x - cx) ** 2 * 1.3 + (y - cy) ** 2) < r * r:
+                    return col + (150,)
+            return (0, 0, 0, 0)
+    elif key == "Pollen":
+        def fn(x, y):
+            v = 0.25 + 0.7 * y + 0.12 * math.sin(x * 9)
+            return _lerp([(0, (140, 220, 120)), (0.5, (250, 230, 60)), (0.8, (250, 150, 40)), (1, (230, 60, 50))], v) + (170,)
+    elif key == "Satellit":
+        def fn(x, y):
+            v = 0.5 + 0.5 * math.sin(x * 9 + step / 40) * math.sin(y * 7 - step / 55) + 0.3 * math.sin(x * 23) * math.sin(y * 19)
+            v = max(0, min(1, v))
+            return (int(40 + 200 * v),) * 3 + (255,)
+    elif key == "Temperatur":
+        def fn(x, y):
+            return _lerp([(0, (60, 90, 220)), (0.4, (80, 200, 200)), (0.6, (250, 230, 70)), (1, (230, 70, 50))], 0.7 - 0.45 * y + 0.1 * math.sin(x * 8 + step / 90)) + (170,)
+    elif key == "Wind":
+        def fn(x, y):
+            return _lerp([(0, (30, 70, 140)), (0.5, (60, 200, 170)), (1, (250, 220, 70))], 0.4 + 0.35 * math.sin(x * 6 - step / 50) * math.cos(y * 5)) + (190,)
+    elif key == "Luftdruck":
+        def fn(x, y):
+            return _lerp([(0, (150, 60, 200)), (0.5, (70, 160, 230)), (1, (240, 240, 120))], 0.5 + 0.4 * math.sin(x * 4 + y * 3 + step / 80)) + (170,)
+    elif key == "UV":
+        def fn(x, y):
+            return _lerp([(0, (40, 40, 90)), (0.5, (240, 200, 60)), (1, (255, 250, 200))], 0.8 - 0.5 * y + 0.2 * math.sin(x * 7 + step / 60)) + (180,)
+    elif key.startswith("K3D_"):
+        cells_pos = [((-0.05 + 0.012 * (step % 70)) % 1.5 - 0.25, 0.55 + 0.2 * math.sin(step / 30 - 0.05)), ((-0.35 + 0.012 * (step % 70)) % 1.5 - 0.25, 0.35 + 0.2 * math.sin(step / 30 - 0.35))]
+
+        def fn(x, y):
+            for cx, cy in cells_pos:
+                d = ((x - cx) ** 2 * 1.3 + (y - cy) ** 2) ** 0.5
+                if key == "K3D_cells" and d < 0.03:
+                    return (255, 40, 0, 235)
+                if key == "K3D_tracks" and cx - 0.2 < x < cx and abs(y - cy) < 0.006:
+                    return (68, 170, 255, 235)
+                if key in ("K3D_cone", "K3D_ell") and cx < x < cx + 0.2 and abs(y - cy) < 0.01 + 0.18 * (x - cx):
+                    return (255, 68, 170, 90)
+                if key == "K3D_ftrack" and cx < x < cx + 0.2 and abs(y - cy) < 0.006:
+                    return (204, 68, 255, 235)
+            return (0, 0, 0, 0)
+    else:
+        def fn(x, y):
+            return (0, 0, 0, 0)
+    return _field(w, h, fn)
+
+
+def demo_info(kind, lat, lng):
+    if kind == "warn":
+        return {"features": [
+            {"layer": "Warnungen_Gemeinden", "props": {"GEN": "Essen", "EC_II": "51", "EVENT": "WINDBÖEN", "EC_SEVERITY": "3", "EC_AREA_COLOR": "orange", "EC_GROUP": "WIND",
+                                                      "HEADLINE": "Amtliche WARNUNG vor WINDBÖEN", "DESCRIPTION": "Es treten Windböen mit Geschwindigkeiten um 65 km/h (18 m/s, 35 kn, Bft 8) aus westlicher Richtung auf.",
+                                                      "INSTRUCTION": "Hinweis auf mögliche Gefahren: Es können einzelne Äste herabstürzen. Gegenstände im Freien sichern.",
+                                                      "ONSET": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "EXPIRES": (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                                      "PARAMETERNAME": "wind direction;gusts;exposed gusts", "PARAMETERVALUE": "north;~55 [km/h];~65 [km/h]", "CEILING": "9842.5197", "SENDERNAME": "Deutscher Wetterdienst (Demo)"}},
+            {"layer": "Warnungen_Gemeinden", "props": {"GEN": "Essen", "EC_II": "61", "EVENT": "STARKREGEN", "EC_SEVERITY": "2", "EC_AREA_COLOR": "gelb", "EC_GROUP": "REGEN",
+                                                      "HEADLINE": "Amtliche WARNUNG vor STARKREGEN", "DESCRIPTION": "Es tritt Starkregen auf. Dabei werden Niederschlagsmengen zwischen 15 l/m² und 25 l/m² in 1 bis 3 Stunden erwartet.",
+                                                      "INSTRUCTION": "", "ONSET": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "EXPIRES": (datetime.now(timezone.utc) + timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                                      "SENDERNAME": "Deutscher Wetterdienst (Demo)"}}]}
+    return {"features": [{"layer": "K3D_EVAL_current_cells", "props": {"CELL_ID": "DE-4711", "SPEED": 48, "DIRECTION": 250, "II": 3, "DBZMAX": 58, "POH": 62, "MESHS": 2.4, "VIL": 41, "TAO": 35,
+                                                                       "ET45": 9.1, "STATUS": "aktiv"}},
+                          {"layer": "K3D_EVAL_fcst_track", "props": {"FCST_SPEED": 46, "FCST_DIR": 252, "TREND": "1"}}]}
+
+
+# ── Routen ──
+def handle_get(h, path, q):
+    if not path.startswith("/api/map/"):
+        return False
+    p = path[len("/api/map/"):]
+    if p == "layers":
+        h._json(catalog())
+    elif p == "frames":
+        try:
+            hrs = int(q["hours"]) if q.get("hours") else None
+        except ValueError:
+            hrs = None
+        st, en = q.get("from"), q.get("to")
+        if st and en:
+            _parse(st), _parse(en)
+        else:
+            st = en = None
+        h._json(frames(q.get("layer", ""), hours=hrs, start=st, end=en))
+    elif p == "archive":
+        h._json(archive_info(q.get("layer", "")))
+    elif p == "img":
+        t = q.get("t", "")
+        if t:
+            _parse(t)   # Format prüfen
+        key, prim = q.get("layer", ""), bool(q.get("p"))
+        if key not in CAT:
+            raise ValueError("layer")
+        ck = (key, t, prim)
+        hit = _cache_get(ck)
+        if hit and hit[0] > time.time():
+            png = hit[1]
+        else:
+            try:
+                png, done = budget(ck, lambda: img(key, t, prim), 8)
+            except Exception:
+                png, done = None, True
+            if png is None and hit:
+                png = hit[1]                     # älterer Stand, solange der neue noch lädt
+            if png is None and not done:
+                return h._send(503, b"", "text/plain", "no-store") or True   # lädt noch – der Player versucht es später erneut
+        if png is None:
+            png = S._png(1, 1, [b"\x00\x00\x00\x00"])
+            return h._send(200, png, "image/png", "max-age=30") or True
+        old = bool(t) and _parse(t) < datetime.now(timezone.utc) - timedelta(minutes=15)
+        h._send(200, png, "image/jpeg" if png[:2] == b"\xff\xd8" else "image/png", "max-age=43200, immutable" if old else "max-age=120")
+    elif p == "status":
+        h._send(200, json.dumps({"services": services()}).encode(), "application/json", "no-store")
+    elif p == "debug":
+        h._send(200, json.dumps(debug_info(q.get("cov") == "1"), default=str).encode(), "application/json", "no-store")
+    elif p == "tile":
+        t = q.get("t", "")
+        if t:
+            _parse(t)
+        lk = q.get("layer", "")
+        z, x, y = int(q.get("z", "0")), int(q.get("x", "0")), int(q.get("y", "0"))
+        ck = ("tile", lk, t, z, x, y)
+        hit = _cache_get(ck)
+        if hit and hit[0] > time.time():
+            png = tile(lk, z, x, y, t)
+        else:
+            try:
+                png, done = budget(ck, lambda: tile(lk, z, x, y, t))
+            except Exception:
+                png, done = None, True
+            if png is None and hit:
+                png = hit[1]
+            if png is None:
+                return h._send(404, b"", "text/plain", "no-store" if not done else "max-age=20") or True
+        old = bool(t) and _parse(t) < datetime.now(timezone.utc) - timedelta(minutes=15)
+        h._send(200, png, "image/jpeg" if png[:2] == b"\xff\xd8" else "image/png", "max-age=43200, immutable" if old else "max-age=120")
+    elif p == "test":
+        # Diagnose: probiert einen Layer direkt beim DWD aus (z. B. /api/map/test?layer=Wind)
+        c = CAT.get(q.get("layer", "")) or {}
+        res = []
+        now = datetime.now(timezone.utc)
+        stp = int(c.get("step", 0))
+        if c.get("kind") == "model":
+            t = _utc(_icon_run(now) + timedelta(hours=3))
+        elif stp >= 3600:      # Satellit (3 h) und Tageswerte (UV): letzter voller Zeitschritt, bei Satellit einer davor
+            back = stp if c.get("kind") == "sat" else 0
+            t = _utc(datetime.fromtimestamp(now.timestamp() // stp * stp - back, timezone.utc))
+        else:
+            t = ""
+        tries = [("Standard", dict()), ("mit Stilname", dict(style=c.get("style"))), ("mit REFERENCE_TIME", dict(style=c.get("style"), ref=(t[:11] + "00:00:00Z") if t else None))]
+        for name in [x for x in (c.get("wms"), c.get("fallback")) if x]:
+            for label, kw in tries:
+                if label != "Standard" and not (kw.get("style") or kw.get("ref")):
+                    continue
+                try:
+                    png = _wms_png(name, t or None, style=kw.get("style"), ref=kw.get("ref"))
+                    r = {"layer": name, "variante": label, "time": t, "ok": bool(png), "bytes": len(png) if png else 0}
+                    if png and len(png) < 2500:
+                        r["hinweis"] = "Bild fast leer (transparent) – Layer liefert hier keine sichtbaren Daten"
+                        try:
+                            r["messwert_mitte"] = _feature_text(name, t or None)
+                        except Exception as e:
+                            r["messwert_mitte"] = "Abfrage fehlgeschlagen: " + str(e)[:120]
+                    if not png:
+                        r["antwort"] = _last_err.get((name, t or None, kw.get("style"), kw.get("ref")), "")
+                except Exception as e:
+                    r = {"layer": name, "variante": label, "time": t, "ok": False, "error": str(e)[:200]}
+                res.append(r)
+                if r["ok"] and not r.get("hinweis"):
+                    break
+        h._json(res)
+    elif p == "info":
+        h._json(info(q.get("layer", ""), float(q.get("lat", "0")), float(q.get("lng", "0"))))
+    elif p == "scale":
+        try:
+            r = scale(q.get("layer", ""))
+        except Exception:
+            r = None
+        if r is None:
+            return h._send(404, b"{}", "application/json") or True
+        h._json(r, cache="max-age=600")
+    elif p == "legend":
+        png = legend(q.get("layer", ""), bool(q.get("h")))
+        if png is None:
+            return h._send(404, b"", "text/plain") or True
+        h._send(200, png, "image/png", "max-age=3600")
+    else:
+        return False
+    return True
