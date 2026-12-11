@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1220">
+<title>Wettermonitor · Status</title>
+<style>
+:root{color-scheme:dark}body{margin:0;font:17px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1220;color:#eef3ff;padding:24px 16px}
+main{max-width:640px;margin:0 auto}h1{font-size:26px;margin:0 0 4px}.sub{opacity:.6;margin-bottom:22px;font-size:15px}
+.r{display:flex;align-items:center;gap:14px;padding:14px 16px;margin-bottom:10px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.d{width:14px;height:14px;border-radius:50%;flex:none;background:#7d8ba8}.d.ok{background:#5ee2c4;box-shadow:0 0 10px #5ee2c4}.d.bad{background:#ff453a;box-shadow:0 0 10px #ff453a}
+.r b{display:block;font-weight:600}.r small{opacity:.65;display:block}a{color:#9fd8ff}
+</style></head><body><main>
+<h1>Status</h1><div class="sub" id="sub">Lade …</div><div id="list"></div><p class="sub"><a href="/">Zum Wettermonitor</a> · <a href="/remote">Fernbedienung</a></p>
+</main><script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ago=s=>s==null||s===false?'noch nie':s<90?'vor '+s+' s':s<5400?'vor '+Math.round(s/60)+' Min.':'vor '+Math.round(s/3600)+' Std.';
+const up=s=>s<3600?Math.round(s/60)+' Min.':s<172800?Math.round(s/3600)+' Std.':Math.round(s/86400)+' Tagen';
+async function go(){try{const j=await(await fetch('/api/status',{cache:'no-store'})).json();
+document.getElementById('sub').textContent='Ort: '+j.location+' · läuft seit '+up(j.uptime)+(j.demo?' · Demo-Modus':'');
+const rows=j.sources.map(s=>`<div class="r"><i class="d ${!s.seen?'':s.ok?'ok':'bad'}"></i><div><b>${esc(s.label)}</b><small>${!s.seen?'Noch nicht abgefragt':s.ok?'Erreichbar · letzte Antwort '+ago(s.last_ok):'Fehler · '+esc(s.msg)+' ('+ago(s.last_err)+')'}</small></div></div>`);
+const h=j.ha;rows.push(`<div class="r"><i class="d ${h.ok===true?'ok':h.ok===false?'bad':''}"></i><div><b>Home Assistant</b><small>${!h.configured?'Nicht eingerichtet (HA_URL / HA_TOKEN)':h.ok?'Erreichbar'+(h.msg?' · '+esc(h.msg):''):'Nicht erreichbar · '+esc(h.msg)}</small></div></div>`);
+document.getElementById('list').innerHTML=rows.join('');}catch(e){document.getElementById('sub').textContent='Server nicht erreichbar';}}
+go();setInterval(go,10000);
+</script></body></html>

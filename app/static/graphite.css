@@ -1,0 +1,49 @@
+/* Wettermonitor – Design „Graphit“: ruhige, dunkle Flächen mit feinen Rändern, dezente Akzente, Wetter nur als stimmungsvoller Hintergrund. */
+html.graphite{--ac:#f2a65a;--ac2:rgba(255,255,255,.16);--ln:rgba(255,255,255,.09)}
+html.graphite body,html.graphite{background:#161517}
+html.graphite #stage{background:radial-gradient(130% 100% at 25% 0%,#58565a 0%,#353337 45%,#1d1c1f 100%)}
+/* Wetterszene bleibt als gedämpfter Hintergrund (grau, dunkel) */
+html.graphite #sky{opacity:.5;filter:grayscale(.95) brightness(.5) contrast(1.1)}
+html.graphite #clouds{opacity:.75;filter:grayscale(1) brightness(.62) contrast(.9)}
+html.graphite #land,html.graphite #stars,html.graphite #ceiling{display:none}
+html.graphite #celestial{opacity:.18;filter:grayscale(1)}
+html.graphite #fog{opacity:.5;filter:grayscale(1)}
+html.graphite #shade{background:linear-gradient(180deg,rgba(20,19,21,.1),rgba(20,19,21,.4))!important;opacity:1!important}
+/* Flächen */
+html.graphite .glass,html.graphite .warn,html.graphite #warn-pop{
+  background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.035)),rgba(34,33,36,.62);
+  -webkit-backdrop-filter:blur(30px) saturate(115%);backdrop-filter:blur(30px) saturate(115%);
+  border:1px solid var(--ln);border-radius:28px;box-shadow:0 20px 50px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06)}
+html.graphite.lite .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(36,35,38,.9)}
+html.graphite .day,html.graphite .hc{border-radius:26px}
+html.graphite .day{background:rgba(255,255,255,.05)}
+html.graphite .day.today,html.graphite .day.cur{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}
+/* Schrift: zart und ruhig */
+html.graphite #clock{font-weight:200}
+html.graphite .temp,html.graphite .temp .deg{font-weight:150}
+html.graphite #cond-text{font-weight:500}
+/* Navigation & Knöpfe: neutrales Grau statt Blau */
+html.graphite #dock{background:rgba(34,33,36,.7)}
+html.graphite #dock .dk.on,html.graphite #dock .dk[aria-current]{background:rgba(255,255,255,.15);box-shadow:none}
+html.graphite .rd-grp button,html.graphite .rd-ref,html.graphite .pill{background:rgba(255,255,255,.06);border-color:var(--ln)}
+html.graphite .rd-grp button.act,html.graphite .rd-days button.act,html.graphite .rd-mvl button.act,html.graphite .rd-modes button.act,
+html.graphite .rd-gb button.act,html.graphite #rd-storm .ss-b button.on,html.graphite .loc-item.cur,html.graphite #rd-storm .ss-bar button.on{
+  background:rgba(255,255,255,.17);border-color:rgba(255,255,255,.5)}
+html.graphite #rd-storm .ss-b button.on i{background:var(--ac);border-color:var(--ac);color:#2a1a08}
+html.graphite .rd-play{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.12)}
+html.graphite #rd-scrub::-webkit-slider-thumb{background:#fff;border-color:#2a292c}
+html.graphite #rd-scrub::-moz-range-thumb{background:#fff;border-color:#2a292c}
+html.graphite .rd-load i,html.graphite .hbar i{background:linear-gradient(90deg,#8d8a90,#f2a65a)}
+html.graphite .ag-day.today,html.graphite .win-open{color:var(--ac)}
+html.graphite .chip,html.graphite .hint-chip{background:rgba(255,255,255,.07);border-color:var(--ln)}
+html.graphite .rd-map{background:#1b1a1c}
+html.graphite .rd-stamp{background:rgba(30,29,32,.8)}
+html.graphite .pbars i{background:rgba(255,255,255,.4)}
+html.graphite .wk-bar i,html.graphite .mrow .trk i{background:linear-gradient(90deg,#9a979d,#f2a65a)}
+/* Einstellungen & Fenster */
+html.graphite #modal .modal-box,html.graphite .modal-card{background:rgba(30,29,32,.96);border-color:var(--ln)}
+html.graphite #stormwin .sw-box{background:rgba(26,25,28,.96)}
+
+/* Detailansicht (Klick auf Kacheln): neutrales Graphit statt Blau */
+html.graphite .expand,html.graphite.lite .expand{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03) 55%),rgba(30,29,32,.95);border:1px solid var(--ln);box-shadow:0 30px 90px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+html.graphite .ex-close{background:rgba(255,255,255,.1)}

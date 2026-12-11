@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>Wettermonitor · Radar & Karten</title>
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/graphite.css">
+<link rel="stylesheet" href="/static/dramatic.css">
+<link rel="stylesheet" href="/static/alt.css">
+<script src="/static/graphite.js"></script>
+<link rel="stylesheet" href="/static/mobile.css">
+<script src="/static/mobile.js"></script>
+</head>
+<body class="hubp radarp" data-page="radar">
+<div id="stage">
+  <div class="hp">
+    <header class="top">
+      <div>
+        <div class="ttl"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/><path d="M12 12l6-6"/></svg><span>Radar &amp; Karten</span></div>
+        <div class="date" id="date">&nbsp;</div>
+      </div>
+      <div class="right"><button type="button" class="rd-hbtn" id="rd-pick2" title="Karten in der Liste ein- und ausblenden"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h16M4 18h7"/><circle cx="17" cy="6" r="2.2"/><circle cx="14" cy="18" r="2.2"/></svg><span>Karten</span></button><a class="rd-hbtn" href="/debug" title="Ladestatus aller Karten"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Debug</span></a><div id="clock">--:--</div></div>
+    </header>
+
+    <section class="rd-map glass">
+      <div id="rmap"></div>
+      <div id="rmulti" class="rm" hidden></div>
+      <div class="rd-load" id="rd-load"><i id="rd-bar"></i></div>
+      <div class="rd-msg" id="rd-msg" hidden></div>
+      <div class="rd-zoom"><button id="z-in" aria-label="Vergrößern">+</button><button id="z-out" aria-label="Verkleinern">−</button><button id="z-full" aria-label="Vollbild" title="Vollbild">⛶</button><button id="z-home" aria-label="Zum Wohnort" title="Zum Wohnort">◎</button></div>
+      <div class="rd-stamp" id="rd-stamp"></div>
+      <div class="rd-down" id="rd-down" role="status" hidden></div>
+      <div class="rd-grp rd-opg" id="rd-op"><span>Deckkraft</span><button data-op="0.5">50%</button><button data-op="0.75">75%</button><button data-op="1">100%</button></div>
+    </section>
+
+    <section class="rd-player glass" id="rd-player">
+      <div class="rd-days rd-grp" id="rd-days" hidden></div>
+      <div class="rd-ticks" id="rd-ticks"></div>
+      <input type="range" id="rd-scrub" min="0" max="0" value="0" step="1" aria-label="Zeitpunkt">
+      <div class="rd-ctl">
+        <button class="rd-play" id="rd-play" aria-label="Abspielen">▶</button>
+        <span class="rd-time" id="rd-time">–</span>
+        <div class="rd-grp" id="rd-hours-grp"><span>Verlauf</span><button data-h="1">1 Std.</button><button data-h="3">3 Std.</button><button data-h="8">8 Std.</button><button data-h="24" class="satonly">24 Std.</button><button data-h="48" class="satonly">48 Std.</button><button id="rd-archbtn" class="archonly" title="Archiv: gespeicherte Tage ansehen" aria-label="Archiv">📅</button></div>
+        <div class="rd-grp"><span>Tempo</span><button data-sp="600">1×</button><button data-sp="300">2×</button><button data-sp="150">4×</button><button data-sp="75">8×</button></div>
+        <button class="rd-ref" id="rd-ref" aria-label="Neu laden" title="Neu laden">↻</button>
+      </div>
+    </section>
+
+    <div class="rd-grp rd-arch glass" id="rd-arch" hidden></div>
+
+    <section class="rd-scale glass" id="rd-scale" hidden>
+      <span class="rd-sl" id="rd-sl">Skala</span>
+      <div class="rd-simg"><div class="rd-sc" id="rd-sc"></div><img id="rd-scale-img" alt="Farbskala der Karte"></div>
+      <a id="rd-scale-link" class="rd-sbtn" target="_blank" rel="noopener" title="Skala als Bild öffnen">⤢ Bild</a>
+    </section>
+
+    <aside class="rd-side glass">
+      <div class="rd-modes" id="rd-modes">
+        <button type="button" data-mode="single">🗺 Karte</button><button type="button" data-mode="storm">⛈ Gewitter</button><button type="button" data-mode="multi">▦ Multiview</button>
+      </div>
+      <div class="rd-mvl" id="rd-mvl" hidden><span>Felder</span><button type="button" data-n="2">2</button><button type="button" data-n="4">4</button><small>Feld antippen, dann Karte wählen</small></div>
+      <div id="rd-tabs"></div>
+      <div id="rd-storm" hidden></div>
+      <div class="rd-info" id="rd-info"></div>
+      <div class="rd-grp rd-qg" id="rd-q" hidden><span>Bild</span><button type="button" data-q="0">Schnell</button><button type="button" data-q="1">Scharf</button></div>
+      <div id="rd-k3d" hidden></div>
+    </aside>
+
+    <div class="rd-modal" id="rd-modal" hidden>
+      <div class="rd-box glass"><div class="rd-mh"><b id="rd-mt"></b><button id="rd-mx" aria-label="Schließen">✕</button></div><div class="rd-mb" id="rd-mb"></div></div>
+    </div>
+  </div>
+</div>
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/static/voice.js"></script>
+<script src="/static/radar.js"></script>
+<script src="/static/notice.js"></script>
+<script src="/static/nav.js"></script>
+<script src="/static/liquid.js"></script>
+<script src="/static/theme.js"></script>
+</body>
+</html>

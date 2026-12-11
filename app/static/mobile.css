@@ -1,0 +1,195 @@
+/* ═════════ Handy-Ansicht (html.mob) – nur aktiv bei schmalen Displays (<= 820 px) oder ?mobile=1 ═════════ */
+html.mob,html.mob body{overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+html.mob #stage{position:fixed;left:0;top:0;width:100%;height:100%;transform:none;overflow:hidden}
+html.mob #bg{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+html.mob #bg>*{position:absolute}
+html.mob #bg-in{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--s,1));transform-origin:center center}
+html.mob #bg-in>*{position:absolute}
+html.mob #bg-in>#sky,html.mob #bg-in>#flash,html.mob #bg-in>#shade,html.mob #bg-in>#clouds,html.mob #bg-in>#celestial{inset:0}
+
+/* Oberfläche = einspaltig scrollend */
+html.mob #ui{position:absolute;inset:0;z-index:10;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom,0px) + 92px)}
+html.mob #ui>*{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+  width:auto!important;height:auto!important;flex:none;transform:none!important;margin:0!important}
+html.mob #ui.focus .stats,html.mob #ui.focus .days,html.mob #ui.focus .hints{opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+html.mob #btn-focus,html.mob #btn-radar,html.mob #btn-aussen{display:none}
+
+/* Kopf */
+html.mob .top{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;padding:2px 2px 0}
+html.mob .loc-name{font-size:21px;max-width:60vw}
+html.mob .date{margin:2px 0 0 0;font-size:13px}
+html.mob .right{gap:6px}
+html.mob #clock{font-size:30px}
+html.mob .icon-btn{width:40px;height:40px}
+html.mob .icon-btn svg{width:22px;height:22px}
+html.mob .warn{position:static!important;transform:none!important;order:5;width:100%;max-width:none;height:auto;min-height:40px;padding:8px 14px;white-space:normal;flex-wrap:wrap;gap:4px 10px;font-size:14px;border-radius:20px}
+html.mob .w-event{font-size:13px}html.mob .w-time,html.mob .w-more{font-size:13px}html.mob .w-lvl{font-size:11px}
+html.mob .offline{font-size:12px}
+
+/* Hero */
+html.mob .hero{height:236px!important;overflow:visible}
+html.mob .temp{left:-4px;top:-6px;font-size:150px;letter-spacing:-.05em}
+html.mob .temp .deg{font-size:64px;margin:14px 0 0 4px}
+html.mob .hero-icon{right:0;top:2px;width:118px;height:118px}
+html.mob .cond{top:148px;right:0}
+html.mob #cond-text{font-size:28px}
+html.mob #cond-sub{font-size:15px;margin-top:4px}
+html.mob .hints{display:flex;flex-wrap:wrap;height:auto!important;overflow:visible;gap:6px;pointer-events:auto}
+html.mob .hints:empty{display:none}
+html.mob .hint-chip{height:30px;font-size:13px;padding:0 12px 0 10px;max-width:100%}
+
+/* Kennzahlen + Tage */
+html.mob .stats{display:grid;grid-template-columns:repeat(3,1fr);padding:14px 4px;gap:0}
+html.mob .stat{padding:0 0 0 8px;gap:6px;height:auto;min-width:0}
+html.mob .stat:first-child{padding-left:12px}
+html.mob .s-ico{width:28px;height:28px}
+html.mob .s-val b{font-size:23px}html.mob .s-val small{font-size:12px}
+html.mob .s-lbl{font-size:11px;margin-top:4px;white-space:normal}
+html.mob .days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+html.mob .day{padding:12px 10px 10px;border-radius:22px;gap:2px}
+html.mob .day .name{font-size:14px}
+html.mob .day .mid{justify-content:center}
+html.mob .day .mid .ic{width:54px;height:54px;margin:0}
+html.mob .day .mid .tx{display:none}
+html.mob .day .hi{font-size:26px}html.mob .day .lo{font-size:16px}
+html.mob .day .bot{flex-wrap:wrap;gap:2px}
+html.mob .day .pr{font-size:13px}html.mob .day .pr svg{width:14px;height:14px}
+
+/* Panel-Tabs */
+html.mob .mtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+html.mob .mtabs::-webkit-scrollbar{display:none}
+html.mob .mtabs button{flex:none;padding:8px 14px;border-radius:18px;font-size:14px;font-weight:600;border:1px solid rgba(255,255,255,.2);background:rgba(10,18,40,.4);color:#fff;opacity:.8}
+html.mob .mtabs button.on{opacity:1;background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.45)}
+
+/* Panels: nur das gewählte wird gezeigt */
+html.mob #ui>.radar,html.mob #ui>.more,html.mob #ui>.hours,html.mob #ui>.week,html.mob #ui>.tips,html.mob #ui>.sky,html.mob #ui>.home{display:none;opacity:1!important;visibility:visible!important;pointer-events:auto!important;transition:none;padding:14px 12px}
+html.mob #ui[data-panel="radar"]>.radar,html.mob #ui[data-panel="days"]>.more,html.mob #ui[data-panel="hours"]>.hours,html.mob #ui[data-panel="week"]>.week,
+html.mob #ui[data-panel="tips"]>.tips,html.mob #ui[data-panel="sky"]>.sky,html.mob #ui[data-panel="home"]>.home{display:block}
+html.mob #ui>.hours,html.mob #ui>.week,html.mob #ui>.tips,html.mob #ui>.sky,html.mob #ui>.home,html.mob #ui>.more{--pz:.68;zoom:var(--pz);width:calc((100vw - 24px) / var(--pz))!important;max-width:none}
+html.mob #ui>.radar{padding:0}
+html.mob .map-wrap{width:100%;height:min(108vw,470px);border-radius:22px 22px 0 0}
+html.mob .chip{top:10px;padding:6px 11px;font-size:12px}html.mob .chip.live{left:10px}html.mob .chip.kind{right:10px}
+html.mob .map-msg{font-size:16px}
+html.mob .tl{padding:12px 14px 0}
+html.mob .tl-row{gap:10px}
+html.mob .tl-time b{font-size:28px}html.mob .tl-time span{font-size:13px}
+html.mob .legend{font-size:11px;gap:6px}html.mob .legend .bar{width:70px}
+html.mob .ticks-wrap{margin-top:10px;padding-bottom:6px}
+html.mob .tick-lbls{font-size:11px}
+
+html.mob .credits{position:relative!important;font-size:10px;text-align:center;opacity:.45;padding-bottom:4px}
+html.mob #preview-tag{display:none}
+
+/* Overlays */
+html.mob #warn-pop{position:fixed!important;margin:0!important;overflow:auto;z-index:120}
+html.mob #modal{z-index:150}
+html.mob #modal .modal-box,html.mob .modal-box.wide{width:100%!important;height:100%!important;max-height:none!important;border-radius:0;border:0;padding:56px 16px calc(env(safe-area-inset-bottom,0px) + 20px)}
+html.mob .modal-x{right:10px;top:calc(env(safe-area-inset-top,0px) + 8px)}
+html.mob .modal-box h2{font-size:26px}
+html.mob .modal-box p.sub{font-size:14px;margin-bottom:16px}
+html.mob #rain-alert{position:fixed!important;left:10px!important;right:10px!important;top:20%!important;width:auto!important;margin:0!important;padding:18px 20px;gap:16px;border-radius:28px}
+html.mob #rain-alert .ra-ic svg{width:64px;height:64px}
+html.mob #rain-alert .ra-t{font-size:28px}html.mob #rain-alert .ra-s{font-size:15px}
+html.mob #idle .id-t{font-size:110px}html.mob #idle .id-d{font-size:20px;margin-bottom:16px}
+html.mob #idle .id-w{font-size:52px;gap:10px}html.mob #idle .id-ic svg{width:60px;height:60px}html.mob #idle .id-s{font-size:18px}
+
+/* Navigation → feste Tab-Leiste unten */
+html.mob #dock{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);padding:4px;gap:2px;justify-content:space-between;border-radius:26px;z-index:90}
+html.mob #dock .dk{flex:1;min-width:0;flex-direction:column;gap:2px;padding:6px 2px;font-size:10px;justify-content:center;border-radius:20px}
+html.mob #dock .dk svg{width:22px;height:22px}
+html.mob #dock .dk span{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* Meldungen (notice.js) */
+html.mob .nt-wrap,html.mob #notices{left:8px!important;right:8px!important;top:calc(env(safe-area-inset-top,0px) + 8px)!important;transform:none!important;width:auto!important}
+
+/* ───── Hub-Seiten ───── */
+html.mob body.hubp #stage{overflow:hidden}
+html.mob .hp{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 92px);display:flex;flex-direction:column;gap:12px}
+html.mob .hp .top{position:relative;left:auto;right:auto;top:auto;height:auto}
+html.mob .hp .ttl{font-size:26px;gap:10px}html.mob .hp .ttl svg{width:28px;height:28px}
+html.mob .hp .date{font-size:13px}
+html.mob .hp .right{gap:10px}
+html.mob .hp-grid{position:relative;left:auto;right:auto;top:auto;bottom:auto;display:flex!important;flex-direction:column;gap:12px}
+html.mob .hp-grid>*{grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;width:auto!important;height:auto!important;min-height:0}
+html.mob #warn-pop{zoom:.5;left:20px!important;right:auto!important;top:24px!important;width:calc((100vw - 20px) / .5)!important;max-height:calc(80vh / .5)!important}
+html.mob #ui>.hours{--pz:.56}
+html.mob .stat{overflow:hidden}
+html.mob .s-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.mob .stat .s-txt{min-width:0}
+html.mob #ui>.hero{height:236px!important}
+html.mob .top .loc{flex:1 1 auto;min-width:0}
+html.mob .top .right{flex:none;flex-wrap:nowrap}
+html.mob .loc-name{max-width:none}
+html.mob #ui>.hero{height:196px!important}
+html.mob .cond{top:142px}
+html.mob .top .right{display:contents}
+html.mob .top .icon-btn{flex:none}
+html.mob .hint-chip{height:28px;font-size:12px}
+html.mob .warn{flex:1 0 100%}
+html.mob .hp-grid>*{--pz:.6;zoom:var(--pz);width:calc((100vw - 24px) / var(--pz))!important}
+html.mob .hp .top{flex-wrap:nowrap;gap:8px}
+html.mob .hp .top>div:first-child{min-width:0;flex:1}
+html.mob .hp .ttl{font-size:21px;line-height:1.15}
+html.mob .hp #clock{font-size:28px}
+html.mob .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* ───── Radar & Karten ───── */
+html.mob .rd-map,html.mob .rd-player,html.mob .rd-side{position:relative!important;left:auto!important;top:auto!important;width:auto!important;flex:none}
+html.mob .rd-map{height:min(118vw,58vh)!important;border-radius:24px}
+html.mob #rmap{border-radius:24px}
+html.mob .rd-zoom{left:8px;top:8px;gap:6px}
+html.mob .rd-zoom button{width:40px;height:40px;font-size:22px;border-radius:12px}
+html.mob .rd-stamp{right:8px;top:8px;font-size:16px;padding:6px 12px;border-radius:12px}
+html.mob .rd-msg{font-size:16px;padding:12px 18px;width:80%;text-align:center}
+html.mob .rd-opg{left:8px;bottom:8px;padding:5px 8px;border-radius:14px}
+html.mob .rd-opg span{display:none}
+html.mob .rd-grp button,html.mob .rd-ref{font-size:13px;padding:6px 10px;border-radius:11px}
+html.mob .rd-grp span{font-size:11px}
+html.mob .rd-player{height:auto!important;padding:12px 14px;gap:10px;border-radius:24px}
+html.mob .rd-ticks{font-size:11px;height:18px}
+html.mob .rd-ctl{flex-wrap:wrap;gap:8px 10px}
+html.mob .rd-play{width:44px;height:44px;font-size:18px}
+html.mob .rd-time{flex:1 1 90px;font-size:15px}html.mob .rd-time b{font-size:20px}
+html.mob .rd-side{height:auto!important;overflow:visible;padding:14px 14px 16px;border-radius:24px}
+html.mob .rd-gh{font-size:12px}
+html.mob .rd-gb button{font-size:14px;padding:8px 10px;gap:7px;border-radius:12px}html.mob .rd-gb button span{font-size:17px}
+html.mob .rd-info{padding:10px 12px}html.mob .rd-info b{font-size:17px}html.mob .rd-info span{font-size:14px}html.mob .rd-info small{font-size:12px}
+html.mob #rd-k3d .k{font-size:13px;padding:6px 10px}html.mob #rd-k3d .k-h{font-size:12px}
+html.mob .rd-modal{z-index:160}
+html.mob .rd-box{zoom:.6;width:calc((100vw - 20px) / .6);max-height:calc(88vh / .6)}
+html.mob .rd-box .rd-mb{padding:16px 18px 22px}
+
+/* Meldungen */
+html.mob #notices{left:10px!important;right:10px!important;width:auto!important;margin:0!important;top:calc(env(safe-area-inset-top,0px) + 10px)!important;gap:10px}
+html.mob .notice{gap:14px;padding:12px 16px 12px 12px;border-radius:24px}
+html.mob .notice .n-ic{width:52px;height:52px}html.mob .notice .n-ic svg{width:30px;height:30px}
+html.mob .notice .n-tx b{font-size:22px}html.mob .notice .n-tx i{font-size:14px}
+html.mob .notice .n-img{width:84px;height:50px;border-radius:10px}
+
+/* Einstellungen */
+html.mob .set-wrap{display:flex;flex-direction:column;height:100%}
+html.mob .set-side{flex:none;flex-direction:row;align-items:center;gap:6px;overflow-x:auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 56px 8px 10px;border-right:0;border-bottom:1px solid rgba(255,255,255,.1);scrollbar-width:none}
+html.mob .set-side::-webkit-scrollbar{display:none}
+html.mob .set-side h2{display:none}
+html.mob .tab{flex:none;height:38px;padding:0 14px;font-size:14px;gap:8px;white-space:nowrap;border-radius:14px}
+html.mob .tab svg{width:18px;height:18px}
+html.mob .set-main{flex:1;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 30px)}
+html.mob .set-main h3{font-size:22px}
+html.mob .row{flex-wrap:wrap;gap:10px 14px;padding:12px 2px}
+html.mob .rl{flex:1 1 150px;min-width:0}
+html.mob .rl b{font-size:16px}html.mob .rl small{font-size:12.5px;max-width:none}
+html.mob .row .seg{min-width:0;flex:1 1 100%}
+html.mob .row .seg button,html.mob .seg button{height:38px;font-size:14px;padding:0 8px}
+html.mob .sw{width:54px;height:32px;border-radius:16px}
+html.mob .sw i{width:24px;height:24px;left:4px;top:4px}
+html.mob .sw[aria-checked="true"] i{transform:translateX(22px)}
+html.mob .sel{height:40px;font-size:15px;min-width:0;max-width:100%}
+html.mob .sel.wide{width:100%}
+html.mob .txt,html.mob .search{font-size:16px!important;max-width:100%}
+html.mob .sub-h{font-size:12px;margin:22px 0 6px}
+html.mob .hint-top{font-size:13px}
+html.mob .loc-item,html.mob .res2{padding:10px 12px;flex-wrap:wrap}
+html.mob .loc-item .nm,html.mob .res2 .nm{font-size:16px}
+html.mob .acts button{height:36px;font-size:14px;padding:0 12px}
+html.mob .slot{font-size:15px;flex-wrap:wrap}
