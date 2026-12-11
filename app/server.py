@@ -71,6 +71,8 @@ LAYER_FCST = os.environ.get("RADAR_LAYER_FCST", "dwd:Radar_wn-product_1x1km_ger"
 
 UA = "Wettermonitor/1.0 (+self-hosted dashboard)"
 EXTRA_SCRIPT = os.environ.get("EXTRA_SCRIPT", "").strip()   # optional: zusätzliches Skript in jede Seite einbinden
+DEFAULT_LANG = (os.environ.get("WM_LANG") or "de").strip().lower()[:2]   # Sprache der Oberfläche: de oder en
+LANGS = ("de", "en")
 _SSL = ssl.create_default_context()
 
 DWD_WMS = "https://maps.dwd.de/geoserver/dwd/wms"
@@ -172,7 +174,7 @@ def req_loc(q):
 # ──────────────────────────────────────────────────────────────────────────
 SETTING_KEYS = {"view", "wind", "panels", "rotateSec", "hints", "extras", "locations", "rotateLoc", "rotateLocSec",
                 "night", "schedule", "haNotify", "haSensors", "room", "plants", "rainAlert", "idle", "season", "gestures",
-                "room2", "tiles", "voice", "push", "smart", "pages", "home", "info", "tech", "radar", "stormwin", "warnpop", "mapdebug"}
+                "room2", "tiles", "voice", "push", "smart", "pages", "home", "info", "tech", "radar", "stormwin", "warnpop", "mapdebug", "lang"}
 _set_lock = threading.Lock()
 
 
@@ -364,8 +366,92 @@ def demo_weather(loc):
 # ──────────────────────────────────────────────────────────────────────────
 # Ortssuche (Open-Meteo Geocoding)
 # ──────────────────────────────────────────────────────────────────────────
+def ui_lang(q=None):
+    """Sprache der Oberfläche: ?lang=… > gespeicherte Einstellung > WM_LANG (Standard de)."""
+    v = ((q or {}).get("lang") or get_settings()["s"].get("lang") or DEFAULT_LANG or "de")
+    v = str(v).strip().lower()[:2]
+    return v if v in LANGS else "de"
+
+
+_i18n_cache = {}
+
+
+def i18n_dict(lang):
+    f = STATIC_DIR / "i18n" / (lang + ".json")
+    try:
+        m = f.stat().st_mtime
+    except OSError:
+        return "{}"
+    c = _i18n_cache.get(lang)
+    if not c or c[0] != m:
+        try:
+            txt = json.dumps(json.loads(f.read_text("utf-8")), ensure_ascii=False, separators=(",", ":"))
+        except Exception:
+            txt = "{}"
+        c = _i18n_cache[lang] = (m, txt.replace("</", "<\\/"))
+    return c[1]
+
+
+_tr_cache = {}
+
+
+def _tr_load(lang):
+    """Wörterbuch (Deutsch → lang) und Suchmuster für Teiltexte, neu geladen wenn sich die Datei ändert."""
+    f = STATIC_DIR / "i18n" / (lang + ".json")
+    try:
+        m = f.stat().st_mtime
+    except OSError:
+        return {}, None
+    c = _tr_cache.get(lang)
+    if not c or c[0] != m:
+        try:
+            d = {k.strip(): v for k, v in json.loads(f.read_text("utf-8")).items() if isinstance(v, str) and k.strip()}
+        except Exception:
+            d = {}
+        L = "A-Za-zÄÖÜäöüßÀ-ÿ"
+        parts = []
+        for k in sorted((k for k in d if re.search("[A-Za-zÄÖÜäöüß]", k)), key=len, reverse=True):
+            p = re.escape(k)
+            if re.match("[" + L + "0-9]", k):
+                p = "(?<![" + L + "0-9])" + p
+            if re.search("[" + L + "]$", k):
+                p += "(?![" + L + "])"
+            parts.append(p)
+        c = _tr_cache[lang] = (m, d, re.compile("|".join(parts)) if parts else None)
+    return c[1], c[2]
+
+
+def tr_text(text, lang=None):
+    """Übersetzt Texte des Servers (z. B. Push-Nachrichten) mit demselben Wörterbuch wie die Oberfläche."""
+    lang = lang or ui_lang()
+    if lang == "de" or not text:
+        return text
+    d, rx = _tr_load(lang)
+    t = text.strip()
+    if t in d:
+        return text.replace(t, d[t])
+    if not rx:
+        return text
+    out = rx.sub(lambda mm: d.get(mm.group(0).strip(), mm.group(0)), text)
+    return re.sub(r" ([).,:;])", r"\1", re.sub(r" {2,}", " ", out))
+
+
+def _demo_tr(o, lang=None):
+    """Nur für den Demo-Modus: ganze Texte der Testdaten übersetzen (keine Teilwörter)."""
+    lang = lang or ui_lang()
+    if isinstance(o, dict):
+        return {k: _demo_tr(v, lang) for k, v in o.items()}
+    if isinstance(o, list):
+        return [_demo_tr(v, lang) for v in o]
+    if isinstance(o, str) and o.strip():
+        d = _tr_load(lang)[0]
+        if o.strip() in d:
+            return o.replace(o.strip(), d[o.strip()])
+    return o
+
+
 def _geo_query(query, country=None):
-    q = {"name": query, "count": "10", "language": "de", "format": "json"}
+    q = {"name": query, "count": "10", "language": ui_lang(), "format": "json"}
     if country:
         q["countryCode"] = country
     url = "https://geocoding-api.open-meteo.com/v1/search?" + urllib.parse.urlencode(q)
@@ -953,6 +1039,7 @@ def push_cfg():
 def push_send(title, text):
     """Schickt eine Nachricht an alle eingerichteten Ziele. Gibt {"ha": ok/None, "telegram": ok/None} zurück."""
     t, res = push_targets(), {"ha": None, "telegram": None}
+    title, text = tr_text(title), tr_text(text)
     if t["ha"]:
         try:
             _ha_post("/api/services/notify/" + HA_NOTIFY.split(".", 1)[1], {"title": title, "message": text})
@@ -1472,6 +1559,8 @@ class Handler(BaseHTTPRequestHandler):
             pass     # Browser hat die Anfrage abgebrochen (z. B. Kartenwechsel) – harmlos
 
     def _json(self, obj, code=200, cache="no-store"):
+        if DEMO and ui_lang() != "de":
+            obj = _demo_tr(obj)   # Demo-Daten (Termine, Nachrichten …) in der eingestellten Sprache
         self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"),
                    "application/json; charset=utf-8", cache)
 
@@ -1575,7 +1664,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, png, "image/png", "max-age=900")
             if u.path.startswith("/api/") and (maps.handle_get(self, u.path, q) or hub.handle_get(self, u.path, q)):
                 return
-            return self._static(u.path)
+            return self._static(u.path, q)
         except ValueError:
             return self._json({"error": "bad request"}, 400)
         except Exception as e:  # Upstream nicht erreichbar etc.
@@ -1625,7 +1714,7 @@ class Handler(BaseHTTPRequestHandler):
             _img_cache.clear()
         return self._json({"location": cfg})
 
-    def _static(self, path):
+    def _static(self, path, q=None):
         if path in ("", "/"):
             path = "/index.html"
         elif path.rstrip("/") == "/aussen":
@@ -1645,6 +1734,14 @@ class Handler(BaseHTTPRequestHandler):
         ctype = MIME.get(f.suffix.lower(), "application/octet-stream")
         long = f.suffix.lower() in (".woff2",) or "vendor" in f.parts
         body = f.read_bytes()
+        if f.suffix.lower() == ".html":
+            lang = ui_lang(q)
+            if lang != "de" and b"<head>" in body:
+                # Übersetzung: Wörterbuch + i18n.js ganz am Anfang laden, damit alle Skripte es sehen
+                tag = ('<script>window.WM_LANG=%s;window.WM_DEC=".";window.WM_I18N=%s;</script>'
+                       '<script src="/static/i18n.js"></script>' % (json.dumps(lang), i18n_dict(lang)))
+                body = body.replace(b"<head>", b"<head>" + tag.encode("utf-8"), 1)
+                body = body.replace(b'<html lang="de"', ('<html lang="%s"' % lang).encode(), 1)
         if f.suffix.lower() == ".html" and EXTRA_SCRIPT and b"</body>" in body:
             # eigenes Zusatz-Skript (z. B. „Zurück“-Knopf eines Kiosk-Menüs), per EXTRA_SCRIPT eingebunden
             tag = '<script src="%s" defer></script>\n' % html.escape(EXTRA_SCRIPT, quote=True)
