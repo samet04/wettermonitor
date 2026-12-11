@@ -4,7 +4,7 @@
   const A = window.WXApp, $ = (s) => document.querySelector(s);
   const esc = A.esc, sh = A.shared;
   let chron = null, tilesData = null, key = '', first = true;
-  const n1 = (v) => (v === null || v === undefined || isNaN(v) ? '–' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',').replace('-', '−'));
+  const n1 = (v) => (v === null || v === undefined || isNaN(v) ? '–' : (Math.round(v * 10) / 10).toFixed(1).replace('.', (window.WM_DEC || ',')).replace('-', '−'));
   const dFmt = (iso) => A.F('UTC', { day: 'numeric', month: 'numeric' }).format(new Date(iso + 'T12:00:00Z'));
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -93,7 +93,7 @@
     if (t.value === null || t.value === undefined) return ['–', ''];
     if (t.unit === 'W' && Math.abs(t.value) >= 1000) return [n1(t.value / 1000).replace(/,0$/, ''), 'kW'];
     const dec = Math.abs(t.value) >= 100 ? 0 : Math.abs(t.value) >= 10 ? 1 : 2;
-    return [(Math.round(t.value * 10 ** dec) / 10 ** dec).toFixed(dec).replace('.', ',').replace('-', '−'), t.unit];
+    return [(Math.round(t.value * 10 ** dec) / 10 ** dec).toFixed(dec).replace('.', (window.WM_DEC || ',')).replace('-', '−'), t.unit];
   }
   function tilesCard() {
     if (!tilesData || !tilesData.configured) return '';

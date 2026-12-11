@@ -7,7 +7,7 @@
   let tz = 'Europe/Berlin', wx = null, ha = null;
   const fc = {};
   const F = (o) => fc[JSON.stringify(o)] || (fc[JSON.stringify(o)] = new Intl.DateTimeFormat('de-DE', { timeZone: tz, ...o }));
-  const n1 = (v) => (v === null || v === undefined ? '–' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',').replace('-', '−'));
+  const n1 = (v) => (v === null || v === undefined ? '–' : (Math.round(v * 10) / 10).toFixed(1).replace('.', (window.WM_DEC || ',')).replace('-', '−'));
   const getJSON = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
 
   /* Ansicht aus den gespeicherten Einstellungen (wie auf der Hauptseite) */

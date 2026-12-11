@@ -8,7 +8,11 @@
   const post = async (body) => { const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
   let tmr;
   const say = (t, err) => { const b = $('#status'); b.textContent = t; b.className = 'status' + (err ? ' err' : ''); b.hidden = false; clearTimeout(tmr); tmr = setTimeout(() => (b.hidden = true), 2500); };
-  const apply = (j) => { S = j.s || {}; primary = j.primary || primary; paint(); };
+  const apply = (j) => {
+    S = j.s || {}; primary = j.primary || primary;
+    if (S.lang && S.lang !== (window.WM_LANG || 'de') && !/[?&]lang=/.test(location.search)) { location.reload(); return; }
+    paint();
+  };
   const patch = async (k, v) => { try { apply(await post({ s: { [k]: v } })); say('Gespeichert'); } catch (e) { say('Server nicht erreichbar', true); } };
   const setp = (path, v) => { const [k, ...r] = path.split('.'); if (!r.length) return patch(k, v); const o = JSON.parse(JSON.stringify(S[k] || {})); o[r[0]] = v; return patch(k, o); };
   const cmd = async (type, arg) => { try { await post({ cmd: { type, arg } }); say('Gesendet'); } catch (e) { say('Server nicht erreichbar', true); } };

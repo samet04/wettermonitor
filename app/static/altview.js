@@ -31,7 +31,7 @@
     const c = v.cur, hs = A.hours(), ni = Math.max(0, hs.findIndex((h) => h.now)), nxt = hs.slice(ni, ni + 8), wv = A.wind(c.wind);
     return `<section class="g-hero glass" role="button" tabindex="0">
       <div class="g-t">${num(c.temp)}<span>°</span></div>
-      <div class="g-hl"><i><u>H</u> ${num(v.today.tmax)}°</i><i><u>T</u> ${num(v.today.tmin)}°</i></div>
+      <div class="g-hl"><i><u>H</u> ${num(v.today.tmax)}°</i><i><u>${window.WM_LANG === 'en' ? 'L' : 'T'}</u> ${num(v.today.tmin)}°</i></div>
       <div class="g-ico">${icon(c.code, v.night)}</div>
       <div class="g-c"><b style="font-size:${((n) => (n <= 13 ? 68 : n <= 16 ? 60 : n <= 20 ? 50 : 42))(A.condText(c.code, v.night).length)}px">${esc(A.condText(c.code, v.night))}</b><span>Gefühlt ${num(c.feels)}° · Wind ${esc(String(wv.v))} ${esc(wv.u)} aus ${esc(A.compass(c.dir))}</span></div>
       ${note() ? `<div class="g-note">${esc(note())}</div>` : ''}
@@ -44,7 +44,7 @@
   function dramatic(v) {
     const c = v.cur, hs = A.hours(), ni = Math.max(0, hs.findIndex((h) => h.now)), wv = A.wind(c.wind);
     const days = v.all.slice(0, 7), temps = days.map((d) => d.tmax), cv = curve(temps, 1288, 46, 8, 0, 1288 / 14);
-    const words = A.condText(c.code, v.night).split(' '); const l1 = words.length > 1 ? words.slice(0, Math.ceil(words.length / 2)).join(' ') : words[0], l2 = words.length > 1 ? words.slice(Math.ceil(words.length / 2)).join(' ') : '';
+    const words = (window.WM_T ? window.WM_T(A.condText(c.code, v.night)) : A.condText(c.code, v.night)).split(' '); const l1 = words.length > 1 ? words.slice(0, Math.ceil(words.length / 2)).join(' ') : words[0], l2 = words.length > 1 ? words.slice(Math.ceil(words.length / 2)).join(' ') : '';
     const locs = A.locList(), cur = A.locIdx();
     const day24 = hs.slice(ni, ni + 25).map((h) => h.temp).filter((t) => t !== null), sp = curve(day24, 300, 110, 8, 0);
     const stat = (c.pop ?? 0) >= 60 ? ['Regen', Math.round(c.pop) + '%'] : c.wind >= 40 ? ['Sturm', wv.v + ' ' + wv.u] : ['Wind', wv.v + ' ' + wv.u];
@@ -57,7 +57,7 @@
     </aside>
     <section class="d-hero" role="button" tabindex="0">
       <div class="d-t">${num(c.temp)}<span>°</span></div>
-      <div class="d-hl"><i><u>H</u>${num(v.today.tmax)}°</i><i><u>T</u>${num(v.today.tmin)}°</i></div>
+      <div class="d-hl"><i><u>H</u>${num(v.today.tmax)}°</i><i><u>${window.WM_LANG === 'en' ? 'L' : 'T'}</u>${num(v.today.tmin)}°</i></div>
       <div class="d-w">${esc(l1)}${l2 ? '<br>' + esc(l2) : ''}</div>
     </section>
     <section class="d-info">${note() ? `<p>${esc(note())}</p>` : ''}<div class="d-stats">${statTiles('ds glass', c, wv)}</div></section>

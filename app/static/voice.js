@@ -20,8 +20,10 @@
       if (last[k] && now - last[k] < (gapMs || 600e3)) return false;
       last[k] = now; chime();
       if (!('speechSynthesis' in window)) return false;
-      const u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE'; u.rate = 0.95;
-      const v = speechSynthesis.getVoices().find((x) => /^de/i.test(x.lang)); if (v) u.voice = v;
+      const en = window.WM_LANG === 'en';
+      if (window.WM_T) text = window.WM_T(text);
+      const u = new SpeechSynthesisUtterance(text); u.lang = en ? 'en-GB' : 'de-DE'; u.rate = 0.95;
+      const v = speechSynthesis.getVoices().find((x) => (en ? /^en/i : /^de/i).test(x.lang)); if (v) u.voice = v;
       setTimeout(() => { try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* ignorieren */ } }, 600);
       return true;
     } catch (e) { return false; }

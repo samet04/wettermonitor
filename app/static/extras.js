@@ -4,7 +4,7 @@
   const A = window.WXApp, $ = (s) => document.querySelector(s);
   const esc = A.esc, sh = A.shared;
   let extras = null, extrasKey = '', ha = null, hist = null;
-  const n1 = (v) => (v === null || v === undefined ? '–' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',').replace('-', '−'));
+  const n1 = (v) => (v === null || v === undefined ? '–' : (Math.round(v * 10) / 10).toFixed(1).replace('.', (window.WM_DEC || ',')).replace('-', '−'));
   const hhmm = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
   const dur = (min) => { min = Math.max(0, Math.round(min)); return min >= 60 ? `${Math.floor(min / 60)} Std. ${String(min % 60).padStart(2, '0')} Min.` : `${min} Min.`; };
   const r5 = (m) => Math.max(5, Math.round(m / 5) * 5);
@@ -173,7 +173,7 @@
     const grid = [0, 1, 2].map((k) => { const yy = pt + ((H - pt - pb) * k) / 2; return `<line class="gl" x1="0" x2="${W}" y1="${yy}" y2="${yy}"/>`; }).join('');
     const col = (fn) => Array.from({ length: 8 }, (_, j) => fn(seq[j * 3], j)).join('');
     const icons = col((h, j) => `<div class="c${j === 0 ? ' now' : ''}"><div class="ic">${WX.icon(A.kindOf(h.code), !h.day)}</div><div class="tm">${j === 0 ? 'Jetzt' : h.h + ' Uhr'}</div></div>`);
-    const popRow = col((h) => `<div>${Math.round(h.pop ?? 0)}%<small>${(Math.round((h.precip || 0) * 10) / 10).toString().replace('.', ',')} mm</small></div>`);
+    const popRow = col((h) => `<div>${Math.round(h.pop ?? 0)}%<small>${(Math.round((h.precip || 0) * 10) / 10).toString().replace('.', (window.WM_DEC || ','))} mm</small></div>`);
     const windRow = col((h) => { const wv = A.wind(h.wind); return `<div><svg class="arr" viewBox="0 0 24 24" style="transform:rotate(${Math.round(h.dir + 180)}deg)"><path d="M12 3l5 14-5-3-5 3z" fill="#fff"/></svg>${wv.v}<small>${wv.u}</small></div>`; });
     const feelsRow = col((h) => `<div>${A.fmt(h.feels)}°</div>`);
     const tmax = Math.max(...temps), tmin = Math.min(...temps);
@@ -269,7 +269,7 @@
       const l = ((d.tmin - lo) / span) * 100, w = Math.max(5, ((d.tmax - d.tmin) / span) * 100);
       return `<div class="wk-row"><div class="wk-d"><b>${names[i]}</b><small>${dates[i]}</small></div><div class="wk-ic">${WX.icon(A.kindOf(d.code), false)}</div>
         <div class="wk-t"><span>${A.fmt(d.tmin)}°</span><div class="wk-bar"><i style="left:${l.toFixed(1)}%;width:${w.toFixed(1)}%"></i></div><span>${A.fmt(d.tmax)}°</span></div>
-        <div class="wk-r"><b>${Math.round(d.pop)}%</b><small>${(Math.round((d.precip || 0) * 10) / 10).toString().replace('.', ',')} mm</small></div>
+        <div class="wk-r"><b>${Math.round(d.pop)}%</b><small>${(Math.round((d.precip || 0) * 10) / 10).toString().replace('.', (window.WM_DEC || ','))} mm</small></div>
         <div class="wk-s">${d.sun !== undefined ? `<b>${n1(d.sun)}</b><small>Std. Sonne</small>` : ''}</div></div>`;
     }).join('');
     const past = hist && hist.days ? hist.days.slice(0, -1).slice(-7).reduce((a, d) => a + (d.precip || 0), 0) : null;

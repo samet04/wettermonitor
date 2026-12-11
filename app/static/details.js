@@ -78,7 +78,7 @@
   const esc = (s) => A().esc(s);
   const pad2 = (n) => String(n).padStart(2, '0');
   const num = (v, d) => (v === null || v === undefined || isNaN(v) ? null : +v);
-  const f1 = (v) => (v === null ? '–' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ','));
+  const f1 = (v) => (v === null ? '–' : (Math.round(v * 10) / 10).toFixed(1).replace('.', (window.WM_DEC || ',')));
   const embed = (kind, night, x, y, s) => {
     const inner = window.WX.icon(kind, night).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
     return '<g class="ic"><svg x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" viewBox="0 0 120 120">' + inner + '</svg></g>';

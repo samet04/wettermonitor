@@ -166,7 +166,7 @@
       const max = Math.max(...p.map((x) => x.ct)), min = Math.min(...p.map((x) => x.ct)), b = j.best;
       const bars = p.map((x, i) => '<i class="' + (b && x.start >= b.from && x.start <= b.to ? 'lo' : x.ct >= max - (max - min) * 0.2 ? 'hi' : '') + (i === 0 ? ' now' : '') + '" style="height:' + (8 + 92 * (x.ct - min) / ((max - min) || 1)) + '%" title="' + x.start.slice(11) + ' Uhr: ' + x.ct + ' ct"></i>').join('');
       const hr = (s) => s.slice(11, 16);
-      putIn(C, 'pw', card('', 'Strompreis', '<div class="pbig">' + (j.now != null ? String(j.now).replace('.', ',') : '–') + '<span>ct/kWh jetzt</span></div><div class="pbars">' + bars + '</div><div class="ptx">' + (b ? 'Günstigste 3 Stunden: <b>' + hr(b.from) + '–' + String((+hr(b.to).slice(0, 2) + 1) % 24).padStart(2, '0') + ':00 Uhr</b> (Ø ' + String(b.avg).replace('.', ',') + ' ct) – gut für Waschmaschine & Co.' : '') + '<br><small style="opacity:.6">' + esc(j.note || '') + '</small></div>'));
+      putIn(C, 'pw', card('', 'Strompreis', '<div class="pbig">' + (j.now != null ? String(j.now).replace('.', (window.WM_DEC || ',')) : '–') + '<span>ct/kWh jetzt</span></div><div class="pbars">' + bars + '</div><div class="ptx">' + (b ? 'Günstigste 3 Stunden: <b>' + hr(b.from) + '–' + String((+hr(b.to).slice(0, 2) + 1) % 24).padStart(2, '0') + ':00 Uhr</b> (Ø ' + String(b.avg).replace('.', (window.WM_DEC || ',')) + ' ct) – gut für Waschmaschine & Co.' : '') + '<br><small style="opacity:.6">' + esc(j.note || '') + '</small></div>'));
     }, 600);
   }
 
@@ -176,7 +176,7 @@
     const sl = {}; const col = (st) => { const d = document.createElement('div'); d.style.cssText = 'display:grid;gap:26px;min-height:0;' + st; grid.appendChild(d); return d; };
     const A = col('grid-template-rows:auto 1fr'), B = col('grid-template-rows:1fr'), C = col('grid-template-rows:1fr');
     const putIn = (par, id, html) => { let el = sl[id]; if (!el) { el = sl[id] = document.createElement('div'); el.style.display = 'contents'; par.appendChild(el); } if (el._h !== html) { el._h = html; el.innerHTML = html; } };
-    const gb = (b) => (b / 1073741824).toFixed(b > 1e12 ? 0 : 1).replace('.', ',') + ' GB';
+    const gb = (b) => (b / 1073741824).toFixed(b > 1e12 ? 0 : 1).replace('.', (window.WM_DEC || ',')) + ' GB';
     const dur = (s) => { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? d + ' T ' + h + ' Std' : h ? h + ' Std ' + m + ' Min' : m + ' Min'; };
     const gauge = (pct, label, text, warnAt) => { const r = 54, c = 2 * Math.PI * r * 0.75, v = Math.max(0, Math.min(1, pct)) * c, col = pct > (warnAt || 0.9) ? '#ff6b5e' : pct > (warnAt || 0.9) - 0.2 ? '#ffd23f' : '#5ee2c4';
       return '<div class="gg"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="' + r + '" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="13" stroke-linecap="round" stroke-dasharray="' + c + ' 999" transform="rotate(135 70 70)"/><circle cx="70" cy="70" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="13" stroke-linecap="round" stroke-dasharray="' + v + ' 999" transform="rotate(135 70 70)"/></svg><div class="gv">' + text + '</div><div class="gl">' + label + '</div></div>'; };

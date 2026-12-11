@@ -39,6 +39,7 @@
       ${segRow('rotateLocSec', 'Wechsel alle', '', [[30, '30 s'], [60, '1 Min.'], [120, '2 Min.'], [300, '5 Min.']], 'locs')}` },
     { id: 'view', label: 'Anzeige', icon: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>', html: () => `
       <h3>Anzeige</h3>
+      ${segRow('lang', 'Sprache', 'Gilt für alle Displays, die Seite lädt danach neu.', [['de', 'Deutsch'], ['en', 'English']])}
       ${segRow('view', 'Ansicht', '', [['standard', 'Standard'], ['focus', 'Fokus']])}
       ${segRow('wind', 'Windeinheit', '', [['kmh', 'km/h'], ['ms', 'm/s'], ['bft', 'Beaufort']])}
       <div class="sub-h">Rechte Spalte</div>
@@ -366,7 +367,7 @@
     const draw = () => {
       const q = ($('#ha-q').value || '').toLowerCase().trim(), chosen = new Set(sel().map((x) => x.id));
       const rows = ents.filter((e) => !q || e.name.toLowerCase().includes(q) || e.id.toLowerCase().includes(q)).slice(0, 40);
-      list.innerHTML = err ? `<div class="hint">${esc(err)}</div>` : rows.length ? rows.map((e) => `<div class="res2"><div class="nm">${esc(e.name)}<span>${esc(String(Math.round(e.value * 10) / 10).replace('.', ','))} ${esc(e.unit)} · ${esc(e.id)}</span></div><div class="acts"><button type="button" data-pick="${esc(e.id)}"${chosen.has(e.id) ? ' disabled' : ''}>${chosen.has(e.id) ? 'Gewählt' : 'Hinzufügen'}</button></div></div>`).join('') : '<div class="hint">Keine passenden Sensoren.</div>';
+      list.innerHTML = err ? `<div class="hint">${esc(err)}</div>` : rows.length ? rows.map((e) => `<div class="res2"><div class="nm">${esc(e.name)}<span>${esc(String(Math.round(e.value * 10) / 10).replace('.', (window.WM_DEC || ',')))} ${esc(e.unit)} · ${esc(e.id)}</span></div><div class="acts"><button type="button" data-pick="${esc(e.id)}"${chosen.has(e.id) ? ' disabled' : ''}>${chosen.has(e.id) ? 'Gewählt' : 'Hinzufügen'}</button></div></div>`).join('') : '<div class="hint">Keine passenden Sensoren.</div>';
     };
     drawChosen(); draw();
     $('#ha-q').addEventListener('input', draw);
@@ -396,7 +397,7 @@
         list = nums.filter(match); if (!list.length) list = nums;
       }
       if (cur && !list.some((e) => e.id === cur)) list = [{ id: cur, name: cur, unit: '', value: null }, ...list];
-      el.innerHTML = `<option value=""${cur ? '' : ' selected'}>${cls === 'temperature' && el.dataset.path === 'room.temp' ? 'automatisch' : '– keiner –'}</option>` + list.map((e) => `<option value="${esc(e.id)}"${e.id === cur ? ' selected' : ''}>${esc(e.name)}${e.bin ? ' (' + esc(e.state === 'on' ? 'an' : e.state === 'off' ? 'aus' : e.state) + ')' : e.value != null ? ' (' + esc(String(Math.round(e.value * 10) / 10).replace('.', ',')) + ' ' + esc(e.unit) + ')' : ''}</option>`).join('');
+      el.innerHTML = `<option value=""${cur ? '' : ' selected'}>${cls === 'temperature' && el.dataset.path === 'room.temp' ? 'automatisch' : '– keiner –'}</option>` + list.map((e) => `<option value="${esc(e.id)}"${e.id === cur ? ' selected' : ''}>${esc(e.name)}${e.bin ? ' (' + esc(e.state === 'on' ? 'an' : e.state === 'off' ? 'aus' : e.state) + ')' : e.value != null ? ' (' + esc(String(Math.round(e.value * 10) / 10).replace('.', (window.WM_DEC || ','))) + ' ' + esc(e.unit) + ')' : ''}</option>`).join('');
     });
   }
 
@@ -413,7 +414,7 @@
     const draw = () => {
       const q = ($('#tl-q').value || '').toLowerCase().trim(), chosen = new Set(sel().map((x) => x.id));
       const rows = ents.filter((e) => !q || e.name.toLowerCase().includes(q) || e.id.toLowerCase().includes(q)).slice(0, 40);
-      list.innerHTML = err ? `<div class="hint">${esc(err)}</div>` : rows.length ? rows.map((e) => `<div class="res2"><div class="nm">${esc(e.name)}<span>${esc(String(Math.round(e.value * 10) / 10).replace('.', ','))} ${esc(e.unit)} · ${esc(e.id)}</span></div><div class="acts"><button type="button" data-pick="${esc(e.id)}"${chosen.has(e.id) ? ' disabled' : ''}>${chosen.has(e.id) ? 'Gewählt' : 'Hinzufügen'}</button></div></div>`).join('') : '<div class="hint">Keine passenden Sensoren.</div>';
+      list.innerHTML = err ? `<div class="hint">${esc(err)}</div>` : rows.length ? rows.map((e) => `<div class="res2"><div class="nm">${esc(e.name)}<span>${esc(String(Math.round(e.value * 10) / 10).replace('.', (window.WM_DEC || ',')))} ${esc(e.unit)} · ${esc(e.id)}</span></div><div class="acts"><button type="button" data-pick="${esc(e.id)}"${chosen.has(e.id) ? ' disabled' : ''}>${chosen.has(e.id) ? 'Gewählt' : 'Hinzufügen'}</button></div></div>`).join('') : '<div class="hint">Keine passenden Sensoren.</div>';
     };
     drawChosen(); draw();
     $('#tl-q').addEventListener('input', draw);

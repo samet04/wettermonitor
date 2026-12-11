@@ -378,7 +378,7 @@
   $('#rd-modal').addEventListener('click', (e) => { if (e.target.id === 'rd-modal') { e.target.hidden = true; closePicker(); } });
 
   /* ── Archiv: gespeicherte Tage ansehen ── */
-  const DN = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const DN = window.WM_LANG === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   function archUi() {
     const box = $('#rd-arch'); if (!box) return;
     const btn = $('#rd-archbtn'); if (btn) btn.classList.toggle('act', !!S.arch);

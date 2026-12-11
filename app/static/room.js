@@ -5,7 +5,7 @@
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const n0 = (v) => Math.round(v).toLocaleString('de-DE');
-  const n1 = (v) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',').replace('-', '−');
+  const n1 = (v) => (Math.round(v * 10) / 10).toFixed(1).replace('.', (window.WM_DEC || ',')).replace('-', '−');
   const COL = ['#5ee2c4', '#ffd23f', '#ff453a'], WINCOL = '#7cc4ff';
   let data = null, shown = null, snooze = { 0: [0, 0, 0, 0], 1: [0, 0, 0, 0] }, el = null;
 
