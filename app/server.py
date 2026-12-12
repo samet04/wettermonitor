@@ -68,8 +68,11 @@ TILES = {
 # Radar-Layer (bei Bedarf per Umgebungsvariable ändern)
 LAYER_PAST = os.environ.get("RADAR_LAYER_PAST", "dwd:Niederschlagsradar")
 LAYER_FCST = os.environ.get("RADAR_LAYER_FCST", "dwd:Radar_wn-product_1x1km_ger")
+US_RADAR_WMS = "https://nowcoast.noaa.gov/geoserver/weather_radar/ows"   # NOAA MRMS-Mosaik (nowCOAST), liefert die nächstliegende Zeit
+US_RADAR_LAYER = "base_reflectivity_mosaic"
 
 UA = "Wettermonitor/1.0 (+self-hosted dashboard)"
+APP_VERSION = "1.1"
 EXTRA_SCRIPT = os.environ.get("EXTRA_SCRIPT", "").strip()   # optional: zusätzliches Skript in jede Seite einbinden
 DEFAULT_LANG = (os.environ.get("WM_LANG") or "de").strip().lower()[:2]   # Sprache der Oberfläche: de oder en
 LANGS = ("de", "en")
@@ -83,7 +86,7 @@ IMG_W, IMG_H = 1000, 800  # Pixelgröße der Radarbilder (Seitenverhältnis 5:4)
 _lock = threading.Lock()
 _cache = {}
 _img_cache = {}  # key -> (ts, bytes)
-_dwd_sem = threading.Semaphore(int(os.environ.get("MAP_DWD_PARALLEL", "4")))  # gleichzeitige DWD-Anfragen
+_dwd_sem = threading.Semaphore(int(os.environ.get("MAP_DWD_PARALLEL", "8")))  # gleichzeitige DWD-Anfragen
 
 
 # ──────────────────────────────────────────────────────────────────────────
@@ -174,7 +177,7 @@ def req_loc(q):
 # ──────────────────────────────────────────────────────────────────────────
 SETTING_KEYS = {"view", "wind", "panels", "rotateSec", "hints", "extras", "locations", "rotateLoc", "rotateLocSec",
                 "night", "schedule", "haNotify", "haSensors", "room", "plants", "rainAlert", "idle", "season", "gestures",
-                "room2", "tiles", "voice", "push", "smart", "pages", "home", "info", "tech", "radar", "stormwin", "warnpop", "mapdebug", "lang"}
+                "room2", "tiles", "voice", "push", "smart", "pages", "home", "info", "tech", "radar", "stormwin", "warnpop", "mapdebug", "lang", "region"}
 _set_lock = threading.Lock()
 
 
@@ -463,7 +466,11 @@ def geocode(query):
     query = query.strip()
     found = []
     try:
-        found = _geo_query(query, "DE")
+        pref = "US" if maps.region() == "us" else "DE"     # Kartenregion Amerika: zuerst in den USA suchen (ZIP-Codes)
+    except Exception:
+        pref = "DE"
+    try:
+        found = _geo_query(query, pref)
     except Exception:
         found = []
     is_plz = bool(re.fullmatch(r"\d{4,5}", query))
@@ -477,7 +484,7 @@ def geocode(query):
     out = []
     for r in found[:8]:
         parts = [r.get("admin1")]
-        if r.get("country_code") != "DE":
+        if r.get("country_code") != pref:
             parts.append(r.get("country"))
         plz = (r.get("postcodes") or [None])[0]
         region = ", ".join(p for p in parts if p)
@@ -880,6 +887,10 @@ SOURCES = {
     "maps.dwd.de": "Regenradar (DWD)",
     "www.pegelonline.wsv.de": "Pegelstände (PEGELONLINE)",
     "archive-api.open-meteo.com": "Chronik / Rekorde (Open-Meteo Archiv)",
+    "api.weather.gov": "US-Warnungen (National Weather Service)",
+    "nowcoast.noaa.gov": "US-Radar & Satellit (NOAA nowCOAST)",
+    "mesonet.agron.iastate.edu": "US-Radar NEXRAD (Iowa Mesonet)",
+    "gibs.earthdata.nasa.gov": "US-Satellit GeoColor (NASA GIBS)",
 }
 
 
@@ -1210,7 +1221,45 @@ def demo_ha():
 SEVERITY_LEVEL = {"minor": 1, "moderate": 2, "severe": 3, "extreme": 4}
 
 
+def loc_region(loc):
+    """Region eines Ortes für Radar und Warnungen auf der Hauptseite: Amerika (westlich von 30° W) oder Europa."""
+    return "us" if loc.get("lon", 0) < -30 else "eu"
+
+
+def fetch_alerts_us(loc):
+    """Warnungen des National Weather Service (api.weather.gov) für einen Ort in den USA."""
+    url = "https://api.weather.gov/alerts/active?" + urllib.parse.urlencode({"point": f"{loc['lat']:.4f},{loc['lon']:.4f}"})
+    d = json.loads(http_get(url, timeout=12, headers={"Accept": "application/geo+json"})[0])
+    now = datetime.now(timezone.utc)
+    out = []
+    for f in d.get("features") or []:
+        p = f.get("properties") or {}
+        level = SEVERITY_LEVEL.get((p.get("severity") or "").lower())
+        if not level or (p.get("status") or "Actual") != "Actual":
+            continue
+        try:
+            onset = _iso_dt(p.get("onset") or p.get("effective"))
+            end = p.get("ends") or p.get("expires")
+            expires = _iso_dt(end) if end else None
+        except Exception:
+            continue
+        if expires and expires < now:
+            continue
+        out.append({
+            "id": p.get("id") or f.get("id"), "level": level,
+            "event": (p.get("event") or "Weather alert").upper(),
+            "headline": p.get("headline") or "", "description": p.get("description") or "",
+            "instruction": p.get("instruction") or "",
+            "onset": utc_iso(onset), "expires": utc_iso(expires) if expires else None, "active": onset <= now,
+            "source": "NWS",
+        })
+    out.sort(key=lambda a: (-a["level"], a["onset"]))
+    return {"alerts": out, "fetched_at": utc_iso(now), "source": "NWS"}
+
+
 def fetch_alerts(loc):
+    if loc_region(loc) == "us":
+        return fetch_alerts_us(loc)
     q = {"lat": f"{loc['lat']:.4f}", "lon": f"{loc['lon']:.4f}", "tz": "Europe/Berlin"}
     url = "https://api.brightsky.dev/alerts?" + urllib.parse.urlencode(q)
     d = json.loads(http_get(url, timeout=10)[0])
@@ -1389,6 +1438,15 @@ def radar_frames(loc):
     rev = f"{loc['lat']:.3f},{loc['lon']:.3f}"
     source = "grid"
     past_t, fut_t = None, None
+    us = loc_region(loc) == "us"
+    if us and not DEMO:     # USA: NEXRAD im festen 5-Minuten-Raster, ohne Vorhersage
+        last = floor5(now - timedelta(minutes=8))
+        frames = [{"t": utc_iso(last - timedelta(minutes=5 * k)), "kind": "past"} for k in range(RADAR_PAST_MIN // 5, -1, -1)]
+        lp = utc_iso(last)
+        for f in frames:
+            f["url"] = "/api/radar/img?" + urllib.parse.urlencode({"kind": "past", "t": f["t"], "lp": lp, "loc": rev})
+        return {"bounds": radar_bounds(loc), "frames": frames, "last_past": lp, "demo": False, "source": "mrms",
+                "has_forecast": False, "credit": "NOAA MRMS (nowCOAST)"}
     if not DEMO:
         try:
             past_t = cached(("caps", LAYER_PAST), 120, lambda: layer_times(LAYER_PAST))
@@ -1427,6 +1485,9 @@ def radar_frames(loc):
 
 
 def _wms_png(loc, layer, t_iso):
+    us = loc_region(loc) == "us"
+    if us:
+        layer = US_RADAR_LAYER
     params = {
         "SERVICE": "WMS", "VERSION": "1.3.0", "REQUEST": "GetMap",
         "FORMAT": "image/png", "TRANSPARENT": "true",
@@ -1435,8 +1496,8 @@ def _wms_png(loc, layer, t_iso):
         "WIDTH": str(IMG_W), "HEIGHT": str(IMG_H), "TIME": t_iso,
     }
     with _dwd_sem:
-        data, _ = http_get(DWD_WMS + "?" + urllib.parse.urlencode(params), timeout=25,
-                           headers={"Referer": "https://www.dwd.de/"})
+        data, _ = http_get((US_RADAR_WMS if us else DWD_WMS) + "?" + urllib.parse.urlencode(params), timeout=25,
+                           headers={} if us else {"Referer": "https://www.dwd.de/"})
     return data if data[:4] == b"\x89PNG" else None  # DWD liefert bei fehlendem Frame XML
 
 
@@ -1572,7 +1633,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/healthz":
                 return self._json({"ok": True, "demo": DEMO})
             if u.path == "/api/config":
-                return self._json({"location": load_config(), "demo": DEMO, "tiles": TILES})
+                return self._json({"location": load_config(), "demo": DEMO, "tiles": TILES, "version": APP_VERSION})
             if u.path == "/api/weather":
                 loc = req_loc(q)
                 key = ("weather", round(loc["lat"], 3), round(loc["lon"], 3))
@@ -1636,7 +1697,7 @@ class Handler(BaseHTTPRequestHandler):
                 term = q.get("q", "").strip()
                 if len(term) < 2:
                     return self._json({"results": []})
-                res = demo_geocode(term) if DEMO else cached(("geo", term.lower()), 3600, lambda: geocode(term))
+                res = demo_geocode(term) if DEMO else cached(("geo", term.lower(), maps.region()), 3600, lambda: geocode(term))
                 return self._json({"results": res})
             if u.path == "/api/radar/frames":
                 loc = req_loc(q)
@@ -1767,7 +1828,7 @@ def main():
     maps.init(sys.modules[__name__])
     appapi.init(sys.modules[__name__])   # Erweiterungen für die Android-App (siehe appapi.py)
     srv.daemon_threads = True
-    print(f"Wettermonitor läuft auf Port {PORT}"
+    print(f"Wettermonitor {APP_VERSION} läuft auf Port {PORT}"
           f"{' (DEMO-Modus)' if DEMO else ''} – Ort: {load_config()['name']}", flush=True)
     srv.serve_forever()
 
