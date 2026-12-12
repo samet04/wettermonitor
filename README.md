@@ -73,6 +73,10 @@ Dates, times and numbers follow the language (e.g. “Friday 11 December”, “
 
 The translation lives in `app/static/i18n/en.json` (German → English). Missing a word? Add a line there; the server picks up the change without a restart.
 
+## Units
+
+Settings → Display → **Units**: *Metric (°C, mm)* or *US (°F, in)*; **Wind unit**: km/h, m/s, Beaufort, mph or knots. Alternatively `WM_UNITS=imperial` in the `.env`, or `?units=imperial` for one device. All values are converted for display only; the maps on the radar page keep the scales of their source (°C, mm). Home Assistant sensors are shown in the unit Home Assistant reports.
+
 ## Security
 
 - Made for your **home network**. Settings, lists and the debug page can be reached without logging in.

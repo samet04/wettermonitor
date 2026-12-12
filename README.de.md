@@ -68,6 +68,10 @@ Alle Einstellungen per Umgebungsvariable stehen kommentiert in **`.env.example`*
 
 Die Oberfläche gibt es auf Deutsch und Englisch: Einstellungen → Anzeige → **Sprache** (gilt für alle Displays), oder `WM_LANG=en` in der `.env`, oder für ein einzelnes Gerät `?lang=en` an die Adresse hängen. Push-Nachrichten und Sprachansage folgen der eingestellten Sprache. Texte, die von außen kommen (DWD-Warnungstexte, Nachrichten, Kalender, Namen aus Home Assistant), bleiben so, wie die Quelle sie liefert.
 
+## Einheiten
+
+Einstellungen → Anzeige → **Einheiten**: *Metrisch (°C, mm)* oder *US (°F, in)*; **Windeinheit**: km/h, m/s, Beaufort, mph oder Knoten. Alternativ `WM_UNITS=imperial` in der `.env` oder `?units=imperial` für ein einzelnes Gerät. Umgerechnet wird nur die Anzeige; die Karten auf der Radar-Seite behalten die Skalen ihrer Quelle (°C, mm). Sensoren aus Home Assistant erscheinen in der Einheit, die Home Assistant liefert.
+
 ## Sicherheit
 
 - Gedacht fürs **Heimnetz**. Einstellungen, Listen und die Debug-Seite sind ohne Anmeldung erreichbar.

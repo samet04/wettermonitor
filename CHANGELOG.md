@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2 – 2026-12-12
+
+### New
+
+- **US units.** Settings → Display → Units: *Metric (°C, mm)* or *US (°F, in)*, or `WM_UNITS=imperial` in the `.env`, or `?units=imperial` for a single device. Temperatures, temperature differences, rainfall and distances are converted everywhere on the display; push messages and voice announcements follow the setting. Thresholds in the settings (frost, heat, window) are shown in the chosen unit.
+- **Wind in mph and knots** in addition to km/h, m/s and Beaufort. Switching to US units also switches km/h to mph.
+- Values from Home Assistant keep the unit Home Assistant reports; the forecast comparison converts automatically if a sensor reports °F.
+
+### Changed
+
+- Demo data uses neutral example IPs and cities.
+
 ## 1.1 – 2026-12-12
 
 ### New
