@@ -1725,12 +1725,12 @@ def demo_png(key, t_iso):
 def demo_info(kind, lat, lng):
     if kind == "warn":
         return {"features": [
-            {"layer": "Warnungen_Gemeinden", "props": {"GEN": "Essen", "EC_II": "51", "EVENT": "WINDBÖEN", "EC_SEVERITY": "3", "EC_AREA_COLOR": "orange", "EC_GROUP": "WIND",
+            {"layer": "Warnungen_Gemeinden", "props": {"GEN": "Berlin", "EC_II": "51", "EVENT": "WINDBÖEN", "EC_SEVERITY": "3", "EC_AREA_COLOR": "orange", "EC_GROUP": "WIND",
                                                       "HEADLINE": "Amtliche WARNUNG vor WINDBÖEN", "DESCRIPTION": "Es treten Windböen mit Geschwindigkeiten um 65 km/h (18 m/s, 35 kn, Bft 8) aus westlicher Richtung auf.",
                                                       "INSTRUCTION": "Hinweis auf mögliche Gefahren: Es können einzelne Äste herabstürzen. Gegenstände im Freien sichern.",
                                                       "ONSET": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "EXPIRES": (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%Y-%m-%dT%H:%M:%SZ"),
                                                       "PARAMETERNAME": "wind direction;gusts;exposed gusts", "PARAMETERVALUE": "north;~55 [km/h];~65 [km/h]", "CEILING": "9842.5197", "SENDERNAME": "Deutscher Wetterdienst (Demo)"}},
-            {"layer": "Warnungen_Gemeinden", "props": {"GEN": "Essen", "EC_II": "61", "EVENT": "STARKREGEN", "EC_SEVERITY": "2", "EC_AREA_COLOR": "gelb", "EC_GROUP": "REGEN",
+            {"layer": "Warnungen_Gemeinden", "props": {"GEN": "Berlin", "EC_II": "61", "EVENT": "STARKREGEN", "EC_SEVERITY": "2", "EC_AREA_COLOR": "gelb", "EC_GROUP": "REGEN",
                                                       "HEADLINE": "Amtliche WARNUNG vor STARKREGEN", "DESCRIPTION": "Es tritt Starkregen auf. Dabei werden Niederschlagsmengen zwischen 15 l/m² und 25 l/m² in 1 bis 3 Stunden erwartet.",
                                                       "INSTRUCTION": "", "ONSET": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "EXPIRES": (datetime.now(timezone.utc) + timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%SZ"),
                                                       "SENDERNAME": "Deutscher Wetterdienst (Demo)"}}]}

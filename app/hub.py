@@ -21,7 +21,7 @@ WIFI_PASS = os.environ.get("WIFI_PASS", "")
 WIFI_AUTH = os.environ.get("WIFI_AUTH", "WPA")  # WPA | WEP | nopass
 DOCKER_SOCK = os.environ.get("DOCKER_SOCK", "/var/run/docker.sock")
 CAL_ENV = [(p.split("|")[0].strip(), (p.split("|") + [""])[1].strip()) for p in os.environ.get("CAL_URLS", "").split(",") if "|" in p]
-NET_ENV = os.environ.get("NET_HOSTS", "")  # "Router|192.168.178.1:80,Internet|1.1.1.1:443"
+NET_ENV = os.environ.get("NET_HOSTS", "")  # "Router|192.168.1.1:80,Internet|1.1.1.1:443"
 DEFAULT_FEEDS = [("Tagesschau", "https://www.tagesschau.de/index~rss2.xml")]
 
 
@@ -606,8 +606,8 @@ def _tcp(host, port, timeout=1.5):
 
 def net_data():
     if S.DEMO:
-        return {"hosts": [{"label": "Internet", "host": "1.1.1.1", "ok": True, "ms": 14}, {"label": "Router", "host": "192.168.178.1", "ok": True, "ms": 2},
-                          {"label": "Home Assistant", "host": "192.168.178.45", "ok": True, "ms": 4}, {"label": "Drucker", "host": "192.168.178.60", "ok": False, "ms": None}]}
+        return {"hosts": [{"label": "Internet", "host": "1.1.1.1", "ok": True, "ms": 14}, {"label": "Router", "host": "192.168.1.1", "ok": True, "ms": 2},
+                          {"label": "Home Assistant", "host": "192.168.1.20", "ok": True, "ms": 4}, {"label": "Drucker", "host": "192.168.1.30", "ok": False, "ms": None}]}
     hs, res = _net_hosts(), {}
 
     def run(i, h):

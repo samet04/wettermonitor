@@ -496,7 +496,7 @@ def geocode(query):
 
 def demo_geocode(query):
     base = [
-        ("Essen", "Nordrhein-Westfalen, Deutschland", 51.4556, 7.0116),
+        ("Leipzig", "Sachsen, Deutschland", 51.3397, 12.3731),
         ("Berlin", "Berlin, Deutschland", 52.5244, 13.4105),
         ("Hamburg", "Hamburg, Deutschland", 53.5507, 9.993),
         ("München", "Bayern, Deutschland", 48.1374, 11.5755),
@@ -584,7 +584,7 @@ def demo_extras(loc):
     return {"air": {"aqi": 34, "label": "Gut", "pm10": 14.2, "pm25": 7.8, "ozone": 61.0, "no2": 12.4},
             "pollen": [{"id": "birch_pollen", "name": "Birke", "value": 42, "level": 2}, {"id": "grass_pollen", "name": "Gräser", "value": 120, "level": 3},
                        {"id": "alder_pollen", "name": "Erle", "value": 3, "level": 1}, {"id": "mugwort_pollen", "name": "Beifuß", "value": 0, "level": 0}],
-            "flood": {"station": "Essen-Werden", "water": "Ruhr", "km": 8.3, "value": 214.0, "unit": "cm", "trend": 1, "state": "normal", "time": utc_iso(datetime.now(timezone.utc))},
+            "flood": {"station": "Berlin-Mühlendamm", "water": "Spree", "km": 8.3, "value": 214.0, "unit": "cm", "trend": 1, "state": "normal", "time": utc_iso(datetime.now(timezone.utc))},
             "errors": [], "fetched_at": utc_iso(datetime.now(timezone.utc))}
 
 
