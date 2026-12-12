@@ -12,7 +12,7 @@
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const PANELS = ['radar', 'days', 'hours', 'week', 'sky', 'tips', 'home'];
   const SH_DEF = {
-    view: 'standard', wind: 'kmh', panels: ['radar'], rotateSec: 40, lang: window.WM_LANG || 'de', region: 'auto',
+    view: 'standard', wind: 'kmh', panels: ['radar'], rotateSec: 40, lang: window.WM_LANG || 'de', region: 'auto', units: window.WM_UNITS || 'metric',
     hints: { rain: true, tips: true, compare: true, yesterday: true, window: true, heating: true },
     extras: { sun: true, moon: true, uv: true, air: true, pollen: true, flood: false, activity: true, solar: true, rainhist: true,
       dry: true, muggy: true, stars: true, heating: true, chronik: true, home: true },
@@ -46,8 +46,9 @@
   const saveLocal = () => { try { localStorage.setItem('wm-prefs', JSON.stringify({ perf: prefs.perf, theme: prefs.theme })); } catch (e) { /* ignorieren */ } };
   let curPanel = 'radar', holdUntil = 0, lastRot = Date.now();
   function langCheck() {              // andere Sprache gewählt → Seite neu laden (der Server liefert dann die Übersetzung)
-    if (/[?&]lang=/.test(location.search)) return;
-    if ((shared.lang || 'de') !== (window.WM_LANG || 'de')) setTimeout(() => location.reload(), 300);
+    const langOff = !/[?&]lang=/.test(location.search) && (shared.lang || 'de') !== (window.WM_LANG || 'de');
+    const unitOff = !/[?&]units=/.test(location.search) && (shared.units || 'metric') !== (window.WM_UNITS || 'metric');
+    if (langOff || unitOff) setTimeout(() => location.reload(), 300);
   }
   function mergeShared(src) {
     Object.keys(SH_DEF).forEach((k) => {
@@ -63,7 +64,7 @@
     prefs.view = shared.view; prefs.wind = shared.wind;
   }
   if (Q.get('view') === 'focus' || Q.get('view') === 'standard') { shared.view = Q.get('view'); urlLock.add('view'); }
-  if (['kmh', 'ms', 'bft'].includes(Q.get('wind'))) { shared.wind = Q.get('wind'); urlLock.add('wind'); }
+  if (['kmh', 'ms', 'bft', 'mph', 'kn'].includes(Q.get('wind'))) { shared.wind = Q.get('wind'); urlLock.add('wind'); }
   if (Q.get('radar') === '0' || Q.get('radar') === '1') { curPanel = Q.get('radar') === '1' ? 'radar' : 'days'; urlLock.add('panel'); }
   if (PANELS.includes(Q.get('panel'))) { curPanel = Q.get('panel'); urlLock.add('panel'); }
   prefs.view = shared.view; prefs.wind = shared.wind;
@@ -112,7 +113,8 @@
   };
   const COMPASS = window.WM_LANG === 'en' ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] : ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
   const compass = (deg) => COMPASS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
-  const fmt = (v) => { const r = Math.round(v) || 0; return (r < 0 ? '−' : '') + Math.abs(r); };
+  const UT = (v) => (window.U ? window.U.t(v) : v);       // °C → °F, wenn US-Einheiten eingestellt sind
+  const fmt = (v) => { const r = Math.round(UT(v)) || 0; return (r < 0 ? '−' : '') + Math.abs(r); };
 
   /* ───────── Zeit-Helfer (immer in der Zeitzone des Ortes) ───────── */
   const fmtCache = {};
@@ -162,6 +164,8 @@
     if (kmh === null || kmh === undefined || isNaN(kmh)) return { v: '–', u: '', num: 0 };
     if (prefs.wind === 'ms') { const n = kmh / 3.6; return { v: String(Math.round(n * 10) / 10).replace('.', (window.WM_DEC || ',')), u: 'm/s', num: n }; }
     if (prefs.wind === 'bft') { let b = 0; while (b < 12 && kmh >= BFT[b]) b++; return { v: String(b), u: 'Bft', num: b }; }
+    if (prefs.wind === 'mph') { const n = kmh / 1.609344; return { v: String(Math.round(n)), u: 'mph', num: n }; }
+    if (prefs.wind === 'kn') { const n = kmh / 1.852; return { v: String(Math.round(n)), u: 'kn', num: n }; }
     return { v: String(Math.round(kmh)), u: 'km/h', num: kmh };
   }
   function dayInfo(i) { const v = view(); return v ? v.all[i] : null; }
@@ -192,7 +196,7 @@
     const v = view(); if (!v) return;
     const { cur, tz } = v;
     $('#loc-name').textContent = v.w.location.name;
-    { const n = Math.round(cur.temp) || 0; $('#t-num').innerHTML = (n < 0 ? '<span class="neg">–</span>' : '') + Math.abs(n); }
+    { const n = Math.round(UT(cur.temp)) || 0; $('#t-num').innerHTML = (n < 0 ? '<span class="neg">–</span>' : '') + Math.abs(n); }
     const kind = kindOf(cur.code);
     $('#cond-text').textContent = condText(cur.code, v.night);
     $('#cond-sub').textContent = `Gefühlt ${fmt(cur.feels)}°  ·  Heute ↑${fmt(v.today.tmax)}°  ↓${fmt(v.today.tmin)}°`;
@@ -237,7 +241,7 @@
         <div><div class="nm">${esc(F('UTC', { weekday: 'long' }).format(dt))}</div><div class="dt">${esc(F('UTC', { day: 'numeric', month: 'long' }).format(dt))}</div></div>
         <div class="ic">${WX.icon(kindOf(d.code), false)}</div>
         <div><div class="tx">${esc(condText(d.code, false))}</div><div class="rng"><span class="lo">${fmt(d.tmin)}°</span><span class="trk"><i style="left:${l.toFixed(1)}%;right:${(100 - r).toFixed(1)}%"></i></span><span class="hi">${fmt(d.tmax)}°</span></div></div>
-        <div class="pr"><span><svg viewBox="0 0 24 24" fill="#7cc4ff"><path d="M12 2.5C12 2.5 5 10.6 5 15.2a7 7 0 0 0 14 0C19 10.6 12 2.5 12 2.5z"/></svg>${Math.round(d.pop)}%</span><small>${(Math.round((d.precip || 0) * 10) / 10).toString().replace('.', (window.WM_DEC || ','))} mm</small></div></div>`;
+        <div class="pr"><span><svg viewBox="0 0 24 24" fill="#7cc4ff"><path d="M12 2.5C12 2.5 5 10.6 5 15.2a7 7 0 0 0 14 0C19 10.6 12 2.5 12 2.5z"/></svg>${Math.round(d.pop)}%</span><small>${U.rain(d.precip || 0)} ${U.mmu}</small></div></div>`;
     }).join('');
   }
 
@@ -428,7 +432,7 @@
     applyPrefs();
     document.dispatchEvent(new CustomEvent('wx:settings'));
     return getJSON('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: patch }) })
-      .then((j) => { srvV = j.v; if (patch.lang !== undefined) langCheck(); }).catch(() => {});
+      .then((j) => { srvV = j.v; if (patch.lang !== undefined || patch.units !== undefined) langCheck(); }).catch(() => {});
   }
   const ptr = { x: innerWidth / 2, y: innerHeight / 2 };
   addEventListener('pointerdown', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; }, true);
@@ -536,7 +540,7 @@
         if (!Object.keys(j.s || {}).length && (oldPrefs.view || oldPrefs.wind || oldPrefs.radar !== undefined)) {   // alte Browser-Einstellungen einmalig übernehmen
           const mig = {};
           if (['standard', 'focus'].includes(oldPrefs.view)) mig.view = oldPrefs.view;
-          if (['kmh', 'ms', 'bft'].includes(oldPrefs.wind)) mig.wind = oldPrefs.wind;
+          if (['kmh', 'ms', 'bft', 'mph', 'kn'].includes(oldPrefs.wind)) mig.wind = oldPrefs.wind;
           if (oldPrefs.radar === false) mig.panels = ['days'];
           if (Object.keys(mig).length) { j.s = mig; getJSON('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: mig }) }).then((r) => { srvV = r.v; }).catch(() => {}); }
         }

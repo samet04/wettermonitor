@@ -73,8 +73,9 @@
     if (!ha || !ha.sensors || A.locIdx() !== 0) return null;
     const s = ha.sensors.find((x) => x.device_class === 'temperature' && x.value !== null) || ha.sensors.find((x) => /°/.test(x.unit) && x.value !== null);
     const v = A.view(); if (!s || !v) return null;
-    const d = s.value - v.cur.temp, sign = d > 0.05 ? '+' : '';
-    return `Gemessen ${n1(s.value)}° · Vorhersage ${n1(v.cur.temp)}° (${sign}${n1(d)}°)`;
+    const sc = /F/.test(s.unit || '') ? (s.value - 32) * 5 / 9 : s.value;     // Sensor in °C umrechnen, falls Home Assistant °F liefert
+    const d = sc - v.cur.temp, sign = d > 0.05 ? '+' : '';
+    return `Gemessen ${U.t1(sc)}° · Vorhersage ${U.t1(v.cur.temp)}° (${sign}${U.dt1(d)}°)`;
   }
   async function loadHA() {
     if (!sh.hints.compare) { ha = null; return; }
@@ -88,7 +89,7 @@
     const y = new Date(asUTC(nowStr()) - 86400000).toISOString().slice(0, 13) + ':00', i = hist.hourly.time.indexOf(y), t = i >= 0 ? hist.hourly.temp[i] : null;
     if (t === null || t === undefined) return null;
     const d = v.cur.temp - t;
-    return Math.abs(d) < 0.8 ? 'Etwa so warm wie gestern um diese Zeit' : `${n1(Math.abs(d))}° ${d > 0 ? 'wärmer' : 'kälter'} als gestern um diese Zeit`;
+    return Math.abs(d) < 0.8 ? 'Etwa so warm wie gestern um diese Zeit' : `${U.dt1(Math.abs(d))}° ${d > 0 ? 'wärmer' : 'kälter'} als gestern um diese Zeit`;
   }
 
   /* ───────── Fenster-Hinweise (Fenstersensor aus Home Assistant) ───────── */
@@ -98,7 +99,7 @@
       if (!Room.winOpen(r)) return;
       const m = Room.winMin(r), o = d.out && d.out.temp, c = r.co2 && r.co2.value, nm = d.room2 ? ` (${r.name})` : '';
       if (c !== null && c !== undefined && c < 700 && m >= 5) out.push({ c: '#7cc4ff', t: `Luft ist frisch (${Math.round(c)} ppm) – Fenster kann wieder zu${nm}` });
-      else if (o !== null && o !== undefined && o <= d.winTemp && m >= 10) out.push({ c: '#7cc4ff', t: `Fenster seit ${m} Min. offen, draußen ${n1(o)} °C${nm}` });
+      else if (o !== null && o !== undefined && o <= d.winTemp && m >= 10) out.push({ c: '#7cc4ff', t: `Fenster seit ${m} Min. offen, draußen ${U.t1(o)} ${U.tu}${nm}` });
       else if (d.out && d.out.rain) out.push({ c: '#7cc4ff', t: `Fenster offen – es regnet${nm}` });
       else out.push({ c: '#7cc4ff', t: `Fenster offen${m ? ' seit ' + m + ' Min.' : ''}${nm}` });
     });
@@ -108,7 +109,7 @@
   /* ───────── Pflanzen: Frost- und Hitzewarnung am Abend/Tag ───────── */
   function plantHint() {
     const v = A.view(), hs = A.hours(), ni = A.nowIndex(), p = sh.plants; if (!v || ni < 0) return null;
-    const hour = Math.floor(v.minutes / 60), fmtT = (x) => `${Math.round(x)} °C`;
+    const hour = Math.floor(v.minutes / 60), fmtT = (x) => `${U.tr(x)} ${U.tu}`;
     // Nacht: von jetzt bis 9 Uhr des Folgetags (abends) bzw. bis 9 Uhr (nachts/früh)
     if (hour >= 15 || hour < 9) {
       const end = hour >= 15 ? 24 - hour + 9 : 9 - hour, nx = hs.slice(ni, ni + end + 1), mn = Math.min(...nx.map((h) => h.temp ?? 99));
@@ -173,7 +174,7 @@
     const grid = [0, 1, 2].map((k) => { const yy = pt + ((H - pt - pb) * k) / 2; return `<line class="gl" x1="0" x2="${W}" y1="${yy}" y2="${yy}"/>`; }).join('');
     const col = (fn) => Array.from({ length: 8 }, (_, j) => fn(seq[j * 3], j)).join('');
     const icons = col((h, j) => `<div class="c${j === 0 ? ' now' : ''}"><div class="ic">${WX.icon(A.kindOf(h.code), !h.day)}</div><div class="tm">${j === 0 ? 'Jetzt' : h.h + ' Uhr'}</div></div>`);
-    const popRow = col((h) => `<div>${Math.round(h.pop ?? 0)}%<small>${(Math.round((h.precip || 0) * 10) / 10).toString().replace('.', (window.WM_DEC || ','))} mm</small></div>`);
+    const popRow = col((h) => `<div>${Math.round(h.pop ?? 0)}%<small>${U.rain(h.precip || 0)} ${U.mmu}</small></div>`);
     const windRow = col((h) => { const wv = A.wind(h.wind); return `<div><svg class="arr" viewBox="0 0 24 24" style="transform:rotate(${Math.round(h.dir + 180)}deg)"><path d="M12 3l5 14-5-3-5 3z" fill="#fff"/></svg>${wv.v}<small>${wv.u}</small></div>`; });
     const feelsRow = col((h) => `<div>${A.fmt(h.feels)}°</div>`);
     const tmax = Math.max(...temps), tmin = Math.min(...temps);
@@ -222,10 +223,10 @@
   };
   const floodCard = () => {
     const f = extras && extras.flood;
-    if (!f) return `<div class="sk-card w2"><h4>Pegel</h4><div class="sk-empty">Kein Pegel im Umkreis von 30 km gefunden</div></div>`;
+    if (!f) return `<div class="sk-card w2"><h4>Pegel</h4><div class="sk-empty">Kein Pegel im Umkreis von ${U.imp ? '20 mi' : '30 km'} gefunden</div></div>`;
     const st = { low: ['Niedrigwasser', '#ffd23f'], normal: ['Normalwasser', '#8be28b'], high: ['Hochwasser', '#ff453a'] }[f.state] || ['Stand unbekannt', '#7d8ba8'];
     const tr = f.trend > 0 ? '↑ steigend' : f.trend < 0 ? '↓ fallend' : '→ gleichbleibend';
-    return `<div class="sk-card w2"><h4>Pegel · ${esc(f.water)} (${esc(f.station)}, ${n1(f.km)} km)</h4><div style="display:flex;align-items:baseline;gap:22px;flex-wrap:wrap"><div class="sk-big">${Math.round(f.value)}<small>${esc(f.unit)}</small></div><div class="sk-sub" style="color:${st[1]}">${st[0]} · ${tr}</div></div></div>`;
+    return `<div class="sk-card w2"><h4>Pegel · ${esc(f.water)} (${esc(f.station)}, ${n1(U.km(f.km))} ${U.kmu})</h4><div style="display:flex;align-items:baseline;gap:22px;flex-wrap:wrap"><div class="sk-big">${Math.round(f.value)}<small>${esc(f.unit)}</small></div><div class="sk-sub" style="color:${st[1]}">${st[0]} · ${tr}</div></div></div>`;
   };
   let skyKey = '';
   function renderSky() {
@@ -269,13 +270,13 @@
       const l = ((d.tmin - lo) / span) * 100, w = Math.max(5, ((d.tmax - d.tmin) / span) * 100);
       return `<div class="wk-row"><div class="wk-d"><b>${names[i]}</b><small>${dates[i]}</small></div><div class="wk-ic">${WX.icon(A.kindOf(d.code), false)}</div>
         <div class="wk-t"><span>${A.fmt(d.tmin)}°</span><div class="wk-bar"><i style="left:${l.toFixed(1)}%;width:${w.toFixed(1)}%"></i></div><span>${A.fmt(d.tmax)}°</span></div>
-        <div class="wk-r"><b>${Math.round(d.pop)}%</b><small>${(Math.round((d.precip || 0) * 10) / 10).toString().replace('.', (window.WM_DEC || ','))} mm</small></div>
+        <div class="wk-r"><b>${Math.round(d.pop)}%</b><small>${U.rain(d.precip || 0)} ${U.mmu}</small></div>
         <div class="wk-s">${d.sun !== undefined ? `<b>${n1(d.sun)}</b><small>Std. Sonne</small>` : ''}</div></div>`;
     }).join('');
     const past = hist && hist.days ? hist.days.slice(0, -1).slice(-7).reduce((a, d) => a + (d.precip || 0), 0) : null;
     const next = days.slice(0, 7).reduce((a, d) => a + (d.precip || 0), 0);
     box.innerHTML = `<div class="pn-head">Wochenübersicht<b>${esc((A.curLoc() || {}).name || '')}</b></div><div class="wk-list">${rows}</div>
-      <div class="wk-foot"><span>Regen letzte 7 Tage <b>${past === null ? '–' : n1(past) + ' mm'}</b></span><span>nächste 7 Tage <b>${n1(next)} mm</b></span></div>`;
+      <div class="wk-foot"><span>Regen letzte 7 Tage <b>${past === null ? '–' : U.rain(past) + ' ' + U.mmu}</b></span><span>nächste 7 Tage <b>${U.rain(next)} ${U.mmu}</b></span></div>`;
     if (window.LiquidTheme) LiquidTheme.refresh();
   }
 
@@ -285,11 +286,11 @@
   function roomCardOne(r, d, title) {
     const win = Room.winText(r), winHtml = win ? `<div class="sk-sub win${Room.winOpen(r) ? ' win-open' : ''}">${esc(win)}</div>` : '';
     if (!r.co2 || r.co2.value === null || r.co2.value === undefined) {
-      const sub = [r.temp && r.temp.value != null ? `${n1(r.temp.value)} °C` : '', r.hum && r.hum.value != null ? `${Math.round(r.hum.value)} % Luftfeuchte` : '', win].filter(Boolean).join(' · ');
+      const sub = [r.temp && r.temp.value != null ? `${n1(r.temp.value)} ${r.temp.unit || '°C'}` : '', r.hum && r.hum.value != null ? `${Math.round(r.hum.value)} % Luftfeuchte` : '', win].filter(Boolean).join(' · ');
       return `<div class="sk-card w2"><h4>${esc(title)}</h4><div class="sk-empty">${esc(r.error || d.error || sub || 'Kein CO₂-Sensor gefunden – Sensor unter „Raumluft“ in den Einstellungen wählen.')}</div></div>`;
     }
     const v = r.co2.value, lv = Room.level(v), c = Room.COL[lv];
-    const sub = [r.temp && r.temp.value != null ? `${n1(r.temp.value)} °C` : '', r.hum && r.hum.value != null ? `${Math.round(r.hum.value)} % Luftfeuchte` : ''].filter(Boolean).join(' · ');
+    const sub = [r.temp && r.temp.value != null ? `${n1(r.temp.value)} ${r.temp.unit || '°C'}` : '', r.hum && r.hum.value != null ? `${Math.round(r.hum.value)} % Luftfeuchte` : ''].filter(Boolean).join(' · ');
     return `<div class="sk-card w2 rm"><h4>${esc(title)}</h4><div class="rm-in"><div><div class="sk-big" style="color:${c}">${Math.round(v)}<small>ppm CO₂</small></div><div class="sk-sub" style="color:${c}">${Room.label(v, d)}</div><div class="sk-sub">${esc(sub)}</div>${winHtml}</div><div class="rm-sp">${Room.spark(r.hist, 340, 100, d)}</div></div></div>`;
   }
   function roomCard() {
@@ -308,8 +309,8 @@
     const past3 = hist && hist.days ? hist.days.slice(0, -1).slice(-3).reduce((a, d) => a + (d.precip || 0), 0) : null;
     const next24 = hs.slice(ni, ni + 24).reduce((a, h) => a + (h.precip || 0), 0);
     let g = 'Boden noch feucht genug';
-    if (next24 >= 3) g = `Regen kommt (${n1(next24)} mm) – Gießen sparen`;
-    else if (v.cur.temp >= 8 && (past3 === null || past3 < 3)) g = past3 === null ? 'Gießen lohnt sich, kaum Regen in Sicht' : `Gießen lohnt sich – nur ${n1(past3)} mm Regen in 3 Tagen`;
+    if (next24 >= 3) g = `Regen kommt (${U.rain(next24)} ${U.mmu}) – Gießen sparen`;
+    else if (v.cur.temp >= 8 && (past3 === null || past3 < 3)) g = past3 === null ? 'Gießen lohnt sich, kaum Regen in Sicht' : `Gießen lohnt sich – nur ${U.rain(past3)} ${U.mmu} Regen in 3 Tagen`;
     rows.push(['#ffd23f', 'Garten · Gießen', g]);
     return `<div class="sk-card w2"><h4>Heute unterwegs &amp; im Garten</h4><div class="ac-list">${rows.map((r) => `<div class="ac"><i style="--c:${r[0]}"></i><b>${r[1]}</b><span>${esc(r[2])}</span></div>`).join('')}</div></div>`;
   }
@@ -329,10 +330,10 @@
     let last = '';
     if (hist && hist.hourly) {
       const now = nowStr(), H = hist.hourly, idx = []; H.time.forEach((t, i) => { if (t <= now && asUTC(t) > asUTC(now) - 24 * 3600e3) idx.push(i); });
-      if (idx.length > 3) { const T = idx.map((i) => H.temp[i]).filter((x) => x != null), R = idx.reduce((a, i) => a + (H.precip[i] || 0), 0); last = `Letzte 24 h: ${A.fmt(Math.min(...T))}° bis ${A.fmt(Math.max(...T))}° · ${n1(R)} mm Regen`; }
+      if (idx.length > 3) { const T = idx.map((i) => H.temp[i]).filter((x) => x != null), R = idx.reduce((a, i) => a + (H.precip[i] || 0), 0); last = `Letzte 24 h: ${A.fmt(Math.min(...T))}° bis ${A.fmt(Math.max(...T))}° · ${U.rain(R)} ${U.mmu} Regen`; }
     }
-    return `<div class="sk-card"><h4>Niederschlag</h4><div class="rh-bars">${bars.map((b, i) => `<i class="${b.p ? 'p' : ''}${i === pastD.length ? ' first' : ''}" style="height:${Math.max(3, (b.mm / mx) * 70).toFixed(0)}px" title="${n1(b.mm)} mm"></i>`).join('')}</div>
-      <div class="sk-sub" style="font-size:16px;line-height:1.25">Zurück <b>${n1(sp)} mm</b> · voraus <b>${n1(sn)} mm</b>${last ? `<br>${last}` : ''}</div></div>`;
+    return `<div class="sk-card"><h4>Niederschlag</h4><div class="rh-bars">${bars.map((b, i) => `<i class="${b.p ? 'p' : ''}${i === pastD.length ? ' first' : ''}" style="height:${Math.max(3, (b.mm / mx) * 70).toFixed(0)}px" title="${U.rain(b.mm)} ${U.mmu}"></i>`).join('')}</div>
+      <div class="sk-sub" style="font-size:16px;line-height:1.25">Zurück <b>${U.rain(sp)} ${U.mmu}</b> · voraus <b>${U.rain(sn)} ${U.mmu}</b>${last ? `<br>${last}` : ''}</div></div>`;
   }
   let tipsKey = '';
   function renderTips() {

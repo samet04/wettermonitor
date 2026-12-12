@@ -4,7 +4,7 @@
   const root = document.documentElement, esc = A.esc;
   let el = null, theme = '', sig = '', enterT = 0;
   const themeNow = () => (root.classList.contains('graphite') ? 'graphite' : root.classList.contains('dramatic') ? 'dramatic' : '');
-  const num = (n) => { n = Math.round(n); return (n < 0 ? '–' : '') + Math.abs(n); };
+  const num = (n) => { n = Math.round(U.t(n)); return (n < 0 ? '–' : '') + Math.abs(n); };
   const icon = (code, night) => (window.WX ? WX.icon(A.kindOf(code), !!night) : '');
 
   function curve(vals, w, h, pad, idx, xpad) {

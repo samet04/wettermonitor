@@ -214,7 +214,7 @@
     const mins = (+ss.slice(0, 2) * 60 + +ss.slice(3)) - (+sr.slice(0, 2) * 60 + +sr.slice(3));
     const wd = a.wind(day.wind), wg = a.wind(day.gust);
     const facts = [
-      ['Regen', f1(day.precip) + ' <small>mm</small>'],
+      ['Regen', U.rain(day.precip) + ' <small>' + U.mmu + '</small>'],
       ['Regenwahrscheinlichkeit', Math.round(day.pop) + ' <small>%</small>'],
       ['Wind bis', wd.v + ' <small>' + wd.u + '</small>'],
       ['Böen bis', day.gust === null || day.gust === undefined ? '–' : wg.v + ' <small>' + wg.u + '</small>'],
@@ -230,12 +230,12 @@
       const mid = sub[Math.floor(sub.length / 2)];
       return '<div class="part fadein" style="--d:' + (k + 4) + '"><div class="ic">' + window.WX.icon(a.kindOf(repCode(sub)), !mid.day) + '</div>' +
         '<div><div class="nm">' + p[0] + '</div><div class="rg">' + pad2(p[1]) + '–' + pad2(p[2] % 24) + ' Uhr</div></div>' +
-        '<div class="t">' + a.fmt(t) + '°<small>' + (mm >= .1 ? f1(mm) + ' mm · ' : '') + Math.round(pop) + ' %</small></div></div>';
+        '<div class="t">' + a.fmt(t) + '°<small>' + (mm >= .1 ? U.rain(mm) + ' ' + U.mmu + ' · ' : '') + Math.round(pop) + ' %</small></div></div>';
     }).join('');
     const CH = chart(hrs, {
-      w: 1664, h: 292, icons: true, labels: (h) => a.fmt(h.temp) + '°', fmtY: (v) => Math.round(v) + '°',
+      w: 1664, h: 292, icons: true, labels: (h) => a.fmt(h.temp) + '°', fmtY: (v) => Math.round(U.t(v)) + '°',
       lines: [{ get: (h) => h.temp, color: '#ffffff', fill: true }],
-      bars: [{ get: (h) => h.precip, max: Math.max(2, ...hrs.map((h) => h.precip || 0)), grad: true, op: .95 }], bandH: 52, barLabel: 'mm',
+      bars: [{ get: (h) => h.precip, max: Math.max(2, ...hrs.map((h) => h.precip || 0)), grad: true, op: .95 }], bandH: 52, barLabel: U.mmu,
       dayLabels: () => '00',
     });
     const html = '<div class="ex-head"><div class="ex-ic">' + window.WX.icon(a.kindOf(day.code), false) + '</div>' +
@@ -246,7 +246,7 @@
     open(src, '.day[data-i="' + i + '"],.mrow[data-i="' + i + '"]', html, {
       glass: !!(src.classList.contains('day') || src.classList.contains('mrow')),
       after: (panel) => {
-        const info = (h) => { $('#exinfo').innerHTML = '<b>' + pad2(h.h) + ':00</b><span>' + a.fmt(h.temp) + '° <em>gefühlt ' + a.fmt(h.feels) + '°</em></span><span>' + esc(a.condText(h.code, !h.day)) + '</span><span>Regen ' + Math.round(h.pop || 0) + ' % · ' + f1(h.precip || 0) + ' mm</span><span>Wind ' + a.wind(h.wind).v + ' ' + a.wind(h.wind).u + '</span>'; };
+        const info = (h) => { $('#exinfo').innerHTML = '<b>' + pad2(h.h) + ':00</b><span>' + a.fmt(h.temp) + '° <em>gefühlt ' + a.fmt(h.feels) + '°</em></span><span>' + esc(a.condText(h.code, !h.day)) + '</span><span>Regen ' + Math.round(h.pop || 0) + ' % · ' + U.rain(h.precip || 0) + ' ' + U.mmu + '</span><span>Wind ' + a.wind(h.wind).v + ' ' + a.wind(h.wind).u + '</span>'; };
         bindChart(panel.querySelector('#exchart'), CH, hrs, info, nowI >= 0 ? nowI : 13);
       },
     });
@@ -326,7 +326,7 @@
         '<circle cx="170" cy="170" r="140" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.14)" stroke-width="16"/>' +
         '<circle class="ringp" cx="170" cy="170" r="140" fill="none" stroke="url(#rg)" stroke-width="16" stroke-linecap="round" transform="rotate(-90 170 170)" style="--c:' + C + ';--o:' + (C * (1 - pop / 100)) + '"/></svg>' +
         '<div class="big"><b>' + pop + '<span style="font-size:.4em">%</span></b></div></div>' +
-        '<div class="kv fadein" style="--d:3"><div>Menge, nächste 24 h</div><div>' + f1(sum) + ' mm</div><div>Menge heute</div><div>' + f1(v.today.precip) + ' mm</div><div>Höchstwahrscheinlichkeit</div><div>' + Math.round(mxp) + ' %</div></div>' +
+        '<div class="kv fadein" style="--d:3"><div>Menge, nächste 24 h</div><div>' + U.rain(sum) + ' ' + U.mmu + '</div><div>Menge heute</div><div>' + U.rain(v.today.precip) + ' ' + U.mmu + '</div><div>Höchstwahrscheinlichkeit</div><div>' + Math.round(mxp) + ' %</div></div>' +
         '<div class="note fadein" style="--d:5">' + esc(note) + '</div>';
       ch = chart(hrs, {
         w: 1160, h: 500, pl: 62, dayLabels: dayLbl, barLabel: '',
@@ -334,7 +334,7 @@
         pre: (c) => [0, 50, 100].map((p) => { const y = 10 + 8 + (1 - p / 100) * (500 - 30 - 18); return '<line class="gl" x1="' + c.pl + '" x2="' + (c.W - c.pr) + '" y1="' + y + '" y2="' + y + '"/><text class="ax" x="' + (c.pl - 12) + '" y="' + (y + 6) + '" text-anchor="end">' + p + '%</text>'; }).join(''),
       });
       right = '<div class="ttl">Regenwahrscheinlichkeit <span style="opacity:.8">(Balken)</span> &amp; Menge <span style="opacity:.8">(weiß)</span></div>';
-      info = (h) => '<b>' + hm(h) + '</b><span>' + Math.round(h.pop || 0) + ' % Wahrscheinlichkeit</span><span>' + f1(h.precip || 0) + ' mm</span><span><em>' + esc(a.condText(h.code, !h.day)) + '</em></span>';
+      info = (h) => '<b>' + hm(h) + '</b><span>' + Math.round(h.pop || 0) + ' % Wahrscheinlichkeit</span><span>' + U.rain(h.precip || 0) + ' ' + U.mmu + '</span><span><em>' + esc(a.condText(h.code, !h.day)) + '</em></span>';
     }
     const html = '<div class="ex-stat"><div class="ex-left">' + left + '</div><div class="ex-right">' + right +
       '<div class="ex-info" id="exinfo" style="margin-top:0"></div><div class="chart" id="exchart">' + ch.html + '</div></div></div>';

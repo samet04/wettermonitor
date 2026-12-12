@@ -49,6 +49,7 @@
       const j = await (await fetch('/api/settings', { cache: 'no-store' })).json();
       const first = cmdId === null;
       if (j.s && j.s.lang && j.s.lang !== (window.WM_LANG || 'de') && !/[?&]lang=/.test(location.search) && !window.WXApp) { location.reload(); return; }
+      if (j.s && j.s.units && j.s.units !== (window.WM_UNITS || 'metric') && !/[?&]units=/.test(location.search) && !window.WXApp) { location.reload(); return; }
       if (j.v !== srvV) { srvV = j.v; const before = JSON.stringify(cfg); merge(j.s); if (first || before !== JSON.stringify(cfg)) build(); }
       const c = j.cmd;
       if (first) cmdId = (c && c.id) || 0;

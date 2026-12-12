@@ -36,7 +36,7 @@
     const v = A.view(); if (!v) return '';
     const T = v.cur.temp, RH = v.cur.hum ?? 60, td = dew(T, RH), l = MUG.find((x) => td < x[0]);
     const tip = td >= 16 ? 'Kreislauf schonen, viel trinken' : RH < 35 && T < 12 ? 'Heizungsluft trocken – Wasser aufstellen' : RH >= 75 && T > 5 ? 'Feuchte Luft – Wäsche trocknet langsam' : 'Gut für Aufenthalt draußen';
-    return `<div class="sk-card"><h4>Luftgefühl</h4><div class="sk-big" style="color:${l[2]};font-size:34px">${l[1]}</div><div class="sk-sub">Taupunkt ${n1(td)}° · gefühlt ${n1(v.cur.feels)}°</div><div class="sk-sub" style="font-size:16px;line-height:1.25">${esc(tip)} · ${Math.round(RH)} % Luftfeuchte</div></div>`;
+    return `<div class="sk-card"><h4>Luftgefühl</h4><div class="sk-big" style="color:${l[2]};font-size:34px">${l[1]}</div><div class="sk-sub">Taupunkt ${U.t1(td)}° · gefühlt ${U.t1(v.cur.feels)}°</div><div class="sk-sub" style="font-size:16px;line-height:1.25">${esc(tip)} · ${Math.round(RH)} % Luftfeuchte</div></div>`;
   }
 
   /* ───────── Sternenhimmel heute Nacht ───────── */
@@ -55,15 +55,15 @@
   function heat() {
     const v = A.view(); if (!v || !v.all[1]) return null;
     const a = v.all[0], b = v.all[1], d = b.tmax - a.tmax;
-    if (d >= 5) return { kind: 'warm', c: '#ffb36b', d, t: `Morgen ${n1(d)}° wärmer (bis ${Math.round(b.tmax)}°) – Heizung heute Abend runterdrehen`, head: 'Wärmer' };
-    if (d <= -5) return { kind: 'cold', c: '#9fd8ff', d, t: `Morgen ${n1(-d)}° kälter (nur ${Math.round(b.tmax)}°) – Heizung rechtzeitig hochdrehen`, head: 'Kälter' };
-    if (a.tmax >= 20) return { kind: 'off', c: '#8be28b', d, t: `Heute bis ${Math.round(a.tmax)}° – Heizung kann aus bleiben`, head: 'Heizung aus', soft: true };
-    if (a.tmax <= 3) return { kind: 'frost', c: '#9fd8ff', d, t: `Frosttag (bis ${Math.round(a.tmax)}°) – Heizung nicht zu weit runterdrehen`, head: 'Frosttag', soft: true };
-    return { kind: 'norm', c: '#7cc4ff', d, t: `Heute ${Math.round(a.tmax)}°, morgen ${Math.round(b.tmax)}° – normale Heizleistung`, head: 'Normal', soft: true };
+    if (d >= 5) return { kind: 'warm', c: '#ffb36b', d, t: `Morgen ${U.dt1(d)}° wärmer (bis ${U.tr(b.tmax)}°) – Heizung heute Abend runterdrehen`, head: 'Wärmer' };
+    if (d <= -5) return { kind: 'cold', c: '#9fd8ff', d, t: `Morgen ${U.dt1(-d)}° kälter (nur ${U.tr(b.tmax)}°) – Heizung rechtzeitig hochdrehen`, head: 'Kälter' };
+    if (a.tmax >= 20) return { kind: 'off', c: '#8be28b', d, t: `Heute bis ${U.tr(a.tmax)}° – Heizung kann aus bleiben`, head: 'Heizung aus', soft: true };
+    if (a.tmax <= 3) return { kind: 'frost', c: '#9fd8ff', d, t: `Frosttag (bis ${U.tr(a.tmax)}°) – Heizung nicht zu weit runterdrehen`, head: 'Frosttag', soft: true };
+    return { kind: 'norm', c: '#7cc4ff', d, t: `Heute ${U.tr(a.tmax)}°, morgen ${U.tr(b.tmax)}° – normale Heizleistung`, head: 'Normal', soft: true };
   }
   function heatCard() {
     const h = heat(), v = A.view(); if (!h || !v) return '';
-    return `<div class="sk-card"><h4>Heizung</h4><div class="sk-big" style="color:${h.c};font-size:34px">${h.head}</div><div class="sk-sub">Heute ${Math.round(v.all[0].tmax)}° → morgen ${Math.round(v.all[1].tmax)}°</div><div class="sk-sub" style="font-size:16px;line-height:1.25">${esc(h.t)}</div></div>`;
+    return `<div class="sk-card"><h4>Heizung</h4><div class="sk-big" style="color:${h.c};font-size:34px">${h.head}</div><div class="sk-sub">Heute ${U.tr(v.all[0].tmax)}° → morgen ${U.tr(v.all[1].tmax)}°</div><div class="sk-sub" style="font-size:16px;line-height:1.25">${esc(h.t)}</div></div>`;
   }
 
   /* ───────── Chronik & Rekorde ───────── */
@@ -73,16 +73,16 @@
     const rows = [];
     if (chron.today) {
       const t = chron.today, d = v ? v.today.tmax - t.avgmax : null;
-      rows.push(['#ffb36b', 'Dieser Tag', `Mittel seit ${chron.since}: ↑${n1(t.avgmax)}° ↓${n1(t.avgmin)}°${d !== null ? ` · heute ${d >= 0 ? n1(d) + '° wärmer' : n1(-d) + '° kälter'}` : ''}`]);
-      rows.push(['#ff9f1c', 'Tagesrekord', `↑${n1(t.recmax.v)}° (${t.recmax.y}) · ↓${n1(t.recmin.v)}° (${t.recmin.y}) · nass ${n1(t.recrain.v)} mm (${t.recrain.y})`]);
+      rows.push(['#ffb36b', 'Dieser Tag', `Mittel seit ${chron.since}: ↑${U.t1(t.avgmax)}° ↓${U.t1(t.avgmin)}°${d !== null ? ` · heute ${d >= 0 ? U.dt1(d) + '° wärmer' : U.dt1(-d) + '° kälter'}` : ''}`]);
+      rows.push(['#ff9f1c', 'Tagesrekord', `↑${U.t1(t.recmax.v)}° (${t.recmax.y}) · ↓${U.t1(t.recmin.v)}° (${t.recmin.y}) · nass ${U.rain(t.recrain.v)} ${U.mmu} (${t.recrain.y})`]);
     }
     if (chron.last30) {
       const l = chron.last30, dt = l.avg - l.clim;
-      rows.push(['#7cc4ff', 'Letzte 30 Tage', `Ø ${n1(l.avg)}° (${dt >= 0 ? '+' : ''}${n1(dt)}° zum Mittel) · Regen ${Math.round(l.rain)} mm (Mittel ${Math.round(l.climRain)} mm)`]);
+      rows.push(['#7cc4ff', 'Letzte 30 Tage', `Ø ${U.t1(l.avg)}° (${dt >= 0 ? '+' : ''}${U.dt1(dt)}° zum Mittel) · Regen ${U.imp ? U.rain(l.rain) : Math.round(l.rain)} ${U.mmu} (Mittel ${U.imp ? U.rain(l.climRain) : Math.round(l.climRain)} ${U.mmu})`]);
     }
     if (chron.year) {
       const y = chron.year;
-      rows.push(['#ffd23f', `Jahr ${chron.end.slice(0, 4)}`, `heißester ${n1(y.hot.v)}° (${dFmt(y.hot.d)}) · kältester ${n1(y.cold.v)}° (${dFmt(y.cold.d)}) · nass ${n1(y.wet.v)} mm (${dFmt(y.wet.d)})`]);
+      rows.push(['#ffd23f', `Jahr ${chron.end.slice(0, 4)}`, `heißester ${U.t1(y.hot.v)}° (${dFmt(y.hot.d)}) · kältester ${U.t1(y.cold.v)}° (${dFmt(y.cold.d)}) · nass ${U.rain(y.wet.v)} ${U.mmu} (${dFmt(y.wet.d)})`]);
     }
     if (!rows.length) return `<div class="sk-card w2"><h4>Chronik &amp; Rekorde</h4><div class="sk-empty">Keine Langzeitdaten für diesen Ort.</div></div>`;
     return `<div class="sk-card w2"><h4>Chronik &amp; Rekorde</h4><div class="ac-list ch">${rows.map((r) => `<div class="ac"><i style="--c:${r[0]}"></i><b>${esc(r[1])}</b><span>${esc(r[2])}</span></div>`).join('')}</div></div>`;

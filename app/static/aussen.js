@@ -96,7 +96,8 @@
   function maeToday(s) {
     if (!wx || !wx.hourly || !s.history) return null;
     const key = (t) => { const p = F({ year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false }).formatToParts(new Date(t)); const g = (k) => p.find((x) => x.type === k).value; return g('year') + '-' + g('month') + '-' + g('day') + 'T' + String(+g('hour') % 24).padStart(2, '0'); };
-    const fc = {}; wx.hourly.time.forEach((t, i) => { fc[t.slice(0, 13)] = wx.hourly.temp[i]; });
+    const toS = (c) => (c !== null && c !== undefined && /F/.test(s.unit || '') ? c * 9 / 5 + 32 : c);   // Vorhersage in der Einheit des Sensors
+    const fc = {}; wx.hourly.time.forEach((t, i) => { fc[t.slice(0, 13)] = toS(wx.hourly.temp[i]); });
     const today = key(Date.now()).slice(0, 10); let sum = 0, n = 0;
     s.history.forEach((p) => { const k = key(p[0]); if (k.slice(0, 10) === today && fc[k] !== undefined && fc[k] !== null && p[1] !== null) { sum += Math.abs(p[1] - fc[k]); n++; } });
     return n >= 6 ? sum / n : null;
@@ -129,7 +130,7 @@
     // Vergleich Messwert ↔ Vorhersage
     { const cmp = $('#cond-cmp'); cmp.textContent = '';
       if (isDeg && wx && main.value !== null && wx.current) {
-        const f = wx.current.temp, d = main.value - f, mae = maeToday(main);
+        const f = /F/.test(main.unit || '') ? wx.current.temp * 9 / 5 + 32 : wx.current.temp, d = main.value - f, mae = maeToday(main);
         cmp.textContent = 'Vorhersage ' + n1(f) + '° · Abweichung ' + (d > 0.05 ? '+' : '') + n1(d) + '°' + (mae !== null ? ' · Ø heute ' + n1(mae) + '°' : '');
       } }
 
@@ -160,7 +161,7 @@
     if (!el) return;
     if (!d || !d.on || !d.co2 || d.co2.value == null) { el.hidden = true; return; }
     const v = d.co2.value, lv = window.Room ? Room.level(v) : 0, c = window.Room ? Room.COL[lv] : '#5ee2c4';
-    const bits = [d.temp && d.temp.value != null ? n1(d.temp.value) + ' °C' : '', d.hum && d.hum.value != null ? Math.round(d.hum.value) + ' %' : ''].filter(Boolean).join(' · ');
+    const bits = [d.temp && d.temp.value != null ? n1(d.temp.value) + ' ' + (d.temp.unit || '°C') : '', d.hum && d.hum.value != null ? Math.round(d.hum.value) + ' %' : ''].filter(Boolean).join(' · ');
     el.hidden = false; el.style.setProperty('--c', c);
     el.innerHTML = '<i></i><div><b>' + Math.round(v) + '</b> ppm CO₂<span>' + (window.Room ? Room.label(v, d) : '') + '</span></div>' + (bits || (window.Room && Room.winText(d)) ? '<div class="rb">' + esc([bits ? 'Raum: ' + bits : '', window.Room ? Room.winText(d) : ''].filter(Boolean).join(' · ')) + '</div>' : '');
   });

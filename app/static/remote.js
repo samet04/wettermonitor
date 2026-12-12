@@ -11,6 +11,7 @@
   const apply = (j) => {
     S = j.s || {}; primary = j.primary || primary;
     if (S.lang && S.lang !== (window.WM_LANG || 'de') && !/[?&]lang=/.test(location.search)) { location.reload(); return; }
+    if (S.units && S.units !== (window.WM_UNITS || 'metric') && !/[?&]units=/.test(location.search)) { location.reload(); return; }
     paint();
   };
   const patch = async (k, v) => { try { apply(await post({ s: { [k]: v } })); say('Gespeichert'); } catch (e) { say('Server nicht erreichbar', true); } };

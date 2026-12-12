@@ -1,5 +1,6 @@
 /* Wettermonitor – Einstellungsmenü (Seitenleiste mit Kategorien, Schalter, Auswahl) */
 (function () {
+  const tl = (c) => (window.U && U.imp ? Math.round(c * 9 / 5 + 32) + ' °F' : c + ' °C');   // Grenzwert als Text (intern immer °C)
   const A = window.WXApp, $ = (s) => document.querySelector(s);
   const esc = A.esc, sh = A.shared, prefs = A.prefs;
   const J = (v) => esc(JSON.stringify(v));
@@ -8,6 +9,10 @@
 
   function setp(path, val) {
     const [k, ...rest] = path.split('.');
+    if (k === 'units' && !rest.length) {        // US-Einheiten: Wind passend mit umstellen (mph ↔ km/h)
+      const w = sh.wind, nw = val === 'imperial' && w === 'kmh' ? 'mph' : val === 'metric' && (w === 'mph' || w === 'kn') ? 'kmh' : w;
+      return A.pushShared(nw !== w ? { units: val, wind: nw } : { units: val });
+    }
     if (!rest.length) return A.pushShared({ [k]: val });
     const obj = JSON.parse(JSON.stringify(sh[k])); obj[rest[0]] = val;
     return A.pushShared({ [k]: obj });
@@ -43,7 +48,8 @@
       <h3>Anzeige</h3>
       ${segRow('lang', 'Sprache', 'Gilt für alle Displays, die Seite lädt danach neu.', [['de', 'Deutsch'], ['en', 'English']])}
       ${segRow('view', 'Ansicht', '', [['standard', 'Standard'], ['focus', 'Fokus']])}
-      ${segRow('wind', 'Windeinheit', '', [['kmh', 'km/h'], ['ms', 'm/s'], ['bft', 'Beaufort']])}
+      ${segRow('units', 'Einheiten', 'Temperatur, Regenmenge und Entfernungen. Die Seite lädt danach neu.', [['metric', 'Metrisch (°C, mm)'], ['imperial', 'US (°F, in)']])}
+      ${segRow('wind', 'Windeinheit', '', [['kmh', 'km/h'], ['ms', 'm/s'], ['bft', 'Beaufort'], ['mph', 'mph'], ['kn', 'Knoten']])}
       <div class="sub-h">Rechte Spalte</div>
       ${A.PANELS.map((p) => row(PANEL_NAMES[p], '', `<button class="sw" type="button" role="switch" data-panel="${p}" aria-checked="${sh.panels.includes(p)}"><i></i></button>`)).join('')}
       ${segRow('rotateSec', 'Wechsel alle', 'Sind mehrere Anzeigen an, wechseln sie automatisch. Der Knopf oben (oder Taste R) schaltet von Hand weiter.', [[15, '15 s'], [30, '30 s'], [60, '1 Min.'], [120, '2 Min.']], 'multi')}` },
@@ -60,8 +66,8 @@
       ${segRow('rainAlert.min', 'Einblenden ab', 'Wie viele Minuten vor Regenbeginn.', [[10, '10 Min.'], [15, '15 Min.'], [20, '20 Min.'], [30, '30 Min.']], 'rain')}
       <h3 style="margin-top:34px">Pflanzen</h3>
       ${sw('plants.on', 'Frost- und Hitzewarnung für Pflanzen', 'Abends: „Nachtfrost – Pflanzen reinholen“. Tagsüber: „Heute 33 °C – früh gießen“.')}
-      ${segRow('plants.frost', 'Frostwarnung ab', 'Tiefstwert in der Nacht.', [[0, '0 °C'], [2, '2 °C'], [4, '4 °C']], 'plants')}
-      ${segRow('plants.heat', 'Hitzewarnung ab', 'Höchstwert des Tages.', [[28, '28 °C'], [30, '30 °C'], [33, '33 °C']], 'plants')}` },
+      ${segRow('plants.frost', 'Frostwarnung ab', 'Tiefstwert in der Nacht.', [[0, tl(0)], [2, tl(2)], [4, tl(4)]], 'plants')}
+      ${segRow('plants.heat', 'Hitzewarnung ab', 'Höchstwert des Tages.', [[28, tl(28)], [30, tl(30)], [33, tl(33)]], 'plants')}` },
     { id: 'room', label: 'Raumluft', icon: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M4 12h16"/>', html: () => `
       <h3>Raumluft (CO₂-Monitor)</h3>
       <div class="hint-top">Die Werte kommen aus Home Assistant. Ab dem Warnwert erscheint eine gelbe Meldung „Bitte lüften“, ab dem Alarmwert eine rote Meldung „Dringend lüften“ – auf jeder Seite des Monitors.</div>
@@ -80,7 +86,7 @@
       ${sw('room.winNote', 'Meldung bei jeder Änderung', 'Zeigt oben auf allen Seiten „Fenster geöffnet“ bzw. „Fenster geschlossen“.')}
       ${sw('room.winWarn', 'Erinnerung bei langem Lüften in der Kälte', 'Meldung „Fenster ist noch offen“, wenn die Luft längst frisch ist.')}
       ${segRow('room.winMin', 'Erinnern nach', '', [[10, '10 Min.'], [20, '20 Min.'], [30, '30 Min.'], [60, '1 Std.']])}
-      ${segRow('room.winTemp', 'Nur wenn es draußen kälter ist als', '', [[0, '0 °C'], [5, '5 °C'], [10, '10 °C'], [15, '15 °C']])}
+      ${segRow('room.winTemp', 'Nur wenn es draußen kälter ist als', '', [[0, tl(0)], [5, tl(5)], [10, tl(10)], [15, tl(15)]])}
       <div class="sub-h">Zweiter Raum</div>
       ${sw('room2.on', 'Zweiten Raum überwachen', 'z. B. Schlafzimmer – eigene Karte, eigene Lüften-Meldung mit Raumnamen.')}
       <div class="row" data-show="room2"><div class="rl"><b>Name</b></div><input class="txt" type="text" maxlength="30" data-path="room2.name" value="${esc(sh.room2.name)}"></div>

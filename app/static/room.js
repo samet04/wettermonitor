@@ -23,10 +23,10 @@
     const o = data.out, t = r.temp && r.temp.value, lines = [];
     if (o && o.temp !== null && o.temp !== undefined) {
       let a;
-      if (o.temp <= 5) a = `Draußen ${n1(o.temp)} °C – 3 bis 5 Minuten Stoßlüften mit weit offenem Fenster genügt.`;
-      else if (o.temp < 25) a = `Draußen ${n1(o.temp)} °C – Fenster 5 bis 10 Minuten weit öffnen, am besten gegenüberliegende Fenster (Durchzug).`;
-      else if (t !== null && t !== undefined && o.temp > t) a = `Draußen ist es mit ${n1(o.temp)} °C wärmer als drinnen – kurz lüften, ausgiebig besser morgens oder abends.`;
-      else a = `Draußen ${n1(o.temp)} °C – jetzt gut lüften.`;
+      if (o.temp <= 5) a = `Draußen ${U.t1(o.temp)} ${U.tu} – 3 bis 5 Minuten Stoßlüften mit weit offenem Fenster genügt.`;
+      else if (o.temp < 25) a = `Draußen ${U.t1(o.temp)} ${U.tu} – Fenster 5 bis 10 Minuten weit öffnen, am besten gegenüberliegende Fenster (Durchzug).`;
+      else if (t !== null && t !== undefined && o.temp > t) a = `Draußen ist es mit ${U.t1(o.temp)} ${U.tu} wärmer als drinnen – kurz lüften, ausgiebig besser morgens oder abends.`;
+      else a = `Draußen ${U.t1(o.temp)} ${U.tu} – jetzt gut lüften.`;
       if (o.rain) a += ' Es regnet: Fenster kurz öffnen, nicht dauerhaft kippen.';
       lines.push(a);
     } else lines.push('Fenster für einige Minuten weit öffnen.');
@@ -76,12 +76,12 @@
     p.dataset.lv = 'w'; p.style.setProperty('--c', WINCOL);
     p.innerHTML = `<div class="co2-ic">${ICON}</div>
       <div class="co2-tx"><div class="co2-t">Fenster ist noch offen${roomTag(r)}</div>
-        <div class="co2-v"><b>${m}</b> Min. offen <span>draußen ${n1(o)} °C</span></div>
+        <div class="co2-v"><b>${m}</b> Min. offen <span>draußen ${U.t1(o)} ${U.tu}</span></div>
         <div class="co2-l">${c !== null && c !== undefined ? `Die Luft ist mit ${n0(c)} ppm längst wieder frisch – ` : ''}Fenster schließen spart Heizenergie und hält das Zimmer warm.</div></div>
       <button type="button" class="co2-ok" data-ok>Verstanden</button>`;
     requestAnimationFrame(() => p.classList.add('on'));
     shown = { k: r.k, lv: 1, kind: 'win' };
-    if (data.voice && window.Voice) Voice.say(`Das Fenster ${data.room2 ? 'im ' + r.name : ''} ist seit ${m} Minuten offen. Draußen sind es ${n0(o)} Grad.`, 'win-' + r.k, 30 * 60e3);
+    if (data.voice && window.Voice) Voice.say(`Das Fenster ${data.room2 ? 'im ' + r.name : ''} ist seit ${m} Minuten offen. Draußen sind es ${U.tr(o)} Grad.`, 'win-' + r.k, 30 * 60e3);
   }
 
   function update() {
