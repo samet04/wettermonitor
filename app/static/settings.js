@@ -36,7 +36,9 @@
       <input class="search" id="q" type="search" placeholder="Stadt oder Postleitzahl suchen" autocomplete="off" spellcheck="false">
       <div class="results" id="results"></div>
       ${sw('rotateLoc', 'Orte im Wechsel anzeigen', 'Wechselt automatisch zwischen Hauptort und zusätzlichen Orten.', 'locs')}
-      ${segRow('rotateLocSec', 'Wechsel alle', '', [[30, '30 s'], [60, '1 Min.'], [120, '2 Min.'], [300, '5 Min.']], 'locs')}` },
+      ${segRow('rotateLocSec', 'Wechsel alle', '', [[30, '30 s'], [60, '1 Min.'], [120, '2 Min.'], [300, '5 Min.']], 'locs')}
+      <h3 style="margin-top:34px">Kartenregion</h3>
+      ${segRow('region', 'Radar & Karten', 'Europa: DWD und EUMETSAT. Amerika: NOAA (MRMS, GOES, NWS-Warnungen), NEXRAD und NASA. Automatisch richtet sich nach dem Hauptort. Radar und Warnungen auf der Hauptseite wählen die Quelle immer passend zum angezeigten Ort.', [['auto', 'Automatisch'], ['eu', 'Europa'], ['us', 'Amerika']])}` },
     { id: 'view', label: 'Anzeige', icon: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>', html: () => `
       <h3>Anzeige</h3>
       ${segRow('lang', 'Sprache', 'Gilt für alle Displays, die Seite lädt danach neu.', [['de', 'Deutsch'], ['en', 'English']])}

@@ -12,7 +12,7 @@
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const PANELS = ['radar', 'days', 'hours', 'week', 'sky', 'tips', 'home'];
   const SH_DEF = {
-    view: 'standard', wind: 'kmh', panels: ['radar'], rotateSec: 40, lang: window.WM_LANG || 'de',
+    view: 'standard', wind: 'kmh', panels: ['radar'], rotateSec: 40, lang: window.WM_LANG || 'de', region: 'auto',
     hints: { rain: true, tips: true, compare: true, yesterday: true, window: true, heating: true },
     extras: { sun: true, moon: true, uv: true, air: true, pollen: true, flood: false, activity: true, solar: true, rainhist: true,
       dry: true, muggy: true, stars: true, heating: true, chronik: true, home: true },
@@ -318,7 +318,7 @@
   /* ───────── Warnfenster: neue Warnung 1 Minute groß, danach als Pille neben der Uhr ───────── */
   const pop = $('#warn-pop'), pill = $('#warn');
   let popOpen = false, popTest = false, popTimer = null, popAnim = null, chainStorm = false;
-  const isThunder = (x) => /GEWITTER/i.test((x.event || '') + ' ' + (x.headline || ''));
+  const isThunder = (x) => /GEWITTER|THUNDERSTORM|TORNADO/i.test((x.event || '') + ' ' + (x.headline || ''));
   function fireStorm(force) { const c = shared.stormwin || {}; if ((force || c.on !== false) && window.StormWin) setTimeout(() => StormWin.open((+c.sec || 60) * 1000), 250); }
   const SEEN = 'wm-warn-seen';
   const seenMap = () => { try { return JSON.parse(localStorage.getItem(SEEN) || '{}'); } catch (e) { return {}; } };
@@ -625,7 +625,13 @@
     return true;
   }
 
+  function setCredits(loc) {          // Quellenangabe unten: USA = NWS + NEXRAD, sonst DWD
+    const us = loc && loc.lon < -30;
+    $('#credits').textContent = 'Wetter: DWD ICON via Open-Meteo · ' + (us ? 'Warnungen: National Weather Service · Radar: NOAA MRMS (nowCOAST)' : 'Warnungen & Radar: Deutscher Wetterdienst') +
+      (tiles && tiles.attribution ? ' · ' + tiles.attribution : '');
+  }
   async function loadRadar() {
+    setCredits(curLoc());
     if (!radarWanted()) return;
     const gen = ++R.gen;
     initMap();
@@ -753,7 +759,7 @@
   getJSON('/api/config').then((c) => {
     tiles = c.tiles;
     if (!primary) primary = c.location;
-    if (tiles && tiles.attribution) $('#credits').textContent = 'Wetter: DWD ICON via Open-Meteo · Warnungen & Radar: Deutscher Wetterdienst · ' + tiles.attribution;
+    setCredits(primary);
   }).catch(() => {}).then(() => ready).then(() => loadWeather()).then(() => { loadAlerts(); loadRadar(); });
   setInterval(loadWeather, 5 * 60e3);
   setInterval(loadAlerts, 5 * 60e3);

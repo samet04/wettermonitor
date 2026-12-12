@@ -8,7 +8,7 @@
   };
   const pad = (n) => String(n).padStart(2, '0');
   const DEF = { layer: 'Niederschlagsradar', speed: 300, hours: 8, opacity: 0, k3d: {} };
-  let cfg = Object.assign({}, DEF), meta = null, map = null, home = null, tz = 'Europe/Berlin', CONF = {}, MODE = 'single';
+  let cfg = Object.assign({}, DEF), meta = null, map = null, home = null, tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin'), CONF = {}, MODE = 'single';
   const S = { pending: new Set(), layer: null, info: null, list: [], loaded: [], idx: 0, shown: -1, playing: true, timer: null, gen: 0, k3d: {}, blobs: [], total: 0, done: 0, kind: 'static' };
 
   /* ── Uhr ── */
@@ -80,16 +80,18 @@
     key = info.key; cfg.layer = key; save();
     S.layer = key; S.info = info; S.kind = info.kind;
     document.querySelectorAll('#rd-tabs button').forEach((b) => b.classList.toggle('act', b.dataset.k === key));
-    $('#rd-info').innerHTML = '<b>' + esc(info.icon + ' ' + info.label) + '</b><span>' + esc(info.info) + '</span><small>' + (/EUMETSAT/.test(info.info) ? '© EUMETSAT (EUMETView)' : '© Deutscher Wetterdienst (CC BY 4.0)') + '</small>';
+    $('#rd-info').innerHTML = '<b>' + esc(info.icon + ' ' + info.label) + '</b><span>' + esc(info.info) + '</span><small>' + esc(credit(info)) + '</small>';
     setScale(info);
     $('#rd-q').hidden = !(info.tile && !info.tile.always); syncQ();
     const timed = ['past', 'nowcast', 'model', 'sat'].includes(info.kind);
     $('#rd-player').classList.toggle('static', !timed);
     $('#rd-hours-grp').hidden = !['past'].includes(info.kind);
-    document.querySelectorAll('.satonly').forEach((b) => { b.hidden = !(info.sat || info.arch); });
+    const longH = (i) => !!(i && (i.sat || i.arch || (i.hours || 0) > 8));      // Karte hat mehr als 8 Std. Verlauf
+    document.querySelectorAll('.satonly').forEach((b) => { b.hidden = !longH(info) || (+b.dataset.h > (info.hours || 48) && !info.arch); });
     document.querySelectorAll('.archonly').forEach((b) => { b.hidden = !info.arch; });
     if (!info.arch) { S.arch = null; archUi(); }
-    if (!(info.sat || info.arch) && cfg.hours > 8) { cfg.hours = 8; syncButtons(); }
+    if (!longH(info) && cfg.hours > 8) { cfg.hours = 8; syncButtons(); }
+    else if (!info.arch && info.hours && cfg.hours > info.hours) { cfg.hours = info.hours >= 24 ? 24 : 8; syncButtons(); }
     S.pick = false; $('#rd-days').hidden = info.kind !== 'day'; $('#rd-days').innerHTML = '';
     buildK3dBox();
     await loadFrames(keepT);
@@ -292,8 +294,9 @@
   const WARN_GROUP = { WIND: '💨 Wind', STURM: '🌪 Sturm', ORKAN: '🌀 Orkan', GEWITTER: '⛈ Gewitter', TORNADO: '🌀 Tornado', REGEN: '🌧 Regen', SCHNEEREGEN: '🌨 Schneeregen', SCHNEE: '❄️ Schnee',
     FROST: '🌡 Frost', GLAETTE: '🧊 Glätte', NEBEL: '🌫 Nebel', HITZE: '🥵 Hitze', UV: '☀️ UV', HAWARNLAGE: '⚠️ Hochwasser', KUESTE: '🌊 Küste' };
   const PARAM = { MaxWind: '💨 Max. Wind', MaxGust: '🌬 Max. Böen', Precipitation: '🌧 Niederschlag', Snow: '❄️ Schnee', Temperature: '🌡 Temperatur', IceAccumulation: '🧊 Eisaufkommen' };
-  const WARN_ICON = [[/gewitter|hagel|blitz/, '⛈'], [/tornado|orkan/, '🌀'], [/sturm|wind|böe|boe/, '💨'], [/starkregen|regen|niederschlag/, '🌧'], [/schneeregen|eisregen/, '🌨'], [/schnee|schneefall|schneeverwehung/, '❄️'],
-    [/glatt|glätte|frost/, '🧊'], [/nebel/, '🌫'], [/hitze|wärme|waerme/, '🥵'], [/uv/, '☀️'], [/hochwasser|sturmflut|küste|kueste/, '🌊'], [/tau/, '💧']];
+  const WARN_ICON = [[/gewitter|hagel|blitz|thunder|hail/, '⛈'], [/tornado|orkan|hurricane|tropical/, '🌀'], [/sturm|wind|böe|boe|gale/, '💨'], [/starkregen|regen|niederschlag|rain/, '🌧'],
+    [/schneeregen|eisregen|freezing|sleet/, '🌨'], [/schnee|schneefall|schneeverwehung|snow|winter|blizzard/, '❄️'], [/glatt|glätte|frost|freeze|ice/, '🧊'], [/nebel|fog/, '🌫'],
+    [/hitze|wärme|waerme|heat/, '🥵'], [/uv/, '☀️'], [/hochwasser|sturmflut|küste|kueste|flood|surf|coastal/, '🌊'], [/tau/, '💧'], [/fire|red flag/, '🔥']];
   const WARN_T = (w) => String(w).toLowerCase().replace(/(^|[\s\-\/])([a-zäöüß])/g, (m, p, c) => p + c.toUpperCase());
   function warnType(p) {
     let ev = String(p.EVENT || '').trim();
@@ -361,7 +364,7 @@
     if (MODE === 'storm') { const ii = G.tracks.map((t) => t.info); i = ii.find((x) => x.click === 'storm') || ii.find((x) => x.click); }
     if (!i || !i.click) return;
     const m = $('#rd-modal'); m.hidden = false; m.classList.remove('pk');
-    $('#rd-mt').textContent = i.click === 'warn' ? '⚠️ DWD-Wetterwarnungen' : '⛈ Gewitterzellen';
+    $('#rd-mt').textContent = i.click === 'warn' ? (meta.region === 'us' ? '⚠️ NWS-Warnungen' : '⚠️ DWD-Wetterwarnungen') : '⛈ Gewitterzellen';
     const body = $('#rd-mb'); body.innerHTML = '<div class="wc-none">⏳ Lade …</div>';
     try {
       const j = await J('/api/map/info?layer=' + i.key + '&lat=' + e.latlng.lat.toFixed(5) + '&lng=' + e.latlng.lng.toFixed(5));
@@ -527,8 +530,9 @@
       if (d.title && d.title.length <= 18) $('#rd-sl').textContent = d.title;
     }).catch(fallback);
   }
+  function credit(info) { return info.credit ? '© ' + info.credit : /EUMETSAT/.test(info.info) ? '© EUMETSAT (EUMETView)' : '© Deutscher Wetterdienst (CC BY 4.0)'; }
   function setInfo(info) {
-    $('#rd-info').innerHTML = '<b>' + esc(info.icon + ' ' + info.label) + '</b><span>' + esc(info.info) + '</span><small>' + (/EUMETSAT/.test(info.info) ? '© EUMETSAT (EUMETView)' : '© Deutscher Wetterdienst (CC BY 4.0)') + '</small>';
+    $('#rd-info').innerHTML = '<b>' + esc(info.icon + ' ' + info.label) + '</b><span>' + esc(info.info) + '</span><small>' + esc(credit(info)) + '</small>';
   }
   function syncQ() { document.querySelectorAll('#rd-q [data-q]').forEach((b) => b.classList.toggle('act', (+b.dataset.q === 1) === !!cfg.sharp)); }
   const curMaps = () => (MODE === 'multi' && MV.maps.length ? MV.maps : [map]);
@@ -538,23 +542,24 @@
   const INFO = (k) => meta.layers.find((l) => l.key === k);
   const STORM = [
     ['Satellit', ['SatKonv', 'SatIR', 'SatWolken', 'SatRegen', 'SatKIdx', 'SatRDT', 'SatBlitz']],
-    ['Radar', ['Niederschlagsradar', 'RadarRV', 'WN-Produkt']],
-    ['Blitze & Zellen', ['Blitzdichte', 'FlashArea', 'FlashGeo', 'Gewittercluster', 'Stormtracking']],
-    ['Warnungen', ['Autowarn', 'NCEW', 'Warnungen']]
+    ['Radar', ['Niederschlagsradar', 'NEXRAD', 'RadarRV', 'WN-Produkt']],
+    ['Blitze & Zellen', ['Blitzdichte', 'FlashArea', 'FlashGeo', 'Gewittercluster', 'Stormtracking', 'Unwetter']],
+    ['Warnungen', ['Autowarn', 'NCEW', 'Warnungen', 'Hurrikane']]
   ];
   const STORM_ORDER = [].concat(...STORM.map((g) => g[1]));
-  const STORM_ON = ['Niederschlagsradar', 'Blitzdichte', 'Gewittercluster', 'Stormtracking'];
+  const STORM_ON = ['Niederschlagsradar', 'Blitzdichte', 'Gewittercluster', 'Stormtracking', 'Unwetter'];
   const stormOn = (k) => (cfg.storm[k] != null ? !!cfg.storm[k] : STORM_ON.includes(k));
   const stormSel = () => STORM_ORDER.filter((k) => INFO(k) && stormOn(k));
 
   function mkTrack(m, key, z) { return { key, info: INFO(key), map: m, z, frames: [], extras: [], curF: null, curOp: -1, dead: false }; }
   function destroyTrack(T) { T.dead = true; T.frames.forEach((f) => f.ov.remove()); T.extras.forEach((o) => o.remove()); T.frames = []; T.extras = []; }
   function trackWindow(T, data) {
-    const fr = data.frames || [], k = T.info.kind, h = Math.min(cfg.hours, 8) * 3600e3, now = Date.now();
+    const fr = data.frames || [], k = T.info.kind, h = Math.min(cfg.hours, 48) * 3600e3, now = Date.now();
     if (!fr.length) return fr;
     const lastPast = Date.parse(fr[Math.min(Math.max(0, data.now), fr.length - 1)].t);
-    if (k === 'past' || k === 'sat') return fr.filter((f) => Date.parse(f.t) >= lastPast - h - 60e3);
-    if (k === 'nowcast') return fr.filter((f) => Date.parse(f.t) >= lastPast - h - 60e3);
+    const gs = cfg.hours > 24 ? 20 : cfg.hours > 8 ? 10 : 0;          // langer Verlauf: nur alle 10 bzw. 20 Minuten ein Bild
+    const thin = (list) => (gs ? list.filter((f, i) => i === list.length - 1 || Math.floor(Date.parse(f.t) / 60000) % gs === 0) : list);
+    if (k === 'past' || k === 'sat' || k === 'nowcast') return thin(fr.filter((f) => Date.parse(f.t) >= lastPast - h - 60e3));
     if (k === 'model') return fr.filter((f) => { const t = Date.parse(f.t); return t >= now - 3600e3 && t <= now + 12 * 3600e3; });
     return fr;     // day
   }
@@ -732,8 +737,7 @@
     if (MODE !== 'single') {
       $('#rd-days').hidden = true; $('#rd-q').hidden = true; $('#rd-k3d').hidden = true;
       $('#rd-player').classList.remove('static'); $('#rd-hours-grp').hidden = false;
-      document.querySelectorAll('.satonly').forEach((b) => { b.hidden = true; });
-      if (cfg.hours > 8) cfg.hours = 8;
+      document.querySelectorAll('.satonly').forEach((b) => { b.hidden = false; });     // Gewitter-Modus / Multiview: auch 24 und 48 Std.
     }
     { const ab = $('#rd-archbtn'); if (ab) ab.hidden = MODE !== 'single' || !(S.info && S.info.arch); if (MODE !== 'single') { S.arch = null; S.archOpen = false; $('#rd-arch').hidden = true; } }
     if (MODE === 'multi') $('#rmulti').hidden = false;
@@ -757,12 +761,13 @@
   /* ── Hinweis, wenn der Kartendienst ausgefallen ist ── */
   async function svcCheck() {
     let d; try { d = await J('/api/map/status'); } catch (e) { return; }
+    if (d.region && meta && meta.region && d.region !== meta.region) { location.reload(); return; }   // Kartenregion umgestellt
     const down = Object.entries(d.services || {}).filter(([, v]) => v.down);
     const box = $('#rd-down'); box.hidden = !down.length; if (!down.length) return;
     const hm = (s) => new Date(s * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
     box.innerHTML = '<b>⚠ ' + down.map(([n]) => n === 'DWD' ? 'DWD-Kartendienst' : n).join(' und ') + ' gerade nicht erreichbar</b><span>seit ' + hm(down[0][1].since) + ' Uhr – neue Bilder fehlen, gezeigt wird der Stand aus dem Cache</span>';
   }
-  svcCheck(); setInterval(svcCheck, 60e3);
+  svcCheck(); setInterval(svcCheck, 20e3);
 
   /* ── Kartenauswahl: welche Karten rechts stehen (abgewählte lädt der Server auch nicht vor) ── */
   function buildTabs() {
@@ -822,6 +827,7 @@
       hidden: Array.isArray(r.hidden) ? r.hidden.filter((k) => meta.layers.some((l) => l.key === k)) : [] };
     ['Niederschlagsradar', 'SatGeo', 'Blitzdichte', 'Temperatur'].forEach((d, i) => { if (!meta.layers.some((l) => l.key === cfg.multi.layers[i])) cfg.multi.layers[i] = d; });
     const q = new URLSearchParams(location.search).get('layer'); if (q) cfg.layer = q;
+    if (!meta.layers.some((l) => l.key === cfg.layer)) cfg.layer = (meta.layers.find((l) => l.key === DEF.layer) || meta.layers[0]).key;   // Karte gibt es in dieser Region nicht
     buildMap(conf);
     if (cfg.hidden.includes(cfg.layer) && !q) cfg.layer = (meta.layers.find((l) => !cfg.hidden.includes(l.key)) || meta.layers[0]).key;
     buildTabs();
