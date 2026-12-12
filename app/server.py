@@ -72,9 +72,10 @@ US_RADAR_WMS = "https://nowcoast.noaa.gov/geoserver/weather_radar/ows"   # NOAA 
 US_RADAR_LAYER = "base_reflectivity_mosaic"
 
 UA = "Wettermonitor/1.0 (+self-hosted dashboard)"
-APP_VERSION = "1.1"
+APP_VERSION = "1.2"
 EXTRA_SCRIPT = os.environ.get("EXTRA_SCRIPT", "").strip()   # optional: zusätzliches Skript in jede Seite einbinden
-DEFAULT_LANG = (os.environ.get("WM_LANG") or "de").strip().lower()[:2]   # Sprache der Oberfläche: de oder en
+DEFAULT_LANG = (os.environ.get("WM_LANG") or "de").strip().lower()[:2]
+DEFAULT_UNITS = "imperial" if (os.environ.get("WM_UNITS") or "").strip().lower() in ("imperial", "us", "f") else "metric"   # Sprache der Oberfläche: de oder en
 LANGS = ("de", "en")
 _SSL = ssl.create_default_context()
 
@@ -177,7 +178,7 @@ def req_loc(q):
 # ──────────────────────────────────────────────────────────────────────────
 SETTING_KEYS = {"view", "wind", "panels", "rotateSec", "hints", "extras", "locations", "rotateLoc", "rotateLocSec",
                 "night", "schedule", "haNotify", "haSensors", "room", "plants", "rainAlert", "idle", "season", "gestures",
-                "room2", "tiles", "voice", "push", "smart", "pages", "home", "info", "tech", "radar", "stormwin", "warnpop", "mapdebug", "lang", "region"}
+                "room2", "tiles", "voice", "push", "smart", "pages", "home", "info", "tech", "radar", "stormwin", "warnpop", "mapdebug", "lang", "region", "units"}
 _set_lock = threading.Lock()
 
 
@@ -374,6 +375,17 @@ def ui_lang(q=None):
     v = ((q or {}).get("lang") or get_settings()["s"].get("lang") or DEFAULT_LANG or "de")
     v = str(v).strip().lower()[:2]
     return v if v in LANGS else "de"
+
+
+def temp_txt(c):
+    """Temperatur als Text in den eingestellten Einheiten (für Push-Nachrichten)."""
+    return "%.0f °F" % (c * 9 / 5 + 32) if ui_units() == "imperial" else "%.0f °C" % c
+
+
+def ui_units(q=None):
+    """Einheiten der Oberfläche: ?units=… > gespeicherte Einstellung > WM_UNITS (Standard metrisch)."""
+    v = str((q or {}).get("units") or get_settings()["s"].get("units") or DEFAULT_UNITS).strip().lower()
+    return "imperial" if v in ("imperial", "us") else "metric"
 
 
 _i18n_cache = {}
@@ -1104,7 +1116,7 @@ def push_loop():
                         i0 = 0
                     tmin = min([t for t in H["temp"][i0:i0 + 14] if t is not None] or [99])
                     if tmin <= 0 and 14 <= datetime.now().hour <= 23:
-                        events["frost:" + datetime.now().strftime("%Y-%m-%d")] = ("Nachtfrost", "Heute Nacht bis %.0f °C – empfindliche Pflanzen reinholen." % tmin)
+                        events["frost:" + datetime.now().strftime("%Y-%m-%d")] = ("Nachtfrost", "Heute Nacht bis %s – empfindliche Pflanzen reinholen." % temp_txt(tmin))
                 if cfg["window"] or cfg["co2"]:
                     rd = room_data()
                     win = rd.get("win")
@@ -1113,7 +1125,7 @@ def push_loop():
                         mins = (now - win_open_at[win["id"]]) / 60
                         out_t = (rd.get("out") or {}).get("temp")
                         if mins >= 15 and out_t is not None and out_t <= 5:
-                            events["win:%s:%d" % (win["id"], win_open_at[win["id"]])] = ("Fenster offen", "Seit %d Min. offen – draußen sind es %.0f °C." % (mins, out_t))
+                            events["win:%s:%d" % (win["id"], win_open_at[win["id"]])] = ("Fenster offen", "Seit %d Min. offen – draußen sind es %s." % (mins, temp_txt(out_t)))
                     elif win:
                         win_open_at.pop(win["id"], None)
                     v = (rd.get("co2") or {}).get("value")
@@ -1803,6 +1815,10 @@ class Handler(BaseHTTPRequestHandler):
                        '<script src="/static/i18n.js"></script>' % (json.dumps(lang), i18n_dict(lang)))
                 body = body.replace(b"<head>", b"<head>" + tag.encode("utf-8"), 1)
                 body = body.replace(b'<html lang="de"', ('<html lang="%s"' % lang).encode(), 1)
+            if b"<head>" in body:
+                # Einheiten (metrisch / US) für die Anzeige – vor allen anderen Skripten
+                tag = '<script>window.WM_UNITS=%s;</script><script src="/static/units.js"></script>' % json.dumps(ui_units(q))
+                body = body.replace(b"<head>", b"<head>" + tag.encode("utf-8"), 1)
         if f.suffix.lower() == ".html" and EXTRA_SCRIPT and b"</body>" in body:
             # eigenes Zusatz-Skript (z. B. „Zurück“-Knopf eines Kiosk-Menüs), per EXTRA_SCRIPT eingebunden
             tag = '<script src="%s" defer></script>\n' % html.escape(EXTRA_SCRIPT, quote=True)
