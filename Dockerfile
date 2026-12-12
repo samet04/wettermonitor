@@ -1,5 +1,10 @@
 FROM python:3.12-slim
 
+LABEL org.opencontainers.image.title="Wettermonitor" \
+      org.opencontainers.image.version="1.1" \
+      org.opencontainers.image.source="https://github.com/samet04/wettermonitor" \
+      org.opencontainers.image.licenses="MIT"
+
 ENV PYTHONUNBUFFERED=1 \
     PORT=8080 \
     DATA_DIR=/data \

@@ -4,7 +4,7 @@
 
 A self-hosted weather dashboard for 16:9 displays (full screen, kiosk mode), built for a wall-mounted monitor or a Raspberry Pi. Animated illustrations for day, dusk, night and every kind of weather (clear, cloudy, fog, drizzle, rain, heavy rain, snow, thunderstorms), official DWD radar and warnings, EUMETSAT satellite imagery and an optional Home Assistant integration. Everything runs in one small Docker container: Python standard library on the server, plain JavaScript in the browser, no build step.
 
-The interface is available in **English and German** (see [Language](#language)).
+The interface is available in **English and German** (see [Language](#language)). Radar and maps work for **Europe and America** (see [Map region](#map-region-europe-or-america)).
 
 ![Wettermonitor – overview](docs/screenshots/en/overview.jpg)
 
@@ -98,7 +98,7 @@ The translation lives in `app/static/i18n/en.json` (German → English). Missing
 
 | Page | Address | Content |
 |---|---|---|
-| Radar & maps | `/radar` | DWD radar up to 8 h back, nowcast, warnings, lightning, storm tracking, pollen, forecast maps, EUMETSAT satellite (Europe, up to 48 h), thunderstorm mode, multiview |
+| Radar & maps | `/radar` | DWD radar up to 48 h back, nowcast, warnings, lightning, storm tracking, pollen, forecast maps, EUMETSAT satellite (Europe, up to 48 h), thunderstorm mode, multiview |
 | Outdoor | `/aussen` | Outdoor sensors from Home Assistant with 24-hour curves, indoor air |
 | Home | `/zuhause` | Calendar (iCal links), shopping list, to-do, notice board (shown on all displays), kitchen timer, countdowns |
 | Smart Home | `/smart` | Switch lights, scenes, blinds and thermostats, who is home, door camera, music, “appliance running” |
@@ -158,13 +158,28 @@ and start Chromium with `--autoplay-policy=no-user-gesture-required`. The monito
 
 ## Radar & maps
 
-- Timeline with scrubber, history 1 / 3 / 8 h (satellite up to 48 h), speed 1×–8×, opacity, space bar and arrow keys, full screen (`F`), auto-update every minute.
+- Timeline with scrubber, history 1 / 3 / 8 / 24 / 48 h (DWD radar, NEXRAD and satellite up to 48 h; for 24/48 h the player shows one image every 10/20 minutes), speed 1×–8×, opacity, space bar and arrow keys, full screen (`F`), auto-update every minute.
 - **Maps**: precipitation radar, radar + nowcast, RADOLAN, lightning, warnings (tap for all warnings at that spot), storm tracking (cells, track, forecast cone; tap for cell data such as hail probability), pollen, UV, temperature, wind, pressure, rain amount, feels-like and more. **Satellite** (EUMETSAT): GeoColour, true colour, infrared, cloud type, fog, thunderstorm RGB, air masses, water vapour, rapid scan, rain rate, lightning, snow, dust, volcanic ash, fires.
 - **Fast / Sharp**: one image from the server cache, or sharp tiles that stay crisp when you zoom in.
 - **Thunderstorm mode** (several maps stacked on one timeline, distance rings 25/50/100 km) and **Multiview** (2 or 4 maps side by side).
 - **Thunderstorm window**: on a thunderstorm warning the weather page opens the thunderstorm monitor for a set time.
 - **Choose maps**: hide maps you don't need; they are then no longer preloaded.
 - The DWD maps cover Germany; satellite images cover Europe. Warnings, radar and storm tracking are only available for Germany.
+
+### Map region: Europe or America
+
+Settings → Locations → **Map region** switches the radar page between *Europe* (DWD, EUMETSAT) and *America* (free US sources). *Automatic* (default) follows the main location: west of 30° W means America. You can also set `WM_REGION=us` in the `.env`. The radar and warnings on the weather page always use the source matching the location shown, so a rotating US location gets US radar and NWS warnings even in Europe mode.
+
+Maps in the America region:
+
+| Group | Maps | Source |
+|---|---|---|
+| Radar | Radar (MRMS mosaic, ~7 h history), NEXRAD (48 h), measured rain 1 h / 24 h / 72 h | NOAA nowCOAST, Iowa Environmental Mesonet |
+| Satellite | GeoColor East & West, air mass (NASA GIBS, ~1–2 h delay); infrared, visible, water vapour, shortwave, snow/ice (GOES, every 5 min) | NASA GIBS, NOAA nowCOAST |
+| Hazards | Lightning density, NWS warnings (tap for details), storm polygons (tornado, severe thunderstorm, flash flood), hurricanes | NOAA nowCOAST, NWS, Iowa Environmental Mesonet, NHC |
+| Forecast | Temperature, wind, pressure, rain 6 h, UV index | DWD ICON (global) |
+
+There is no nowcast and no storm-cell tracking for America (no free source); the thunderstorm mode uses radar, lightning, storm polygons and warnings instead. All US sources are free and need no API key. Location search prefers US places (including ZIP codes) in the America region.
 
 ### Map cache, archive, consideration for the DWD
 
@@ -176,7 +191,7 @@ The server loads map images, caches them in memory and on disk (`/data/mapcache`
 | `MAP_TILE_WARM` | `0` | also preload tiles for sharp mode around your locations |
 | `MAP_ARCHIVE` | `0` | keep images of selected maps for days (📅 button in the player) |
 | `MAP_DISK_MB` | `3000` | size of the disk cache |
-| `MAP_DWD_PARALLEL` | `4` | simultaneous requests to DWD/EUMETSAT |
+| `MAP_DWD_PARALLEL` | `8` | simultaneous requests to the map services |
 | `MAP_WAIT_S` | `4` | max. wait for a tile before answering from the cache |
 
 If a map service refuses requests or is down, preloading pauses automatically (1 to 16 minutes) and the radar page shows a notice; pages keep working from the cache. More options (zoom levels, radius, archive size …) are in `.env.example`. Diagnostics: `/api/map/test?layer=Wind`, `/api/map/scale?layer=UV`, `/api/radar/debug`, `/debug`.
@@ -193,6 +208,8 @@ If a map service refuses requests or is down, preloading pauses automatically (1
 | Base map | Esri World Dark Gray, fallback OpenStreetMap (change with `TILE_URL`) |
 | Information | RSS feeds (default: Tagesschau), OpenLigaDB, aWATTar |
 | Water levels | PEGELONLINE |
+| America: radar, satellite, lightning, warnings map | NOAA nowCOAST (`nowcoast.noaa.gov`), Iowa Environmental Mesonet (`mesonet.agron.iastate.edu`), NASA GIBS (`gibs.earthdata.nasa.gov`) |
+| America: warnings | National Weather Service (`api.weather.gov`) |
 
 The container needs outgoing internet access to these hosts.
 
@@ -200,6 +217,7 @@ The container needs outgoing internet access to these hosts.
 - **Deutscher Wetterdienst:** geodata under CC BY 4.0 / GeoNutzV, credit “Deutscher Wetterdienst”.
 - **Open-Meteo:** free for non-commercial use, data under CC BY 4.0. Commercial use needs an Open-Meteo plan.
 - **EUMETSAT:** images credited “© EUMETSAT”; EUMETSAT's data policy applies.
+- **NOAA / National Weather Service, NASA GIBS:** US government data, free to use; please keep the credits. **Iowa Environmental Mesonet** (Iowa State University) offers its maps free of charge, please don't overload it.
 - **Esri / OpenStreetMap:** credit “© Esri, © OpenStreetMap contributors”; Esri's terms and the OpenStreetMap tile usage policy apply. With a lot of traffic, set your own tile provider via `TILE_URL`.
 
 ## Preview of all weather scenes

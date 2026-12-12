@@ -93,6 +93,8 @@ Die Oberfläche gibt es auf Deutsch und Englisch: Einstellungen → Anzeige → 
 | Wetterkarten, Satellit | DWD GeoServer (`maps.dwd.de`), EUMETSAT EUMETView (`view.eumetsat.int`) |
 | Grundkarte | Esri World Dark Gray, Rückfall OpenStreetMap (änderbar mit `TILE_URL`) |
 | Information | RSS-Feeds (Standard Tagesschau), OpenLigaDB, aWATTar |
+| Amerika: Radar, Satellit, Blitze, Warnkarte | NOAA nowCOAST (`nowcoast.noaa.gov`), Iowa Environmental Mesonet (`mesonet.agron.iastate.edu`), NASA GIBS (`gibs.earthdata.nasa.gov`) |
+| Amerika: Warnungen | National Weather Service (`api.weather.gov`) |
 
 Der Container braucht ausgehenden Internetzugriff auf diese Hosts.
 
@@ -100,8 +102,24 @@ Der Container braucht ausgehenden Internetzugriff auf diese Hosts.
 - **Deutscher Wetterdienst:** Geodaten unter CC BY 4.0 bzw. GeoNutzV, Quelle „Deutscher Wetterdienst“ nennen.
 - **Open-Meteo:** kostenlos für nicht-kommerzielle Nutzung, Daten unter CC BY 4.0. Für kommerzielle Nutzung ist ein Tarif von Open-Meteo nötig.
 - **EUMETSAT:** Bilder mit Quellenangabe „© EUMETSAT“; es gelten die Datenrichtlinien von EUMETSAT.
+- **NOAA / National Weather Service, NASA GIBS:** Daten der US-Regierung, frei nutzbar; Quellenangaben bitte stehen lassen. **Iowa Environmental Mesonet** (Iowa State University) stellt die Karten kostenlos bereit – bitte nicht überlasten.
 - **Esri / OpenStreetMap:** Quellenangabe „© Esri, © OpenStreetMap-Mitwirkende“; die Nutzungsbedingungen von Esri und die Tile Usage Policy von OpenStreetMap gelten. Bei viel Verkehr einen eigenen Kachelanbieter per `TILE_URL` eintragen.
 - Bitte die Dienste schonen: Kachel-Vorladen und Archiv sind standardmäßig aus (siehe „Karten-Cache“).
+
+## Kartenregion: Europa oder Amerika
+
+Einstellungen → Orte → **Kartenregion** schaltet die Seite „Radar & Karten“ zwischen *Europa* (DWD, EUMETSAT) und *Amerika* (kostenlose US-Quellen) um. *Automatisch* (Standard) richtet sich nach dem Hauptort: westlich von 30° W gilt Amerika. Alternativ `WM_REGION=us` in der `.env`. Radar und Warnungen auf der Wetterseite nehmen immer die Quelle, die zum angezeigten Ort passt – ein US-Ort im Wechsel bekommt also auch im Europa-Modus US-Radar und NWS-Warnungen.
+
+Karten in der Region Amerika:
+
+| Gruppe | Karten | Quelle |
+|---|---|---|
+| Radar | Radar (MRMS-Mosaik, ca. 7 Std. Verlauf), NEXRAD (48 Std.), gemessener Regen 1 h / 24 h / 72 h | NOAA nowCOAST, Iowa Environmental Mesonet |
+| Satellit | GeoColor Ost & West, Luftmassen (NASA GIBS, ca. 1–2 Std. Verzögerung); Infrarot, sichtbar, Wasserdampf, Kurzwelle, Schnee/Eis (GOES, alle 5 Min.) | NASA GIBS, NOAA nowCOAST |
+| Gefahren | Blitzdichte, NWS-Warnungen (antippen für Details), Unwetter-Polygone (Tornado, schweres Gewitter, Sturzflut), Hurrikane | NOAA nowCOAST, NWS, Iowa Environmental Mesonet, NHC |
+| Vorhersage | Temperatur, Wind, Luftdruck, Regen 6 h, UV-Index | DWD ICON (global) |
+
+Für Amerika gibt es keinen Nowcast und kein Stormtracking mit Gewitterzellen (keine kostenlose Quelle); der Gewitter-Modus nutzt dort Radar, Blitze, Unwetter-Polygone und Warnungen. Alle US-Quellen sind kostenlos und brauchen keinen API-Key. Die Ortssuche bevorzugt in der Region Amerika Orte in den USA (auch ZIP-Codes).
 
 ## Lizenz
 
@@ -253,7 +271,7 @@ Hinweise zur Einrichtung:
 
 Unter `/radar` (Leiste unten: **Radar**) gibt es eine eigene Kartenseite mit DWD-Daten. Die Karte lässt sich mit Finger/Maus verschieben und zoomen.
 
-- **Zeitachse mit Wischregler**: Niederschlagsradar und RADOLAN bis zu **8 Stunden zurück** (Verlauf wählbar: 1 / 3 / 8 Std.), Radar + Nowcast mit 2 Stunden Vorhersage, Satellit bis 8 Std. zurück.
+- **Zeitachse mit Wischregler**: Niederschlagsradar, RADOLAN RW, 24h-Summe und NEXRAD bis zu **48 Stunden zurück**, RADOLAN RY bis 24 Std. (Verlauf wählbar: 1 / 3 / 8 / 24 / 48 Std.; bei 24/48 Std. zeigt der Player ein Bild alle 10/20 Minuten), Radar + Nowcast mit 2 Stunden Vorhersage, Satellit bis 48 Std. zurück.
 - **Abspielgeschwindigkeit** einstellbar (1×, 2×, 4×, 8×), Pause/Abspielen, Leertaste und Pfeiltasten; **Deckkraft** der Ebene einstellbar. Letzte Wahl (Karte, Tempo, Verlauf) wird für alle Displays gemerkt.
 - **Karten**: Niederschlag, Radar + Nowcast, RADOLAN, **Blitze**, **Warnungen** (auf die Karte tippen → alle Warnungen des Ortes mit Beschreibung und Empfehlung), **Stormtracking** (Gewitterzellen, Zugbahn, Vorhersagekegel; tippen → Zelldaten wie Hagelwahrscheinlichkeit), **Pollenflug**, Satellit, Temperatur, Wind, Luftdruck, Regenmenge, Strahlung.
 - Die Bilder werden vom Server geladen und zwischengespeichert, mehrere Displays teilen sich die Abrufe.
@@ -264,7 +282,7 @@ Unter `/radar` (Leiste unten: **Radar**) gibt es eine eigene Kartenseite mit DWD
 Die Weboberfläche passt sich automatisch an Smartphones an (Bildschirmbreite ≤ 820 px). Am Rechner, Tablet quer und auf dem Pi/Kiosk (1920×1080) bleibt alles wie bisher.
 
 - **Wetter**: Himmel/Wolken als Hintergrund, darüber eine scrollende Spalte (Temperatur, Hinweise, Kennzahlen, 3 Tage). Unter den Tagen wählst du per Tab die Anzeige: Radar, Tage, Stunden, Woche, Himmel, Tipps, Alltag. Es wird am Handy nicht automatisch weitergeblättert.
-- **Radar & Karten**: Karte oben, darunter Player (Zeitleiste, Verlauf 1/3/8 Std., Tempo, Neu laden) und Kartenauswahl; Zoom per Finger oder +/−.
+- **Radar & Karten**: Karte oben, darunter Player (Zeitleiste, Verlauf 1/3/8/24/48 Std., Tempo, Neu laden) und Kartenauswahl; Zoom per Finger oder +/−.
 - **Zuhause, Smart Home, Information, Technik**: Karten untereinander.
 - **Seitenleiste** wird unten zur festen Tab-Leiste (blendet nach der eingestellten Zeit aus, Berühren blendet sie wieder ein).
 - **Meldungen** („Fenster geöffnet“ usw.) erscheinen oben, Einstellungen als Vollbild mit Tab-Leiste.
@@ -323,11 +341,11 @@ Kommt eine Gewitterwarnung (Ereignis/Überschrift enthält „Gewitter“), ersc
 - **Zeitabhängige DWD-Karten (Radar, Nowcast, …)**: Im Player erscheint der Schalter **Bild: Schnell / Scharf**. „Schnell“ (Standard) lädt ein Gesamtbild und spielt flüssig ab, „Scharf“ lädt Kacheln (bis zu 24 Zeitschritte).
 - **Radar weich statt eckig:** Die Radardaten selbst sind 1 km groß. Der Monitor lädt sie jetzt mit etwa 1 Pixel je km und der Browser filtert beim Zoomen weich. Mit `MAP_RADAR_SMOOTH=0` in der `.env` gibt es wieder das alte Bild.
 - Alle Gesamtbilder haben jetzt das Seitenverhältnis des Kartenausschnitts (quadratische Pixel, mehr Auflösung nach Norden/Süden).
-- **Kacheln vorab laden (optional, `MAP_TILE_WARM=1`):** Der Server holt die Kacheln für Radar, Warnungen, Blitze usw. selbst rund um deine Orte, in mehreren Zoomstufen (Zoom 9 nur für die letzten 4 Std.) und für den ganzen Verlauf, und legt sie unter `/data/mapcache` ab. Beim Zoomen und Abspielen kommen sie daher sofort aus dem Cache. Standardmäßig aus, weil es viele Anfragen beim DWD erzeugt; ohne Vorladen werden Kacheln beim ersten Ansehen geholt und dann zwischengespeichert. Einstellbar per Umgebungsvariable: `MAP_TILE_WARM` (1 = an), `MAP_TILE_ZOOMS` (Standard `5,6,7,8,9`, Kachel-Zoom = Kartenzoom − 1), `MAP_TILE_RADIUS_KM` (Standard 140), `MAP_TILE_HOURS` (Standard 24), `MAP_WORKERS` (4), `MAP_TILE_WORKERS` (3) und `MAP_DWD_PARALLEL` (4) für die Parallelität; Archiv-Tage funktionieren auch im Scharf-Modus (Kacheln, solange der DWD den Zeitschritt noch vorhält, sonst Bildmodus), `MAP_TILE_LAYERS` (`auto` = Radar, Gefahren, DWD-Satellit; `all` oder eine Kommaliste). Das erste Befüllen dauert eine Weile (einige tausend Kacheln je Radarkarte), danach kommen nur noch neue Zeitschritte dazu.
+- **Kacheln vorab laden (optional, `MAP_TILE_WARM=1`):** Der Server holt die Kacheln für Radar, Warnungen, Blitze usw. selbst rund um deine Orte, in mehreren Zoomstufen (Zoom 9 nur für die letzten 4 Std.) und für den ganzen Verlauf, und legt sie unter `/data/mapcache` ab. Beim Zoomen und Abspielen kommen sie daher sofort aus dem Cache. Standardmäßig aus, weil es viele Anfragen beim DWD erzeugt; ohne Vorladen werden Kacheln beim ersten Ansehen geholt und dann zwischengespeichert. Einstellbar per Umgebungsvariable: `MAP_TILE_WARM` (1 = an), `MAP_TILE_ZOOMS` (Standard `5,6,7,8,9`, Kachel-Zoom = Kartenzoom − 1), `MAP_TILE_RADIUS_KM` (Standard 140), `MAP_TILE_HOURS` (Standard 24), `MAP_WORKERS` (4), `MAP_TILE_WORKERS` (3) und `MAP_DWD_PARALLEL` (8) für die Parallelität; Archiv-Tage funktionieren auch im Scharf-Modus (Kacheln, solange der DWD den Zeitschritt noch vorhält, sonst Bildmodus), `MAP_TILE_LAYERS` (`auto` = Radar, Gefahren, DWD-Satellit; `all` oder eine Kommaliste). Das erste Befüllen dauert eine Weile (einige tausend Kacheln je Radarkarte), danach kommen nur noch neue Zeitschritte dazu.
 - **Ausfall-Hinweis:** Ist der DWD- oder EUMETSAT-Kartendienst nicht erreichbar (5 Fehler in Folge, z. B. Wartungsseite „steht derzeit nicht zur Verfügung“ oder 503), zeigt die Radar-Seite oben auf der Karte einen roten Hinweis; die Debug-Seite ebenso. Solange der Ausfall anhält, fragt der Server dort gar nicht mehr an, sondern antwortet sofort mit dem letzten Stand aus dem Cache (sonst würden hängende Abrufe alle Verbindungen des Browsers belegen und auch normale Seiten minutenlang laden). Alle 30 s prüft eine winzige Anfrage, ob der Dienst wieder da ist; dann läuft alles sofort weiter. Abfragbar unter `/api/map/status`.
 - **Kein Hängen bei langsamem DWD:** Ein Bildschirm wartet auf eine Kachel höchstens 4 s und auf ein Kartenbild höchstens 8 s (`MAP_WAIT_S`). Dauert der Abruf beim DWD länger, läuft er im Hintergrund weiter und landet im Cache; der Browser bekommt sofort eine Antwort und fragt kurz darauf erneut. Zeitschrittlisten werden im Hintergrund erneuert, angezeigt wird solange die letzte. So belegen langsame Abrufe nicht die nur 6 Verbindungen, die Chrome je Server öffnet.
 - **Kartenauswahl:** Unten in der Kartenliste rechts öffnet „✎ Karten auswählen“ einen Dialog, in dem du Karten ein- und ausblendest (einzeln oder ganze Gruppen). Abgewählte Karten verschwinden aus der Liste und werden vom Server nicht mehr vorgeladen. Die Auswahl gilt für alle Bildschirme (Einstellung `radar.hidden`). Denselben Dialog öffnet auch der Knopf **Karten** oben rechts; daneben führt **Debug** zur Debug-Seite.
-- **Rücksicht auf den DWD:** Höchstens 4 Anfragen gleichzeitig (`MAP_DWD_PARALLEL`). Vergangene Zeitschritte ändern sich nicht mehr und bleiben 14 Tage im Cache (`MAP_KEEP_DAYS`), statt ständig neu geladen zu werden. Lehnt der Kartendienst ab (8 Fehler in einer Minute, z. B. „503“ oder Zeitüberschreitung), pausiert das Vorladen automatisch 1, 2, 4, 8 bis 16 Minuten; Seitenaufrufe laufen weiter. Die Debug-Seite zeigt die Pause an; dort lässt sie sich mit dem Schalter „Pause bei Ablehnung“ auch abschalten (Einstellung `mapdebug.backoff`).
+- **Rücksicht auf den DWD:** Höchstens 8 Anfragen gleichzeitig (`MAP_DWD_PARALLEL`). Vergangene Zeitschritte ändern sich nicht mehr und bleiben 14 Tage im Cache (`MAP_KEEP_DAYS`), statt ständig neu geladen zu werden. Lehnt der Kartendienst ab (8 Fehler in einer Minute, z. B. „503“ oder Zeitüberschreitung), pausiert das Vorladen automatisch 1, 2, 4, 8 bis 16 Minuten; Seitenaufrufe laufen weiter. Die Debug-Seite zeigt die Pause an; dort lässt sie sich mit dem Schalter „Pause bei Ablehnung“ auch abschalten (Einstellung `mapdebug.backoff`).
 - **Scharf-Modus mit längerem Verlauf:** Bis 4 Stunden alle 5 Minuten, darüber im 10-Minuten-Raster. Bis 8 Std. höchstens 48 Bilder, bei 24 Std. bis 150 Bilder (10-Minuten-Raster), bei 48 Std. im 20-Minuten-Raster. Der Server lädt standardmäßig 24 Std. vor (`MAP_TILE_HOURS`); 48 Std. werden beim ersten Aufruf nachgeladen.
 - Das Einstellungsmenü blendet sanft ein und aus, und beim Wechsel des Designs wächst das neue Design als Kreis aus der Klickstelle (Browser ohne Unterstützung dunkeln kurz ab).
 - Warnkarte: Die Ereignisart (z. B. „Windböen“) kommt jetzt aus den DWD-Angaben, Parameter wie „Böen ~55 km/h“ sind auf Deutsch.
