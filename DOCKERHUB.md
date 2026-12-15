@@ -1,0 +1,70 @@
+# Wettermonitor
+
+A self-hosted weather dashboard for 16:9 displays – wall-mounted monitor, old tablet or Raspberry Pi. Animated weather scenes, official **DWD radar and warnings** (Europe) or **NOAA/NWS radar and warnings** (America), EUMETSAT/GOES satellite imagery and an optional **Home Assistant** integration. Interface in **English and German**, metric or US units.
+
+*Selbst gehostetes Wetter-Dashboard für 16:9-Bildschirme mit DWD-Radar, Unwetterwarnungen, Satellitenbildern und Home Assistant – auf Deutsch und Englisch.*
+
+![Wettermonitor](https://raw.githubusercontent.com/samet04/wettermonitor/main/docs/screenshots/en/overview.jpg)
+
+**Source code, full documentation and screenshots:** https://github.com/samet04/wettermonitor
+
+## Quick start
+
+```
+docker run -d --name wettermonitor --restart unless-stopped \
+  -p 8090:8080 -v wetter-data:/data -e TZ=Europe/Berlin \
+  sametazak/wettermonitor:latest
+```
+
+Then open `http://<server>:8090`. Choose your location via the gear icon at the top right.
+
+With Docker Compose:
+
+```yaml
+services:
+  wettermonitor:
+    image: sametazak/wettermonitor:latest
+    container_name: wettermonitor
+    restart: unless-stopped
+    ports:
+      - "8090:8080"
+    environment:
+      - TZ=Europe/Berlin
+      # - WM_LANG=en          # en | de
+      # - WM_UNITS=imperial   # metric | imperial
+      # - WM_PASSWORD=secret  # protect settings & smart home controls
+      # - HA_URL=http://homeassistant.local:8123
+      # - HA_TOKEN=your-long-lived-token
+    volumes:
+      - wetter-data:/data
+
+volumes:
+  wetter-data:
+```
+
+**Update:** `docker compose pull && docker compose up -d` – settings stay in the `wetter-data` volume.
+
+## Tags & platforms
+
+| Tag | Meaning |
+|---|---|
+| `latest` | newest release |
+| `1.4`, … | fixed version |
+
+Platforms: `linux/amd64`, `linux/arm64` (Raspberry Pi 4/5, ARM NAS), `linux/arm/v7` (older Raspberry Pi).
+
+The same images are also available as `ghcr.io/samet04/wettermonitor`.
+
+## Features
+
+- Current weather, hourly and 10-day forecast, rain countdown, sun & moon, UV, air quality, pollen
+- Radar & maps up to 48 h back: DWD / RADOLAN, lightning, storm tracking, satellite (Europe); MRMS / NEXRAD, GOES, NWS warnings, hurricanes (America)
+- Official weather warnings with pop-up and push notifications (Home Assistant, Telegram, ntfy)
+- Four designs, night mode, schedules, phone view, voice announcements
+- Home Assistant: outdoor sensors, indoor air / CO₂, window sensors, smart home controls, door camera
+- Extra pages: calendar, shopping list, notice board, news, system status
+- Optional password for settings and smart home controls (`WM_PASSWORD`)
+
+All options are listed in [`.env.example`](https://github.com/samet04/wettermonitor/blob/main/.env.example).
+
+License: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) – free for non-commercial use; changed versions must be shared under the same license. Versions up to 1.3: MIT.

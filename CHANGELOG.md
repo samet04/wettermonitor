@@ -1,0 +1,64 @@
+# Changelog
+
+## 1.4 – 2026-12-15
+
+### Changed
+
+- **New license: CC BY-NC-SA 4.0.** Wettermonitor may be used, changed and shared for non-commercial purposes, with credit; changed versions must be shared under the same license. Versions 1.0–1.3 remain under the MIT License. Third-party components (Leaflet, QR Code Generator, Inter) keep their own licenses.
+
+## 1.3 – 2026-12-13
+
+### New
+
+- **Ready-made Docker images** for amd64, arm64 and armv7 on the GitHub Container Registry: `ghcr.io/samet04/wettermonitor:latest` (or a fixed version such as `1.3`). Nothing has to be built any more; update with `docker compose pull && docker compose up -d`. A GitHub Actions workflow builds the images automatically for every release tag.
+- **Optional password protection** (`WM_PASSWORD` in the `.env`). Viewing stays open; changing settings or locations, switching smart home devices, app actions and test notifications ask for the password once per device (remembered for 30 days if wanted). “Lock now” in the settings ends the unlock. Five wrong attempts lock out for 5 minutes. The Android app can use `API_TOKEN` instead.
+
+### Changed
+
+- `docker-compose.yml` now uses the ready-made image; building from source is still possible (`build: .`).
+
+## 1.2 – 2026-12-12
+
+### New
+
+- **US units.** Settings → Display → Units: *Metric (°C, mm)* or *US (°F, in)*, or `WM_UNITS=imperial` in the `.env`, or `?units=imperial` for a single device. Temperatures, temperature differences, rainfall and distances are converted everywhere on the display; push messages and voice announcements follow the setting. Thresholds in the settings (frost, heat, window) are shown in the chosen unit.
+- **Wind in mph and knots** in addition to km/h, m/s and Beaufort. Switching to US units also switches km/h to mph.
+- Values from Home Assistant keep the unit Home Assistant reports; the forecast comparison converts automatically if a sensor reports °F.
+
+### Changed
+
+- Demo data uses neutral example IPs and cities.
+
+## 1.1 – 2026-12-12
+
+### New
+
+- **English interface.** Settings → Display → Language (applies to all displays), or `WM_LANG=en` in the `.env`, or `?lang=en` for a single device. Dates, times and numbers follow the language; push messages and voice announcements are sent in the chosen language. The translation lives in `app/static/i18n/en.json`.
+- **English README** (`README.md`); the German one is now `README.de.md`, with new English screenshots.
+- **Map region Europe / America.** Settings → Locations → Map region (*Automatic*, *Europe*, *America*), or `WM_REGION=us`. The America region uses free US sources without API keys:
+  - Radar: NOAA MRMS mosaic (nowCOAST), NEXRAD (Iowa Environmental Mesonet), measured rain 1 h / 24 h / 72 h (MRMS)
+  - Satellite: GOES infrared, visible, water vapour, shortwave, snow/ice (every 5 min); GOES GeoColor East/West and air mass (NASA GIBS)
+  - Hazards: lightning density, NWS warnings (tap for details), storm polygons (tornado, severe thunderstorm, flash flood), hurricanes (NHC)
+  - Forecast: temperature, wind, pressure, rain 6 h, UV index (DWD ICON global)
+- **Weather page in the US:** radar (NOAA MRMS) and warnings (National Weather Service) are picked automatically for locations in America, also for rotating locations. Thunderstorm and tornado warnings open the thunderstorm window.
+- **Location search** prefers US places and ZIP codes in the America region.
+- **48 hours of radar history** (DWD precipitation radar, RADOLAN RW, 24 h total, NEXRAD; RADOLAN RY 24 h). The 24 h / 48 h buttons now also work for radar maps, in thunderstorm mode and multiview. For 24/48 h the player shows one image every 10/20 minutes, and the server preloads exactly those.
+
+### Changed
+
+- Up to **8 simultaneous requests** to the map services (`MAP_DWD_PARALLEL=8`, `MAP_WORKERS=6`).
+- The radar page timeline uses the time zone of the device instead of a fixed Europe/Berlin.
+- Source credits on the weather page and for each map follow the source in use.
+- The map archive stays off by default (`MAP_ARCHIVE=0`).
+- Version shown in the container log and in `/api/config`; Docker image labels added.
+
+### Upgrade
+
+    git pull
+    docker compose up -d --build
+
+Settings and the map cache in the `wetter-data` volume are kept. If your `.env` sets `MAP_DWD_PARALLEL` or `MAP_ARCHIVE`, those values still win over the new defaults. After the restart the server needs a few minutes to preload the 48-hour history.
+
+## 1.0 – 2026-12-11
+
+First public release.
