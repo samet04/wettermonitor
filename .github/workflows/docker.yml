@@ -1,0 +1,78 @@
+# Baut bei jedem Release-Tag (v1.3, v1.4 …) fertige Docker-Images für
+# amd64 (PC/NAS mit Intel/AMD), arm64 (Raspberry Pi 4/5, ARM-NAS) und armv7 (ältere Pi)
+# und veröffentlicht sie unter ghcr.io/samet04/wettermonitor
+# und – wenn die Secrets DOCKERHUB_USERNAME und DOCKERHUB_TOKEN gesetzt sind – auf Docker Hub.
+name: Docker-Image
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versionsnummer als zusätzlicher Tag (z. B. 1.3), leer = nur latest"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    env:
+      DH_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Anmelden bei GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Anmelden bei Docker Hub
+        if: env.DH_USER != ''
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            ghcr.io/${{ github.repository }}
+            name=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/wettermonitor,enable=${{ env.DH_USER != '' }}
+          tags: |
+            type=match,pattern=v(.*),group=1
+            type=raw,value=${{ inputs.version }},enable=${{ inputs.version != '' }}
+            type=raw,value=latest
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Beschreibung auf Docker Hub aktualisieren
+        if: env.DH_USER != ''
+        continue-on-error: true
+        uses: peter-evans/dockerhub-description@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ secrets.DOCKERHUB_USERNAME }}/wettermonitor
+          short-description: "Self-hosted weather dashboard: DWD/NOAA radar, warnings, satellite, Home Assistant"
+          readme-filepath: ./DOCKERHUB.md
+          enable-url-completion: true
