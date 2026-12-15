@@ -1,0 +1,44 @@
+/* Wettermonitor – Design „Dramatisch“: Vollbild-Himmel wie ein Gewitterfoto, große zarte Schrift, kaum Kästen. */
+html.dramatic,html.dramatic body{background:#0d1012}
+html.dramatic #stage{background:radial-gradient(70% 55% at 80% 95%,rgba(226,128,66,.4),rgba(226,128,66,0) 70%),radial-gradient(90% 60% at 20% 0%,#3a4348,rgba(58,67,72,0) 70%),#0d1012}
+/* Himmel: dunkle Gewitterstimmung mit warmem Licht am Horizont */
+html.dramatic #sky{opacity:.9;filter:saturate(.3) brightness(.78) contrast(1.15) hue-rotate(-8deg)}
+html.dramatic #clouds{filter:grayscale(.9) brightness(.55) contrast(1.15);opacity:.95}
+html.dramatic #land,html.dramatic #stars,html.dramatic #ceiling{display:none}
+html.dramatic #celestial{opacity:.55;filter:saturate(.7) sepia(.5)}
+html.dramatic #shade{background:radial-gradient(70% 55% at 78% 82%,rgba(226,128,66,.6),rgba(226,128,66,0) 72%),linear-gradient(180deg,rgba(6,8,10,.4),rgba(6,8,10,.05) 45%,rgba(6,8,10,.4))!important;opacity:1!important}
+/* Flächen: fast unsichtbar, nur zarte Ränder */
+html.dramatic .glass,html.dramatic .warn,html.dramatic #warn-pop{
+  background:rgba(14,17,19,.34);-webkit-backdrop-filter:blur(22px) saturate(110%);backdrop-filter:blur(22px) saturate(110%);
+  border:1px solid rgba(255,255,255,.12);border-radius:34px;box-shadow:none}
+html.dramatic.lite .glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(14,17,19,.6)}
+html.dramatic .day{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.dramatic .day.today{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+/* Schrift: groß, zart, gedämpft */
+html.dramatic .temp,html.dramatic .temp .deg,html.dramatic .temp .neg{font-weight:100}
+html.dramatic #cond-text{font-size:62px;font-weight:300;line-height:1.04;color:rgba(255,255,255,.6);text-shadow:none;letter-spacing:-.03em}
+html.dramatic #cond-sub{font-size:24px;opacity:.6;margin-top:6px}
+html.dramatic #clock{font-weight:200;opacity:.85}
+html.dramatic #loc-name{font-weight:500}
+/* Navigation & Knöpfe */
+html.dramatic #dock{background:rgba(14,17,19,.5)}
+html.dramatic #dock .dk.on,html.dramatic #dock .dk[aria-current]{background:rgba(255,255,255,.14);box-shadow:none}
+html.dramatic .rd-grp button,html.dramatic .rd-ref,html.dramatic .pill{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14)}
+html.dramatic .rd-grp button.act,html.dramatic .rd-days button.act,html.dramatic .rd-mvl button.act,html.dramatic .rd-modes button.act,
+html.dramatic .rd-gb button.act,html.dramatic #rd-storm .ss-b button.on,html.dramatic .loc-item.cur,html.dramatic #rd-storm .ss-bar button.on{
+  background:rgba(236,150,90,.22);border-color:rgba(236,150,90,.75)}
+html.dramatic #rd-storm .ss-b button.on i{background:#ec965a;border-color:#ec965a;color:#2a1608}
+html.dramatic .rd-play{border-color:rgba(236,150,90,.8);background:rgba(236,150,90,.18)}
+html.dramatic #rd-scrub::-webkit-slider-thumb{background:#fff;border-color:#2a1a10}
+html.dramatic #rd-scrub::-moz-range-thumb{background:#fff;border-color:#2a1a10}
+html.dramatic .rd-load i,html.dramatic .hbar i{background:linear-gradient(90deg,#8fb6c9,#ec965a)}
+html.dramatic .ag-day.today,html.dramatic .win-open{color:#ec965a}
+html.dramatic .chip,html.dramatic .hint-chip{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14)}
+html.dramatic .rd-map{background:#101416}
+html.dramatic .wk-bar i,html.dramatic .mrow .trk i{background:linear-gradient(90deg,#8fb6c9,#ec965a)}
+html.dramatic #modal .modal-box,html.dramatic .modal-card{background:rgba(16,19,21,.95);border-color:rgba(255,255,255,.14)}
+html.dramatic #stormwin .sw-box{background:rgba(14,17,19,.96)}
+
+/* Detailansicht (Klick auf Kacheln): dunkel mit zartem Rand statt Blau */
+html.dramatic .expand,html.dramatic.lite .expand{background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02) 55%),rgba(14,16,18,.93);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 90px rgba(0,0,0,.55)}
+html.dramatic .ex-close{background:rgba(255,255,255,.08)}

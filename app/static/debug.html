@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>Wettermonitor · Karten-Debug</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/graphite.css">
+<link rel="stylesheet" href="/static/dramatic.css">
+<link rel="stylesheet" href="/static/alt.css">
+<script src="/static/graphite.js"></script>
+<link rel="stylesheet" href="/static/mobile.css">
+<script src="/static/mobile.js"></script>
+<style>
+/* Karten-Debug: Datenfluss oben, Kartenwand links, Details + Aktivität rechts */
+:root{--g-ok:#43e0a0;--g-warn:#ffcc66;--g-bad:#ff7d7d;--g-flow:#8cc0ff;--g-dim:rgba(255,255,255,.62);--g-line:rgba(255,255,255,.12)}
+.db{position:absolute;left:72px;right:72px;top:150px;bottom:112px;display:grid;grid-template-columns:1fr 480px;grid-template-rows:136px 1fr;gap:22px}
+.db>*{min-height:0}
+.db h2{margin:0;font-size:22px;font-weight:650;letter-spacing:-.01em}
+.db .sub{font-size:15px;color:var(--g-dim)}
+.db .num{font-variant-numeric:tabular-nums}
+
+/* ── Datenfluss ── */
+.flow{grid-column:1/3;padding-top:14px!important;padding-bottom:14px!important;display:grid;grid-template-columns:1fr 70px 1fr 70px 1.25fr 70px 1fr;align-items:stretch;border-radius:30px;padding:18px 26px}
+.st{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.st .k{font-size:15px;color:var(--g-dim);display:flex;align-items:center;gap:8px}
+.st .k svg{width:20px;height:20px;opacity:.85}
+.st .v{font-size:44px;font-weight:700;line-height:1.08;letter-spacing:-.02em;white-space:nowrap}
+.st .v small{font-size:22px;font-weight:500;color:var(--g-dim);margin-left:4px}
+.st .d{font-size:15px;color:var(--g-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .d b{color:#fff;font-weight:600}
+.st .meter{height:8px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0 4px;max-width:360px}
+.st .meter i{display:block;height:100%;border-radius:5px;background:var(--g-flow);transition:width .6s}
+.pipe{position:relative;align-self:center;margin:0 14px 0 0;height:3px;border-radius:2px;background:var(--g-line);overflow:hidden}
+.pipe::after{content:"";position:absolute;right:-2px;top:-5px;border:6.5px solid transparent;border-left:9px solid rgba(255,255,255,.35);border-right:0}
+.pipe i{position:absolute;top:0;left:-30%;width:30%;height:100%;background:linear-gradient(90deg,transparent,var(--g-flow),transparent);opacity:0}
+.pipe.on i{opacity:1;animation:dbflow 1.1s linear infinite}
+@keyframes dbflow{to{left:100%}}
+
+/* ── Kartenwand ── */
+.wall{border-radius:30px;padding:20px 24px;display:flex;flex-direction:column;overflow:hidden}
+.wall header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:12px;flex:none}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--g-dim)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.wall .scr{overflow:auto;flex:1;min-height:0;padding-right:4px}
+.grp{display:grid;grid-template-columns:96px 1fr;gap:10px 14px;padding:10px 0;border-top:1px solid var(--g-line)}
+.grp:first-child{border-top:0;padding-top:2px}
+.grp>b{font-size:16px;font-weight:600;color:var(--g-dim);padding-top:10px}
+.chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;padding:6px 11px 7px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:2px 8px;transition:background .2s,border-color .2s}
+.chip:hover{background:rgba(255,255,255,.1)}
+.chip:focus-visible{outline:2px solid var(--g-flow);outline-offset:2px}
+.chip.sel{background:rgba(140,192,255,.16);border-color:rgba(140,192,255,.5)}
+.chip .ic{font-size:17px;line-height:1;text-align:center}
+.chip .nm{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .pc{font-size:14px;font-weight:650}
+.chip .br{grid-column:1/4;height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.chip .br i{display:block;height:100%;border-radius:3px;background:var(--c);transition:width .6s}
+.s-ok{--c:var(--g-ok)}.s-warn{--c:var(--g-warn)}.s-bad{--c:var(--g-bad)}.s-none{--c:rgba(255,255,255,.3)}
+.chip .pc{color:var(--c)}
+
+/* ── rechte Spalte ── */
+.side{display:flex;flex-direction:column;gap:18px;min-height:0}
+.side .card{padding:16px 22px}
+.card{border-radius:30px;padding:20px 24px;min-height:0}
+.warm{flex:none}
+.wrow{display:grid;grid-template-columns:72px 1fr;gap:4px 14px;align-items:center;margin-top:10px}
+.wrow .lb{font-size:15px;color:var(--g-dim)}
+.wrow .tx{font-size:16px}
+.bar{height:8px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px;background:var(--c,var(--g-flow));transition:width .6s}
+.det{flex:none}
+.det .hd{display:flex;align-items:center;gap:12px}
+.det .hd .ic{font-size:28px}
+.det .zs{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:10px}
+.det .z .t{font-size:13px;color:var(--g-dim);margin-bottom:4px;white-space:nowrap;line-height:1.3}.det .z .t b{display:block;color:#fff;font-weight:600;font-size:14px}
+.det .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.det .facts div{font-size:13px;color:var(--g-dim)}
+.det .facts b{display:block;font-size:20px;color:#fff;font-weight:650}
+.act{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.act header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.log{overflow:auto;flex:1;min-height:0;font-size:15px}
+.log>div{display:grid;grid-template-columns:70px 12px 1fr auto;gap:2px 10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.log .why{grid-column:3/5;font-size:14px;line-height:1.35;color:#ffb3b3;white-space:normal;word-break:break-word}
+.log,.wall .scr{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+.log::-webkit-scrollbar,.wall .scr::-webkit-scrollbar{width:8px}
+.log::-webkit-scrollbar-thumb,.wall .scr::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:6px}
+.log::-webkit-scrollbar-track,.wall .scr::-webkit-scrollbar-track{background:transparent}
+.ah{display:flex;align-items:center;gap:8px}
+.dbtn.sm{font-size:14px;padding:5px 12px;border-radius:11px}
+.dbtn[aria-pressed="true"]{background:rgba(140,192,255,.22);border-color:rgba(140,192,255,.6)}
+/* großes Protokoll: nimmt den Platz der Kartenwand ein */
+.db.biglog .wall{display:none}
+.db.biglog .side{grid-column:1/3;display:grid;grid-template-columns:480px 1fr;grid-template-rows:auto 1fr;gap:18px 22px}
+.db.biglog .warm{grid-column:1;grid-row:1}
+.db.biglog .det{grid-column:1;grid-row:2;align-self:start}
+.db.biglog .act{grid-column:2;grid-row:1/3}
+.db.biglog .log{font-size:16px}
+.db.biglog .log>div{grid-template-columns:84px 12px minmax(0,1fr) auto}
+.db.biglog .log .why{font-size:15px}
+.db.biglog .act .lg{display:inline}
+.act .lg{display:none}
+.log .tm{color:var(--g-dim)}
+.log .dot{width:8px;height:8px;border-radius:50%;background:var(--g-flow)}
+.log .dot.pre{background:rgba(255,255,255,.4)}
+.log .fail{color:var(--g-bad)}
+.log .ms{color:var(--g-dim);white-space:nowrap}
+.log .wh{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--g-dim);font-size:15px;padding:8px 0}
+.log>.empty{display:block}
+.errs{margin-top:6px;font-size:13px;color:var(--g-bad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+
+.whd{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dsw{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:15px;color:var(--g-dim)}
+.dsw i{position:relative;width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.18);transition:background .2s;flex:none}
+.dsw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.dsw[aria-checked="true"] i{background:var(--g-ok)}
+.dsw[aria-checked="true"] i::after{transform:translateX(20px)}
+.dsw:focus-visible i{outline:2px solid var(--g-flow);outline-offset:2px}
+.dsw[disabled]{opacity:.75;cursor:wait}
+#bo-tx{margin-top:4px;font-size:14px}
+@media (prefers-reduced-motion:reduce){.dsw i,.dsw i::after{transition:none}}
+/* Kopfzeile */
+.hp .right .dbs{display:flex;align-items:center;gap:10px;font-size:17px;color:var(--g-dim)}
+.dbs .led{width:10px;height:10px;border-radius:50%;background:var(--g-ok)}
+.dbs .led.off{background:var(--g-bad)}
+.dbtn{font:inherit;font-size:16px;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:7px 16px;cursor:pointer}
+.dbtn:focus-visible{outline:2px solid var(--g-flow);outline-offset:2px}
+
+@media (prefers-reduced-motion:reduce){.pipe.on i{animation:none;opacity:.6;left:35%}}
+
+/* Handy / schmale Fenster */
+html.mob .db{position:relative;left:auto;right:auto;top:auto;bottom:auto;display:flex;flex-direction:column;gap:12px}
+html.mob .flow{grid-template-columns:1fr 1fr;gap:14px;padding:16px;border-radius:22px}
+html.mob .pipe{display:none}
+html.mob .st .v{font-size:30px}html.mob .st .v small{font-size:16px}
+html.mob .st .d,html.mob .st .k{font-size:13px}
+html.mob .wall,html.mob .card{border-radius:22px;padding:16px}
+html.mob .wall .scr,html.mob .log{overflow:visible}
+html.mob .grp{grid-template-columns:1fr}html.mob .grp>b{padding-top:0}
+html.mob .chips{grid-template-columns:repeat(2,minmax(0,1fr))}html.mob .chip{grid-template-columns:1fr auto}html.mob .chip .ic{display:none}html.mob .chip .br{grid-column:1/3}html.mob .chip .nm{font-size:14px}
+html.mob .wall header{flex-wrap:wrap}html.mob .legend{font-size:12px}
+html.mob .side{display:flex}
+html.mob .act{max-height:none}html.mob #lg-big{display:none}
+html.mob .det .zs{grid-template-columns:repeat(3,1fr)}
+html.mob .det .facts{grid-template-columns:repeat(2,1fr)}
+html.mob .hp .right .dbs span.up,html.mob #clock{display:none}
+html.mob .db h2{font-size:18px}
+</style>
+</head>
+<body class="hubp" data-page="debug">
+<div id="stage">
+  <div class="hp">
+    <header class="top">
+      <div>
+        <div class="ttl"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Karten-Debug</span></div>
+        <div class="date" id="date">&nbsp;</div>
+      </div>
+      <div class="right">
+        <div class="dbs"><i class="led" id="led"></i><span id="conn">verbinde …</span><span class="up" id="up"></span></div>
+        <button class="dbtn" id="pause" type="button">Pausieren</button>
+        <div id="clock">--:--</div>
+      </div>
+    </header>
+
+    <main class="db">
+      <section class="flow glass" aria-label="Datenfluss">
+        <div class="st">
+          <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg>DWD &amp; EUMETSAT</div>
+          <div class="v num" id="f-dwd">–</div>
+          <div class="d" id="f-dwd2">&nbsp;</div>
+        </div>
+        <div class="pipe" id="p1"><i></i></div>
+        <div class="st">
+          <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Warteschlange</div>
+          <div class="v num" id="f-q">–</div>
+          <div class="d" id="f-q2">&nbsp;</div>
+        </div>
+        <div class="pipe" id="p2"><i></i></div>
+        <div class="st">
+          <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Cache auf dem NAS</div>
+          <div class="v num" id="f-disk">–</div>
+          <div class="meter"><i id="f-diskm" style="width:0"></i></div>
+          <div class="d" id="f-disk2">&nbsp;</div>
+        </div>
+        <div class="pipe" id="p3"><i></i></div>
+        <div class="st">
+          <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>An Bildschirme</div>
+          <div class="v num" id="f-out">–</div>
+          <div class="d" id="f-out2">&nbsp;</div>
+        </div>
+      </section>
+
+      <section class="wall glass" aria-label="Karten">
+        <header>
+          <div><h2>Alle Karten</h2><div class="sub" id="wsub">Wie viel jeder Karte schon im Cache liegt</div></div>
+          <div class="legend"><span class="s-ok">vollständig</span><span class="s-warn">teilweise</span><span class="s-bad">fehlt</span></div>
+        </header>
+        <div class="scr" id="wall"><div class="empty">Abdeckung wird berechnet …</div></div>
+      </section>
+
+      <div class="side">
+        <section class="card glass warm">
+          <div class="whd"><h2>Vorladen</h2>
+            <button type="button" class="dsw" id="bo-sw" role="switch" aria-checked="true" title="Pausiert das Vorladen automatisch, wenn der DWD Anfragen ablehnt"><span>Pause bei Ablehnung</span><i></i></button></div>
+          <div class="sub" id="bo-tx"></div>
+          <div class="wrow"><span class="lb">Kacheln</span><div class="tx" id="w-t">–</div><span></span><div class="bar"><i id="w-tb" style="width:0"></i></div></div>
+          <div class="wrow"><span class="lb">Bilder</span><div class="tx" id="w-i">–</div></div>
+        </section>
+        <section class="card glass det" id="det"></section>
+        <section class="card glass act">
+          <header><h2>Aktivität</h2><div class="ah">
+            <span class="sub lg"><span style="color:var(--g-flow)">●</span> Bildschirm &nbsp; <span style="opacity:.55">●</span> Vorladen</span>
+            <button type="button" class="dbtn sm" id="lg-fail" aria-pressed="false">Nur Fehler</button>
+            <button type="button" class="dbtn sm" id="lg-big" aria-pressed="false">Vergrößern</button></div></header>
+          <div class="log" id="log"><div class="empty">Noch keine Abrufe seit dem Start.</div></div>
+          <div class="errs" id="errs"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const nf = (n) => Math.round(n || 0).toLocaleString('de-DE');
+  const gb = (b) => (b / 1073741824).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+  const mb = (b) => Math.round(b / 1048576).toLocaleString('de-DE');
+  const dur = (s) => s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' Min.' : s < 172800 ? Math.round(s / 3600) + ' Std.' : Math.round(s / 86400) + ' Tage';
+  const hm = (ts) => new Date(ts * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const hmIso = (t) => t ? new Date(t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : 'aktuell';
+  const cls = (p) => 's-' + (p == null ? 'none' : p >= 98 ? 'ok' : p >= 50 ? 'warn' : 'bad');
+  const GROUPS = ['Radar', 'Satellit', 'Gefahren', 'Umwelt', 'Vorhersage'];
+  let D = null, COV = null, covAt = 0, busy = false, paused = false, sel = null, lastStat = null;
+
+  function clock() {
+    const d = new Date();
+    $('#clock').textContent = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    $('#date').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  clock(); setInterval(clock, 5000);
+
+  const label = (k) => (D && D.labels && D.labels[k]) || { label: k, group: '', icon: '' };
+  function cover(k) {          // [vorhanden, erwartet] aus Bildern + Kacheln
+    let h = 0, e = 0;
+    const im = COV && COV.images && COV.images[k]; if (im) { h += im[0]; e += im[1]; }
+    const tc = COV && COV.coverage && COV.coverage[k]; if (tc) Object.values(tc.zooms).forEach(([a, b]) => { h += a; e += b; });
+    return [h, e];
+  }
+
+  function renderFlow() {
+    const st = D.stat, c = D.config, q = D.queues || {};
+    const calls = st.dwd_ok + st.dwd_err, avg = calls ? st.dwd_ms / calls : 0;
+    $('#f-dwd').innerHTML = nf(st.inflight) + '<small>/ ' + (c.dwd_parallel || '?') + ' laufen</small>';
+    $('#f-dwd2').innerHTML = 'Ø <b>' + nf(avg) + ' ms</b> pro Abruf, ' + (st.waiting ? '<b>' + st.waiting + '</b> warten' : nf(st.dwd_err) + ' Fehler');
+    const sv = (D.services || {}).DWD;
+    if (sv && sv.down) $('#f-dwd2').innerHTML = '<b style="color:var(--g-bad)">DWD nicht erreichbar seit ' + hm(sv.since).slice(0, 5) + ' Uhr</b>';
+    const bo = D.backoff;
+    if (bo && bo.active && !(sv && sv.down)) $('#f-dwd2').innerHTML = '<b style="color:var(--g-bad)">Lehnt ab – Vorladen pausiert bis ' + hm(bo.until).slice(0, 5) + ' Uhr</b>';
+    const qi = (D.warm_img && D.warm_img.queued) || q.img || 0;
+    $('#f-q').innerHTML = nf((q.tile || 0) + qi) + '<small>offen</small>';
+    $('#f-q2').innerHTML = '<b>' + nf(q.tile) + '</b> Kacheln, <b>' + nf(qi) + '</b> Bilder';
+    const disk = COV && COV.disk, lim = (c.disk_mb || 0) * 1048576;
+    $('#f-disk').innerHTML = disk ? gb(disk.bytes) + '<small>von ' + Math.round(c.disk_mb / 1000) + ' GB</small>' : '…';
+    $('#f-diskm').style.width = disk && lim ? Math.min(100, disk.bytes / lim * 100) + '%' : '0';
+    $('#f-diskm').style.background = disk && lim && disk.bytes / lim > .9 ? 'var(--g-warn)' : '';
+    $('#f-disk2').innerHTML = disk ? '<b>' + nf(disk.files) + '</b> Dateien, ' + mb(D.mem.bytes) + ' MB im Arbeitsspeicher' : 'wird gezählt';
+    const tot = st.tile_hit + st.tile_miss + st.tile_fail;
+    $('#f-out').innerHTML = (tot ? Math.round(st.tile_hit / tot * 100) : 0) + '<small>% sofort</small>';
+    $('#f-out2').innerHTML = '<b>' + nf(tot) + '</b> Kacheln ausgeliefert, ' + nf(st.tile_fail) + ' fehlgeschlagen';
+    // Flussanimation nur, wenn sich seit dem letzten Abruf etwas bewegt hat
+    const ls = lastStat || st;
+    $('#p1').classList.toggle('on', st.inflight > 0 || st.dwd_ok > ls.dwd_ok);
+    $('#p2').classList.toggle('on', st.tile_miss > ls.tile_miss || (q.tile || 0) > 0);
+    $('#p3').classList.toggle('on', st.tile_hit + st.tile_miss > ls.tile_hit + ls.tile_miss);
+    lastStat = st;
+  }
+
+  function renderWarm() {
+    const w = D.warm || {}, c = D.config, bo = D.backoff || {};
+    const sw = $('#bo-sw'); if (!sw.disabled) sw.setAttribute('aria-checked', String(bo.enabled !== false));
+    sw.hidden = !D.backoff;
+    $('#bo-tx').textContent = !D.backoff ? '' : bo.enabled === false ? 'Aus: Der Server fragt auch bei Ablehnungen weiter an. Der DWD kann dann länger sperren.' : 'An: Lehnt der DWD ab oder ist er nicht erreichbar, wartet das Vorladen 1 bis 16 Minuten.';
+    if (!c.warm) { $('#w-t').textContent = 'ausgeschaltet (MAP_TILE_WARM=0)'; return; }
+    if (D.backoff && D.backoff.active) {
+      $('#w-t').innerHTML = '<span style="color:var(--g-bad)">Pausiert bis ' + hm(D.backoff.until).slice(0, 5) + ' Uhr: Der Kartendienst lehnt gerade Anfragen ab (' + esc(D.backoff.reason || 'Überlastung') + ').</span>';
+      $('#w-tb').style.width = '0'; $('#w-i').textContent = 'pausiert'; return;
+    }
+    const busyW = w.state === 'lädt' || String(w.state).startsWith('wartet auf');
+    const lb = label(w.layer).label || w.layer || '–';
+    $('#w-t').innerHTML = busyW
+      ? 'Durchgang ' + (w.cycles + 1) + ': <b>' + esc(lb) + '</b>, Schritt ' + w.frame + ' von ' + w.frames
+      : (w.cycles ? 'Alles aktuell. Nächster Durchgang gleich, letzter dauerte ' + dur(w.last_s) : 'Startet kurz nach dem Containerstart');
+    $('#w-tb').style.width = busyW && w.frames ? (w.frame / w.frames * 100) + '%' : (w.cycles ? '100%' : '0');
+    $('#w-tb').style.setProperty('--c', busyW ? 'var(--g-flow)' : 'var(--g-ok)');
+    const wi = D.warm_img;
+    $('#w-i').innerHTML = !wi ? '<span class="sub">Update einspielen, um das zu sehen</span>'
+      : wi.queued ? '<b>' + nf(wi.queued) + '</b> Bilder werden gerade geholt'
+      : wi.cycles ? 'Alles aktuell, geprüft um ' + hm(wi.last_end).slice(0, 5) + ' Uhr (alle 2 Min.)' : 'Erster Durchgang läuft';
+  }
+
+  function renderWall() {
+    if (!COV) return;
+    const keys = Object.keys(D.labels || {}).length ? Object.keys(D.labels) : Object.keys(COV.coverage || {});
+    const by = {};
+    keys.forEach((k) => { const g = label(k).group || 'Weitere'; (by[g] = by[g] || []).push(k); });
+    const order = GROUPS.filter((g) => by[g]).concat(Object.keys(by).filter((g) => !GROUPS.includes(g)));
+    let full = 0, n = 0;
+    $('#wall').innerHTML = order.map((g) => '<div class="grp"><b>' + esc(g) + '</b><div class="chips">' + by[g].map((k) => {
+      const off = (D.hidden || []).includes(k), [h, e] = off ? [0, 0] : cover(k), p = e ? h / e * 100 : null, L = label(k);
+      if (e) { n++; if (p >= 98) full++; }
+      return '<button type="button" class="chip ' + cls(p) + (k === sel ? ' sel' : '') + '" data-k="' + esc(k) + '" title="' + esc(L.label) + (off ? ': im Radar ausgeblendet, wird nicht vorgeladen' : ': ' + nf(h) + ' von ' + nf(e)) + '">' +
+        '<span class="ic">' + esc(L.icon || '🗺') + '</span><span class="nm">' + esc(L.label) + '</span><span class="pc num">' + (off ? 'aus' : p == null ? '–' : Math.floor(p) + ' %') + '</span>' +
+        '<span class="br"><i style="width:' + (p || 0) + '%"></i></span></button>';
+    }).join('') + '</div></div>').join('');
+    $('#wsub').textContent = n ? full + ' von ' + n + ' Karten vollständig im Cache, Stand ' + hm(COV.cov_at || COV.now).slice(0, 5) + ' Uhr' : 'Wie viel jeder Karte schon im Cache liegt';
+  }
+
+  function renderDet() {
+    const k = sel || 'Niederschlagsradar', L = label(k), Ls = (D.layers || {})[k] || { hit: 0, miss: 0, fail: 0, ms: 0 };
+    const im = COV && COV.images && COV.images[k], tc = COV && COV.coverage && COV.coverage[k];
+    const arch = (D.archive || {})[k];
+    let h = '<div class="hd"><span class="ic">' + esc(L.icon || '🗺') + '</span><div><h2>' + esc(L.label) + '</h2><div class="sub">' + esc(L.group || '') + (tc ? ', mit Scharf-Modus' : ', nur als Bild') + '</div></div></div>';
+    if (im) { const p = im[1] ? im[0] / im[1] * 100 : 0; h += '<div class="wrow"><span class="lb">Bilder</span><div class="tx num">' + nf(im[0]) + ' von ' + nf(im[1]) + ' im Cache</div><span></span><div class="bar ' + cls(p) + '"><i style="width:' + p + '%"></i></div></div>'; }
+    if (tc) {
+      h += '<div class="zs">' + Object.entries(tc.zooms).map(([z, [a, b]]) => { const p = b ? a / b * 100 : 100; return '<div class="z ' + cls(p) + '"><div class="t">Zoom ' + (+z + 1) + '<b class="num">' + nf(a) + '/' + nf(b) + '</b></div><div class="bar"><i style="width:' + p + '%"></i></div></div>'; }).join('') + '</div>';
+      h += '<div class="facts"><div><b class="num">' + nf(Ls.hit) + '</b>aus dem Cache</div><div><b class="num">' + nf(Ls.miss) + '</b>neu geholt</div><div><b class="num"' + (Ls.fail ? ' style="color:var(--g-bad)"' : '') + '>' + nf(Ls.fail) + '</b>fehlgeschlagen</div><div><b class="num">' + (Ls.miss ? nf(Ls.ms / Ls.miss) : '–') + '</b>ms je Kachel</div></div>';
+    }
+    if (arch) h = h.replace('</div></div></div>', ', ' + nf(arch) + ' Bilder im Archiv</div></div></div>');
+    if (!im && !tc) h += '<div class="empty">Zu dieser Karte liegen noch keine Zahlen vor.</div>';
+    $('#det').innerHTML = h;
+  }
+
+  // Fehlermeldungen der Kartendienste in verständliche Worte
+  function why(s) {
+    s = String(s || '');
+    if (/503|Service Unavailable/i.test(s)) return 'Dienst nicht verfügbar (503 – Wartung oder Überlastung beim Anbieter)';
+    if (/502|504|Bad Gateway|Gateway Time/i.test(s)) return 'Server des Anbieters antwortet nicht (' + (s.match(/50\d/) || ['5xx'])[0] + ')';
+    if (/429|Too Many/i.test(s)) return 'Zu viele Anfragen (429) – der Anbieter bremst';
+    if (/404|Not Found/i.test(s)) return 'Gibt es beim Anbieter nicht (404)';
+    if (/handshake/i.test(s)) return 'Zeitüberschreitung beim Verbindungsaufbau (SSL)';
+    if (/timed out|timeout/i.test(s)) return 'Zeitüberschreitung – keine Antwort innerhalb von 25 s';
+    if (/record layer|EOF|reset|refused|aborted/i.test(s)) return 'Verbindung abgebrochen';
+    if (/Name or service|getaddrinfo|resolve/i.test(s)) return 'Adresse nicht auflösbar (DNS/Internet?)';
+    if (/keine Daten/i.test(s)) return 'Keine Daten für diesen Zeitpunkt';
+    if (/Wartung|nicht verfügbar/i.test(s)) return 'Dienst meldet: derzeit nicht verfügbar';
+    return s || 'Fehler';
+  }
+  let onlyFail = false;
+  function renderLog() {
+    let ev = D.events || [];
+    if (onlyFail) ev = ev.filter((e) => e.kind === 'fail');
+    $('#log').innerHTML = ev.length ? ev.slice(0, 80).map((e) => '<div class="' + (e.kind === 'fail' ? 'fail' : '') + '"><span class="tm num">' + hm(e.ts) + '</span><i class="dot' + (e.src === 'Vorladen' ? ' pre' : '') + '" title="' + esc(e.src) + '"></i>' +
+      '<span class="wh">' + esc(label(e.layer).label) + ', Zoom ' + (e.z + 1) + ', ' + hmIso(e.t) + '</span><span class="ms num">' + nf(e.ms) + ' ms</span>' +
+      (e.kind === 'fail' ? '<span class="why" title="' + esc(e.info || '') + '">' + esc(why(e.info)) + '</span>' : '') + '</div>').join('')
+      : '<div class="empty">' + (onlyFail ? 'Keine Fehler unter den letzten Abrufen.' : 'Noch keine Abrufe seit dem Start.') + '</div>';
+    const er = D.errors || [];
+    $('#errs').textContent = er.length ? 'Letzte Ablehnung vom Kartendienst: ' + er[er.length - 1].k + (er[er.length - 1].t ? ' (' + er[er.length - 1].t + ')' : '') : '';
+  }
+
+  function render() {
+    if (!D) return;
+    const lg = D.lag; $('#up').innerHTML = 'läuft seit ' + dur(D.uptime) + (lg ? ', Verzögerung <span style="color:' + (lg.max > 300 ? 'var(--g-bad)' : lg.max > 80 ? 'var(--g-warn)' : 'inherit') + '" title="Wie verzögert der Server auf Arbeit reagiert (Höchstwert der letzten Minute)">' + nf(lg.max) + ' ms</span>' : '');
+    renderFlow(); renderWarm(); renderWall(); renderDet(); renderLog();
+  }
+
+  $('#wall').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; sel = b.dataset.k; render(); if (document.documentElement.classList.contains('mob')) $('#det').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+  $('#bo-sw').addEventListener('click', async () => {
+    const sw = $('#bo-sw'), on = sw.getAttribute('aria-checked') !== 'true';
+    sw.disabled = true; sw.setAttribute('aria-checked', String(on));
+    try {
+      const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: { mapdebug: { backoff: on } } }) });
+      if (!r.ok) throw new Error(r.status);
+      setTimeout(() => { sw.disabled = false; tick(); }, 5500);     // der Server liest die Einstellung alle 5 s neu
+    } catch (e) { sw.disabled = false; sw.setAttribute('aria-checked', String(!on)); $('#bo-tx').textContent = 'Konnte nicht gespeichert werden.'; }
+  });
+  $('#lg-fail').addEventListener('click', (e) => { onlyFail = !onlyFail; e.currentTarget.setAttribute('aria-pressed', String(onlyFail)); if (D) renderLog(); });
+  $('#lg-big').addEventListener('click', (e) => {
+    const big = !$('.db').classList.contains('biglog');
+    $('.db').classList.toggle('biglog', big); e.currentTarget.setAttribute('aria-pressed', String(big)); e.currentTarget.textContent = big ? 'Verkleinern' : 'Vergrößern';
+    try { localStorage.setItem('wm-dbg-big', big ? '1' : ''); } catch (x) { /* egal */ }
+  });
+  try { if (localStorage.getItem('wm-dbg-big') && !document.documentElement.classList.contains('mob')) $('#lg-big').click(); } catch (x) { /* egal */ }
+  $('#pause').addEventListener('click', () => { paused = !paused; $('#pause').textContent = paused ? 'Fortsetzen' : 'Pausieren'; if (!paused) tick(); });
+
+  async function tick(force) {
+    if (busy) return; busy = true;
+    try {
+      const needCov = force || Date.now() - covAt > 10000;
+      const j = await fetch('/api/map/debug' + (needCov ? '?cov=1' : ''), { cache: 'no-store' }).then((r) => r.json());
+      D = j; if (needCov && j.coverage) { COV = j; covAt = Date.now(); }
+      $('#led').classList.remove('off'); $('#conn').textContent = paused ? 'pausiert' : 'live';
+      render();
+    } catch (e) { $('#led').classList.add('off'); $('#conn').textContent = 'keine Verbindung zum Server'; }
+    busy = false;
+  }
+  setInterval(() => { if (!paused && !document.hidden) tick(false); }, 2000);
+  tick(true);
+})();
+</script>
+<script src="/static/nav.js"></script>
+<script src="/static/liquid.js"></script>
+<script src="/static/theme.js"></script>
+</body>
+</html>

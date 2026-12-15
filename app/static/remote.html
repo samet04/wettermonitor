@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Wettermonitor · Fernbedienung</title>
+<link rel="stylesheet" href="/static/remote.css">
+</head>
+<body>
+<main id="app">
+  <header><h1>Wettermonitor</h1><p>Fernbedienung – wirkt auf alle Displays</p></header>
+  <div id="status" class="status" hidden></div>
+
+  <section><h2>Jetzt anzeigen</h2>
+    <div class="grid" id="panels">
+      <button data-cmd="panel" data-arg="radar">Regenradar</button>
+      <button data-cmd="panel" data-arg="days">Weitere Tage</button>
+      <button data-cmd="panel" data-arg="hours">24 Stunden</button>
+      <button data-cmd="panel" data-arg="week">Wochenübersicht</button>
+      <button data-cmd="panel" data-arg="tips">Tipps &amp; Raumluft</button>
+      <button data-cmd="panel" data-arg="sky">Himmel &amp; Umwelt</button>
+      <button data-cmd="panel" data-arg="home">Alltag &amp; Zuhause</button>
+      <button data-cmd="page" data-arg="aussen">Seite „Außen“</button>
+      <button data-cmd="page" data-arg="main">Hauptseite</button>
+      <button data-cmd="page" data-arg="radar">Seite „Radar & Karten“</button>
+      <button data-cmd="page" data-arg="zuhause">Seite „Zuhause“</button>
+      <button data-cmd="page" data-arg="smart">Seite „Smart Home“</button>
+      <button data-cmd="page" data-arg="info">Seite „Information“</button>
+      <button data-cmd="page" data-arg="technik">Seite „Technik“</button>
+    </div>
+  </section>
+
+  <section><h2>Ansicht</h2>
+    <div class="seg" data-key="view"><button data-v="standard">Standard</button><button data-v="focus">Fokus</button></div>
+    <div class="seg" data-key="wind"><button data-v="kmh">km/h</button><button data-v="ms">m/s</button><button data-v="bft">Bft</button></div>
+  </section>
+
+  <section><h2>Orte</h2>
+    <div id="locs" class="list"></div>
+    <input id="q" type="search" placeholder="Ort hinzufügen (Stadt oder PLZ)" autocomplete="off">
+    <div id="res" class="list"></div>
+    <label class="row"><span>Orte im Wechsel</span><button class="sw" data-sw="rotateLoc" role="switch"><i></i></button></label>
+  </section>
+
+  <section><h2>Rechte Spalte (Wechsel)</h2>
+    <label class="row"><span>Regenradar</span><button class="sw" data-panel="radar" role="switch"><i></i></button></label>
+    <label class="row"><span>Weitere Tage</span><button class="sw" data-panel="days" role="switch"><i></i></button></label>
+    <label class="row"><span>Nächste 24 Stunden</span><button class="sw" data-panel="hours" role="switch"><i></i></button></label>
+    <label class="row"><span>Wochenübersicht</span><button class="sw" data-panel="week" role="switch"><i></i></button></label>
+    <label class="row"><span>Tipps &amp; Raumluft</span><button class="sw" data-panel="tips" role="switch"><i></i></button></label>
+    <label class="row"><span>Himmel &amp; Umwelt</span><button class="sw" data-panel="sky" role="switch"><i></i></button></label>
+    <label class="row"><span>Alltag &amp; Zuhause</span><button class="sw" data-panel="home" role="switch"><i></i></button></label>
+  </section>
+
+  <section><h2>Nachtmodus</h2>
+    <label class="row"><span>Nachtmodus aktiv</span><button class="sw" data-sw="night.on" role="switch"><i></i></button></label>
+    <label class="row"><span>Nach Sonnenuntergang</span><button class="sw" data-sw="night.auto" role="switch"><i></i></button></label>
+    <div class="seg" data-key="night.mode"><button data-v="dim">Abdunkeln</button><button data-v="black">Schwarz</button></div>
+  </section>
+
+  <section><h2>Komfort &amp; Extras</h2>
+    <label class="row"><span>Fenster-Erinnerung</span><button class="sw" data-sw="room.winWarn" role="switch"><i></i></button></label>
+    <label class="row"><span>Sprachansage</span><button class="sw" data-sw="voice.on" role="switch"><i></i></button></label>
+    <label class="row"><span>Push aufs Handy</span><button class="sw" data-sw="push.on" role="switch"><i></i></button></label>
+    <label class="row"><span>CO₂-Meldungen</span><button class="sw" data-sw="room.popup" role="switch"><i></i></button></label>
+    <label class="row"><span>Regen-Countdown</span><button class="sw" data-sw="rainAlert.on" role="switch"><i></i></button></label>
+    <label class="row"><span>Pflanzenwarnung</span><button class="sw" data-sw="plants.on" role="switch"><i></i></button></label>
+    <label class="row"><span>Jahreszeiten-Deko</span><button class="sw" data-sw="season" role="switch"><i></i></button></label>
+    <label class="row"><span>Uhr bei Inaktivität</span><button class="sw" data-sw="idle.on" role="switch"><i></i></button></label>
+    <label class="row"><span>Wischgesten</span><button class="sw" data-sw="gestures" role="switch"><i></i></button></label>
+  </section>
+
+  <section><h2>Testwarnung</h2>
+    <div class="grid four">
+      <button data-cmd="test" data-arg="1" class="lv1">Stufe 1</button><button data-cmd="test" data-arg="2" class="lv2">Stufe 2</button>
+      <button data-cmd="test" data-arg="3" class="lv3">Stufe 3</button><button data-cmd="test" data-arg="4" class="lv4">Stufe 4</button>
+    </div>
+    <button class="wide" data-cmd="stormwin" style="margin-top:10px">⛈ Gewitter-Fenster testen</button>
+  </section>
+
+  <section><button class="wide" data-cmd="reload">Displays neu laden</button><a href="/status" style="display:block;text-align:center;margin-top:14px;color:#9fd8ff">Status der Datenquellen</a></section>
+</main>
+<script src="/static/remote.js"></script>
+</body>
+</html>
