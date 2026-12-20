@@ -34,190 +34,208 @@
   const swSel = () => (Array.isArray(sh.stormwin && sh.stormwin.layers) ? sh.stormwin.layers : SW_DEF);
 
   /* ───────── Kategorien ───────── */
+  const H3 = (t, first) => `<h3${first ? '' : ' style="margin-top:34px"'}>${t}</h3>`;
+  const panelRow = (p, sub) => row(PANEL_NAMES[p], sub || '', `<button class="sw" type="button" role="switch" data-panel="${p}" aria-checked="${sh.panels.includes(p)}"><i></i></button>`);
+  const nest = (show, html) => `<div class="nest" data-show="${show}">${html}</div>`;
   const TABS = [
     { id: 'loc', label: 'Orte', icon: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.6"/>', html: () => `
-      <h3>Orte</h3>
+      ${H3('Orte', 1)}
       <div class="loclist" id="loclist"></div>
       <input class="search" id="q" type="search" placeholder="Stadt oder Postleitzahl suchen" autocomplete="off" spellcheck="false">
       <div class="results" id="results"></div>
       ${sw('rotateLoc', 'Orte im Wechsel anzeigen', 'Wechselt automatisch zwischen Hauptort und zusätzlichen Orten.', 'locs')}
       ${segRow('rotateLocSec', 'Wechsel alle', '', [[30, '30 s'], [60, '1 Min.'], [120, '2 Min.'], [300, '5 Min.']], 'locs')}
-      <h3 style="margin-top:34px">Kartenregion</h3>
+      ${H3('Kartenregion')}
       ${segRow('region', 'Radar & Karten', 'Europa: DWD und EUMETSAT. Amerika: NOAA (MRMS, GOES, NWS-Warnungen), NEXRAD und NASA. Automatisch richtet sich nach dem Hauptort. Radar und Warnungen auf der Hauptseite wählen die Quelle immer passend zum angezeigten Ort.', [['auto', 'Automatisch'], ['eu', 'Europa'], ['us', 'Amerika']])}` },
-    { id: 'view', label: 'Anzeige', icon: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>', html: () => `
-      <h3>Anzeige</h3>
+    { id: 'view', label: 'Anzeige & Design', icon: '<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/>', html: () => `
+      ${H3('Sprache & Einheiten', 1)}
       ${segRow('lang', 'Sprache', 'Gilt für alle Displays, die Seite lädt danach neu.', [['de', 'Deutsch'], ['en', 'English']])}
-      ${segRow('view', 'Ansicht', '', [['standard', 'Standard'], ['focus', 'Fokus']])}
       ${segRow('units', 'Einheiten', 'Temperatur, Regenmenge und Entfernungen. Die Seite lädt danach neu.', [['metric', 'Metrisch (°C, mm)'], ['imperial', 'US (°F, in)']])}
       ${segRow('wind', 'Windeinheit', '', [['kmh', 'km/h'], ['ms', 'm/s'], ['bft', 'Beaufort'], ['mph', 'mph'], ['kn', 'Knoten']])}
-      <div class="sub-h">Rechte Spalte</div>
-      ${A.PANELS.map((p) => row(PANEL_NAMES[p], '', `<button class="sw" type="button" role="switch" data-panel="${p}" aria-checked="${sh.panels.includes(p)}"><i></i></button>`)).join('')}
-      ${segRow('rotateSec', 'Wechsel alle', 'Sind mehrere Anzeigen an, wechseln sie automatisch. Der Knopf oben (oder Taste R) schaltet von Hand weiter.', [[15, '15 s'], [30, '30 s'], [60, '1 Min.'], [120, '2 Min.']], 'multi')}` },
-    { id: 'hints', label: 'Hinweise', icon: '<path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-1.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/><path d="M10 20h4"/>', html: () => `
-      <h3>Hinweise unter der Temperatur</h3>
+      ${H3('Design (nur dieses Gerät)')}
+      ${row('Design', 'Standard: bunter Himmel · Liquid Glass: Glas mit Randlicht · Graphit: ruhig und dunkel · Dramatisch: Gewitterhimmel, große zarte Schrift.', seg('data-local', 'theme', prefs.theme, [['standard', 'Standard'], ['liquid', 'Liquid Glass'], ['graphite', 'Graphit'], ['dramatic', 'Dramatisch']]))}
+      ${row('Leistung', '<span id="perf-hint"></span>', seg('data-local', 'perf', prefs.perf, [['high', 'Hoch'], ['mid', 'Ausgewogen'], ['low', 'Sparsam'], ['min', 'Minimal']]))}
+      ${H3('Bedienung & Effekte')}
+      ${sw('season', 'Jahreszeiten-Deko', 'Fallendes Laub im Herbst, Schnee im Winter, Blüten im April (wird bei „Sparsam“ reduziert, bei „Minimal“ abgeschaltet).')}
+      ${sw('gestures', 'Wischen wechselt die Anzeige', 'Bei Touchbildschirm oder Maus: nach links oder rechts wischen.')}` },
+    { id: 'main', label: 'Wetterseite', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', html: () => `
+      ${H3('Ansicht', 1)}
+      ${segRow('view', 'Ansicht', 'Fokus zeigt nur das aktuelle Wetter (Taste F).', [['standard', 'Standard'], ['focus', 'Fokus']])}
+      ${H3('Rechte Spalte')}
+      <div class="hint-top">Sind mehrere Anzeigen an, wechseln sie automatisch. Unter einigen Anzeigen kannst du die einzelnen Karten wählen.</div>
+      ${segRow('rotateSec', 'Wechsel alle', 'Der Knopf oben (oder Taste R) schaltet von Hand weiter.', [[15, '15 s'], [30, '30 s'], [60, '1 Min.'], [120, '2 Min.']], 'multi')}
+      ${panelRow('radar')}${panelRow('days')}${panelRow('hours')}${panelRow('week')}
+      ${panelRow('sky')}
+      ${nest('panel:sky', `
+        ${sw('extras.sun', 'Sonnenbogen', 'Auf- und Untergang, verbleibendes Tageslicht.')}
+        ${sw('extras.moon', 'Mondphase')}
+        ${sw('extras.uv', 'UV-Index')}
+        ${sw('extras.air', 'Luftqualität', 'Europäischer Luftqualitätsindex und Feinstaub (Open-Meteo, CAMS).')}
+        ${sw('extras.pollen', 'Pollenflug', 'Erle, Birke, Gräser, Beifuß, Ambrosia, Olive – nur in der jeweiligen Saison (Open-Meteo, CAMS).')}
+        ${sw('extras.flood', 'Pegelstand', 'Nächste Messstelle im Umkreis von 30 km (PEGELONLINE) – sinnvoll, wenn du an einem Fluss wohnst.')}`)}
+      ${panelRow('tips')}
+      ${nest('panel:tips', `
+        ${sw('extras.activity', 'Joggen, Wäsche, Garten', 'Bestes Zeitfenster zum Laufen/Radfahren, für Wäsche draußen und Hinweis zum Gießen.')}
+        ${sw('extras.solar', 'Sonnenstunden', 'Sonnenscheindauer der nächsten Tage und Tipp für Waschmaschine/Spülmaschine (bei Solaranlage).')}
+        ${sw('extras.rainhist', 'Niederschlag', 'Regen der letzten 7 und der nächsten 7 Tage sowie die Werte der letzten 24 Stunden.')}
+        <div class="hint-top">Die Raumluft-Karte steuerst du unter „Raumluft &amp; Fenster“.</div>`)}
+      ${panelRow('home')}
+      ${nest('panel:home', `
+        ${sw('extras.dry', 'Wäsche-Trockenindex', 'Index von 0 bis 100 aus Luftfeuchte, Wind, Sonne und Regen – mit bester Zeit zum Aufhängen.')}
+        ${sw('extras.muggy', 'Luftgefühl (Schwüle)', 'Taupunkt und gefühlte Temperatur.')}
+        ${sw('extras.stars', 'Sternenhimmel', 'Wie klar ist es heute Nacht (Wolken und Mondlicht)?')}
+        ${sw('extras.heating', 'Heizungs-Tipp', 'Heute gegen morgen: wärmer, kälter oder normal.')}
+        ${sw('extras.chronik', 'Chronik &amp; Rekorde', 'Tagesrekorde, Mittel seit 2010 und Regen der letzten 30 Tage (Open-Meteo-Archiv).')}
+        ${sw('extras.home', 'Zuhause-Kacheln', 'Frei gewählte Home-Assistant-Werte, z. B. Stromverbrauch und Solarertrag (Auswahl unter „Home Assistant“).')}`)}
+      ${H3('Hinweise unter der Temperatur')}
       ${sw('hints.rain', 'Regenhinweis', 'z. B. „Regen in ca. 25 Min. · dauert ca. 45 Min.“ (15-Minuten-Daten von Open-Meteo).')}
       ${sw('hints.tips', 'Kleidungs- und Aktivitätstipps', 'z. B. „Jacke mitnehmen“, „Gutes Wetter zum Wäschetrocknen“, „Grillwetter“.')}
-      ${sw('hints.compare', 'Messwert gegen Vorhersage', 'Zeigt, wie weit die Außentemperatur aus Home Assistant von der Vorhersage abweicht (nur am Hauptort).')}
       ${sw('hints.yesterday', 'Vergleich zu gestern', 'z. B. „2,1° wärmer als gestern um diese Zeit“.')}
       ${sw('hints.heating', 'Heizungs-Tipp bei Temperatursprung', 'Meldet, wenn es morgen mindestens 5° wärmer oder kälter wird als heute.')}
-      ${sw('hints.window', 'Fenster-Hinweise', 'Zeigt, wenn das Fenster offen ist – und wenn die Luft frisch ist und es zugemacht werden kann (braucht den Fenstersensor unter „Raumluft“).')}
-      <h3 style="margin-top:34px">Regen-Countdown</h3>
+      ${sw('hints.compare', 'Messwert gegen Vorhersage', 'Zeigt, wie weit die Außentemperatur aus Home Assistant von der Vorhersage abweicht (nur am Hauptort).')}
+      ${H3('Einblendungen')}
       ${sw('rainAlert.on', 'Große Einblendung kurz vor Regen', 'Zeigt einmal pro Regenschauer groß „Regen in ca. 10 Min.“ (14 Sekunden lang).')}
       ${segRow('rainAlert.min', 'Einblenden ab', 'Wie viele Minuten vor Regenbeginn.', [[10, '10 Min.'], [15, '15 Min.'], [20, '20 Min.'], [30, '30 Min.']], 'rain')}
-      <h3 style="margin-top:34px">Pflanzen</h3>
       ${sw('plants.on', 'Frost- und Hitzewarnung für Pflanzen', 'Abends: „Nachtfrost – Pflanzen reinholen“. Tagsüber: „Heute 33 °C – früh gießen“.')}
       ${segRow('plants.frost', 'Frostwarnung ab', 'Tiefstwert in der Nacht.', [[0, tl(0)], [2, tl(2)], [4, tl(4)]], 'plants')}
       ${segRow('plants.heat', 'Hitzewarnung ab', 'Höchstwert des Tages.', [[28, tl(28)], [30, tl(30)], [33, tl(33)]], 'plants')}` },
-    { id: 'room', label: 'Raumluft', icon: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M4 12h16"/>', html: () => `
-      <h3>Raumluft (CO₂-Monitor)</h3>
-      <div class="hint-top">Die Werte kommen aus Home Assistant. Ab dem Warnwert erscheint eine gelbe Meldung „Bitte lüften“, ab dem Alarmwert eine rote Meldung „Dringend lüften“ – auf jeder Seite des Monitors.</div>
-      ${sw('room.on', 'Raumluft überwachen', 'Zeigt außerdem eine Karte unter „Tipps & Raumluft“ und eine Anzeige auf der Seite „Außen“.')}
-      ${sw('room.popup', 'Meldungen einblenden', 'Gelbe und rote Meldung als Fenster. „Verstanden“ blendet sie für 15 bzw. 5 Minuten aus.', 'room')}
-      ${segRow('room.warn', 'Gelbe Meldung ab', 'in ppm', [[800, '800'], [1000, '1000'], [1200, '1200']], 'room')}
-      ${segRow('room.alarm', 'Rote Meldung ab', 'in ppm', [[1400, '1400'], [1500, '1500'], [1800, '1800']], 'room')}
-      <div class="sub-h">Sensoren</div>
-      <div class="row"><div class="rl"><b>CO₂</b></div><select class="sel wide" data-path="room.co2" data-str data-cls="co2"></select></div>
-      <div class="row"><div class="rl"><b>Luftfeuchtigkeit</b></div><select class="sel wide" data-path="room.hum" data-str data-cls="humidity"></select></div>
-      <div class="row"><div class="rl"><b>Temperatur</b><small>Leer = automatisch (Temperatursensor desselben Geräts).</small></div><select class="sel wide" data-path="room.temp" data-str data-cls="temperature"></select></div>
-      <div class="row"><div class="rl"><b>Name des Raums</b></div><input class="txt" type="text" maxlength="30" data-path="room.name" value="${esc(sh.room.name)}"></div>
-      <div class="sub-h">Fenstersensor</div>
-      <div class="row"><div class="rl"><b>Fenster- oder Kontaktsensor</b><small>Offenes Fenster unterdrückt die CO₂-Meldung und wird auf dem Monitor angezeigt.</small></div><select class="sel wide" data-path="room.win" data-str data-cls="window"></select></div>
-      ${sw('room.winInv', 'Zustand umkehren', 'Einschalten, falls „offen“ und „geschlossen“ vertauscht angezeigt werden.')}
-      ${sw('room.winNote', 'Meldung bei jeder Änderung', 'Zeigt oben auf allen Seiten „Fenster geöffnet“ bzw. „Fenster geschlossen“.')}
-      ${sw('room.winWarn', 'Erinnerung bei langem Lüften in der Kälte', 'Meldung „Fenster ist noch offen“, wenn die Luft längst frisch ist.')}
-      ${segRow('room.winMin', 'Erinnern nach', '', [[10, '10 Min.'], [20, '20 Min.'], [30, '30 Min.'], [60, '1 Std.']])}
-      ${segRow('room.winTemp', 'Nur wenn es draußen kälter ist als', '', [[0, tl(0)], [5, tl(5)], [10, tl(10)], [15, tl(15)]])}
-      <div class="sub-h">Zweiter Raum</div>
-      ${sw('room2.on', 'Zweiten Raum überwachen', 'z. B. Schlafzimmer – eigene Karte, eigene Lüften-Meldung mit Raumnamen.')}
-      <div class="row" data-show="room2"><div class="rl"><b>Name</b></div><input class="txt" type="text" maxlength="30" data-path="room2.name" value="${esc(sh.room2.name)}"></div>
-      <div class="row" data-show="room2"><div class="rl"><b>CO₂</b></div><select class="sel wide" data-path="room2.co2" data-str data-cls="co2"></select></div>
-      <div class="row" data-show="room2"><div class="rl"><b>Luftfeuchtigkeit</b></div><select class="sel wide" data-path="room2.hum" data-str data-cls="humidity"></select></div>
-      <div class="row" data-show="room2"><div class="rl"><b>Temperatur</b></div><select class="sel wide" data-path="room2.temp" data-str data-cls="temperature"></select></div>
-      <div class="row" data-show="room2"><div class="rl"><b>Fenstersensor</b></div><select class="sel wide" data-path="room2.win" data-str data-cls="window"></select></div>` },
-    { id: 'sky', label: 'Himmel & Umwelt', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', html: () => `
-      <h3>Himmel &amp; Umwelt</h3>
-      <div class="hint-top">Diese Karten erscheinen in der rechten Spalte, wenn „Himmel &amp; Umwelt“ unter „Anzeige“ eingeschaltet ist.</div>
-      ${sw('extras.sun', 'Sonnenbogen', 'Auf- und Untergang, verbleibendes Tageslicht.')}
-      ${sw('extras.moon', 'Mondphase')}
-      ${sw('extras.uv', 'UV-Index')}
-      ${sw('extras.air', 'Luftqualität', 'Europäischer Luftqualitätsindex und Feinstaub (Open-Meteo, CAMS).')}
-      ${sw('extras.pollen', 'Pollenflug', 'Erle, Birke, Gräser, Beifuß, Ambrosia, Olive – nur in der jeweiligen Saison (Open-Meteo, CAMS).')}
-      ${sw('extras.flood', 'Pegelstand', 'Nächste Messstelle im Umkreis von 30 km (PEGELONLINE) – sinnvoll, wenn du an einem Fluss wohnst.')}
-      <div class="sub-h">Karten unter „Tipps &amp; Raumluft“</div>
-      ${sw('extras.activity', 'Joggen, Wäsche, Garten', 'Bestes Zeitfenster zum Laufen/Radfahren, für Wäsche draußen und Hinweis zum Gießen.')}
-      ${sw('extras.solar', 'Sonnenstunden', 'Sonnenscheindauer der nächsten Tage und Tipp für Waschmaschine/Spülmaschine (bei Solaranlage).')}
-      ${sw('extras.rainhist', 'Niederschlag', 'Regen der letzten 7 und der nächsten 7 Tage sowie die Werte der letzten 24 Stunden.')}
-      <div class="sub-h">Karten unter „Alltag &amp; Zuhause“</div>
-      <div class="hint-top">Dieses Panel muss unter „Anzeige“ eingeschaltet sein.</div>
-      ${sw('extras.dry', 'Wäsche-Trockenindex', 'Index von 0 bis 100 aus Luftfeuchte, Wind, Sonne und Regen – mit bester Zeit zum Aufhängen.')}
-      ${sw('extras.muggy', 'Luftgefühl (Schwüle)', 'Taupunkt und gefühlte Temperatur.')}
-      ${sw('extras.stars', 'Sternenhimmel', 'Wie klar ist es heute Nacht (Wolken und Mondlicht)?')}
-      ${sw('extras.heating', 'Heizungs-Tipp', 'Heute gegen morgen: wärmer, kälter oder normal.')}
-      ${sw('extras.chronik', 'Chronik &amp; Rekorde', 'Tagesrekorde, Mittel seit 2010 und Regen der letzten 30 Tage (Open-Meteo-Archiv).')}
-      ${sw('extras.home', 'Zuhause-Kacheln', 'Frei gewählte Home-Assistant-Werte, z. B. Stromverbrauch und Solarertrag (Auswahl unter „Home Assistant“).')}` },
+    { id: 'warn', label: 'Warnungen', icon: '<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/>', html: () => `
+      ${H3('Warnmeldung', 1)}
+      ${segRow('warnpop.sec', 'Warn-Pop-up sichtbar', 'So lange bleibt die Warnmeldung groß stehen, wenn du sie nicht schließt. Danach bleibt sie als Pille neben der Uhr.', [[15, '15 s'], [30, '30 s'], [60, '1 Min.'], [120, '2 Min.'], [300, '5 Min.']])}
+      <div class="row"><div class="rl"><b>Testwarnung</b><small>Zeigt 10 Sekunden lang eine Warnung der gewählten Stufe.</small></div></div>
+      <div class="seg" id="seg-test"><button type="button" data-lv="1"><i class="tdot" style="background:#ffd23f"></i>Stufe 1</button><button type="button" data-lv="2"><i class="tdot" style="background:#ff9f1c"></i>Stufe 2</button>
+        <button type="button" data-lv="3"><i class="tdot" style="background:#ff453a"></i>Stufe 3</button><button type="button" data-lv="4"><i class="tdot" style="background:#bf5af2"></i>Stufe 4</button></div>
+      ${H3('Gewitter-Fenster')}
+      ${sw('stormwin.on', 'Gewitter-Monitor bei Gewitterwarnung', 'Nach der Warnmeldung öffnet sich der Gewitter-Monitor (Radar, Blitze, Zellen) und schließt sich von selbst wieder.')}
+      ${nest('stormwin.on', `
+        ${segRow('stormwin.sec', 'Anzeigedauer', '', [[30, '30 s'], [60, '1 Min.'], [120, '2 Min.'], [180, '3 Min.']])}
+        ${sw('stormwin.rings', 'Entfernungsringe anzeigen', 'Gestrichelte Kreise bei 25, 50 und 100 km um deinen Ort.')}
+        <div class="row"><div class="rl"><b>Angezeigte Ebenen</b><small>Diese Karten liegen im Gewitter-Fenster übereinander. Antippen zum An-/Abwählen.</small></div></div>
+        <div class="swl">${SWL.map(([g, ks]) => `<div class="swl-g"><span>${g}</span>${ks.map(([k, l]) => `<button type="button" class="pill${swSel().includes(k) ? ' act' : ''}" data-swl="${k}">${l}</button>`).join('')}</div>`).join('')}</div>`)}
+      <div class="acts-row"><button type="button" class="pill" id="sw-test">⛈ Gewitter-Fenster testen</button></div>` },
     { id: 'night', label: 'Nacht & Zeitplan', icon: '<path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/>', html: () => `
-      <h3>Nachtmodus</h3>
+      ${H3('Nachtmodus', 1)}
       ${sw('night.on', 'Nachtmodus', 'Dunkelt die Anzeige zu festen Zeiten ab. Ein Antippen weckt sie für eine Minute.')}
       ${sw('night.auto', 'Nach Sonnenuntergang', 'Statt fester Uhrzeiten: ab 30 Minuten nach Sonnenuntergang bis 20 Minuten vor Sonnenaufgang.', 'night')}
       ${row('Von', '', hours('night.from', sh.night.from), 'night-fix')}
       ${row('Bis', '', hours('night.to', sh.night.to), 'night-fix')}
       ${segRow('night.mode', 'Stärke', 'Ein Browser kann den Monitor nicht ausschalten – „Schwarz“ zeigt ein schwarzes Bild (siehe README für echtes Ausschalten am Raspberry Pi).', [['dim', 'Abdunkeln'], ['black', 'Schwarz']], 'night')}
-      <h3 style="margin-top:34px">Zeitplan</h3>
+      ${H3('Ruhezustand')}
+      ${sw('idle.on', 'Uhr bei Inaktivität', 'Zeigt nach einigen Minuten ohne Berührung nur Uhrzeit, Temperatur und Wetter groß an.')}
+      ${segRow('idle.min', 'Nach', '', [[2, '2 Min.'], [5, '5 Min.'], [15, '15 Min.'], [30, '30 Min.']], 'idle')}
+      ${H3('Zeitplan')}
       ${sw('schedule.on', 'Anzeige nach Tageszeit wechseln', 'Zum Beispiel morgens die Stundenübersicht, tagsüber das Radar, abends die Außen-Seite.')}
       <div id="slots" data-show="sched"></div>` },
+    { id: 'pages', label: 'Seiten', icon: '<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', html: () => `
+      ${H3('Seitenleiste', 1)}
+      <div class="hint-top">Über die Leiste unten wechselst du zwischen den Seiten. Jede Seite lässt sich abschalten – ihre Einstellungen erscheinen direkt darunter.</div>
+      ${sw('pages.dock', 'Seitenleiste unten anzeigen', 'Ganz aus = Seitenwechsel nur noch über die Handy-Fernbedienung.')}
+      ${segRow('pages.hide', 'Leiste ausblenden nach', 'Ohne Berührung. Eine Berührung oder Mausbewegung blendet sie wieder ein.', [[0, 'nie'], [15, '15 Sek.'], [30, '30 Sek.'], [60, '1 Min.'], [120, '2 Min.']])}
+      ${segRow('pages.back', 'Zurück zum Wetter nach', 'Wenn niemand etwas berührt.', [[0, 'nie'], [2, '2 Min.'], [5, '5 Min.'], [15, '15 Min.'], [30, '30 Min.']])}
+      ${H3('Radar &amp; Karten')}
+      ${sw('pages.radar', 'Seite „Radar & Karten“ anzeigen', 'Radar mit bis zu 48 Stunden Rückblick, Warnungen, Blitze, Pollen, Stormtracking, Satellit, Vorhersagekarten. Kartenregion unter „Orte“.')}
+      ${H3('Zuhause')}
+      ${sw('pages.zuhause', 'Seite „Zuhause“ anzeigen', 'Kalender, Einkaufsliste, To-do, Pinnwand, Küchentimer.')}
+      ${nest('page:zuhause', `
+        <div class="hint-top">Kalender-Links (iCal / .ics): in Google Kalender unter „Einstellungen → Kalender integrieren → Geheime Adresse im iCal-Format“, bei iCloud/Nextcloud/Outlook entsprechend „Kalender teilen/veröffentlichen“.</div>
+        ${[0, 1].map((i) => `<div class="row"><div class="rl"><b>Kalender ${i + 1}</b></div><input class="txt" style="width:200px" placeholder="Name" maxlength="30" data-slot="home.cal.${i}.label" value="${esc(((sh.home.cal || [])[i] || {}).label || '')}"><input class="txt wide" placeholder="https://…/basic.ics" data-slot="home.cal.${i}.url" value="${esc(((sh.home.cal || [])[i] || {}).url || '')}"></div>`).join('')}
+        ${[0, 1, 2].map((i) => `<div class="row"><div class="rl"><b>Countdown ${i + 1}</b><small>z. B. Urlaub, Geburtstag</small></div><input class="txt" style="width:240px" placeholder="Name" maxlength="30" data-slot="home.countdowns.${i}.label" value="${esc(((sh.home.countdowns || [])[i] || {}).label || '')}"><input class="txt" type="date" data-slot="home.countdowns.${i}.date" value="${esc(((sh.home.countdowns || [])[i] || {}).date || '')}"></div>`).join('')}`)}
+      ${H3('Smart Home')}
+      ${sw('pages.smart', 'Seite „Smart Home“ anzeigen', 'Lichter & Szenen schalten, Wer ist zuhause, Türkamera, Musik.')}
+      ${nest('page:smart', `
+        <div class="hint-top">Alles kommt aus Home Assistant (HA_URL und HA_TOKEN müssen gesetzt sein).</div>
+        <div class="sub-h">Schalter, Szenen, Rollläden, Thermostate (bis 16)</div>
+        <div id="pk-controls" data-pk="smart.controls" data-domains="light,switch,input_boolean,fan,scene,script,cover,climate" data-max="16"></div>
+        <div class="sub-h">Personen</div>
+        <div id="pk-people" data-pk="smart.people" data-domains="person" data-max="6"></div>
+        <div class="sub-h">Geräte, die „fertig“ melden (Waschmaschine, Trockner … – Leistungssensor in Watt)</div>
+        <div id="pk-appliances" data-pk="smart.appliances" data-domains="sensor" data-max="4"></div>
+        <div class="row"><div class="rl"><b>Kamera</b><small>Wird auf der Smart-Home-Seite und bei Türklingel gezeigt.</small></div><select class="sel wide" data-path="smart.camera" data-str data-ents="camera"></select></div>
+        <div class="row"><div class="rl"><b>Türklingel</b><small>Binärsensor oder Ereignis. Beim Klingeln erscheint oben eine Meldung mit Kamerabild.</small></div><select class="sel wide" data-path="smart.doorbell" data-str data-ents="binary_sensor,event"></select></div>
+        <div class="row"><div class="rl"><b>Musik</b><small>Lautsprecher, dessen Titel angezeigt und gesteuert wird.</small></div><select class="sel wide" data-path="smart.media" data-str data-ents="media_player"></select></div>`)}
+      ${H3('Information')}
+      ${sw('pages.info', 'Seite „Information“ anzeigen', 'Nachrichten, Fußball, Strompreis.')}
+      ${nest('page:info', `
+        ${[0, 1, 2].map((i) => `<div class="row"><div class="rl"><b>Nachrichtenquelle ${i + 1}</b>${i ? '' : '<small>Leer = Tagesschau. Beliebiger RSS-Link.</small>'}</div><input class="txt" style="width:200px" placeholder="Name" maxlength="24" data-slot="info.feeds.${i}.label" value="${esc(((sh.info.feeds || [])[i] || {}).label || '')}"><input class="txt wide" placeholder="https://…/rss.xml" data-slot="info.feeds.${i}.url" value="${esc(((sh.info.feeds || [])[i] || {}).url || '')}"></div>`).join('')}
+        ${segRow('info.league', 'Liga', 'Daten von OpenLigaDB.', [['bl1', '1. Bundesliga'], ['bl2', '2. Bundesliga'], ['bl3', '3. Liga']])}
+        <div class="row"><div class="rl"><b>Lieblingsverein</b><small>Wird hervorgehoben, z. B. „Borussia Dortmund“.</small></div><input class="txt wide" maxlength="40" data-path="info.team" value="${esc(sh.info.team || '')}"></div>`)}
+      ${H3('Technik')}
+      ${sw('pages.technik', 'Seite „Technik“ anzeigen', 'Server, Docker, Netzwerk, Gäste-WLAN.')}
+      ${nest('page:technik', `
+        <div class="hint-top">Geräte im Netzwerk, die auf Erreichbarkeit geprüft werden (Router, Drucker, NAS …). Leer = Internet und Home Assistant.</div>
+        ${[0, 1, 2, 3].map((i) => `<div class="row"><div class="rl"><b>Gerät ${i + 1}</b></div><input class="txt" style="width:200px" placeholder="Name" maxlength="24" data-slot="tech.hosts.${i}.label" value="${esc(((sh.tech.hosts || [])[i] || {}).label || '')}"><input class="txt" style="width:230px" placeholder="192.168.1.1" data-slot="tech.hosts.${i}.host" value="${esc(((sh.tech.hosts || [])[i] || {}).host || '')}"><input class="txt" style="width:100px" type="number" min="1" max="65535" data-slot="tech.hosts.${i}.port" value="${esc(String(((sh.tech.hosts || [])[i] || {}).port || 443))}"></div>`).join('')}
+        <div class="hint-top">Gäste-WLAN-QR-Code: <code>WIFI_SSID</code> und <code>WIFI_PASS</code> in der docker-compose.yml.</div>`)}` },
+    { id: 'room', label: 'Raumluft & Fenster', icon: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M4 12h16"/>', html: () => `
+      ${H3('Raumluft (CO₂-Monitor)', 1)}
+      <div class="hint-top">Die Werte kommen aus Home Assistant. Ab dem Warnwert erscheint eine gelbe Meldung „Bitte lüften“, ab dem Alarmwert eine rote Meldung „Dringend lüften“ – auf jeder Seite des Monitors.</div>
+      ${sw('room.on', 'Raumluft überwachen', 'Zeigt außerdem eine Karte unter „Tipps & Raumluft“ und eine Anzeige auf der Seite „Außen“.')}
+      ${nest('room', `
+        ${sw('room.popup', 'Meldungen einblenden', 'Gelbe und rote Meldung als Fenster. „Verstanden“ blendet sie für 15 bzw. 5 Minuten aus.')}
+        ${segRow('room.warn', 'Gelbe Meldung ab', 'in ppm', [[800, '800'], [1000, '1000'], [1200, '1200']])}
+        ${segRow('room.alarm', 'Rote Meldung ab', 'in ppm', [[1400, '1400'], [1500, '1500'], [1800, '1800']])}
+        <div class="row"><div class="rl"><b>Name des Raums</b></div><input class="txt" type="text" maxlength="30" data-path="room.name" value="${esc(sh.room.name)}"></div>
+        <div class="row"><div class="rl"><b>CO₂</b></div><select class="sel wide" data-path="room.co2" data-str data-cls="co2"></select></div>
+        <div class="row"><div class="rl"><b>Luftfeuchtigkeit</b></div><select class="sel wide" data-path="room.hum" data-str data-cls="humidity"></select></div>
+        <div class="row"><div class="rl"><b>Temperatur</b><small>Leer = automatisch (Temperatursensor desselben Geräts).</small></div><select class="sel wide" data-path="room.temp" data-str data-cls="temperature"></select></div>`)}
+      ${H3('Fenster')}
+      <div class="row"><div class="rl"><b>Fenster- oder Kontaktsensor</b><small>Offenes Fenster unterdrückt die CO₂-Meldung und wird auf dem Monitor angezeigt.</small></div><select class="sel wide" data-path="room.win" data-str data-cls="window"></select></div>
+      ${sw('room.winInv', 'Zustand umkehren', 'Einschalten, falls „offen“ und „geschlossen“ vertauscht angezeigt werden.')}
+      ${sw('hints.window', 'Fenster-Hinweis unter der Temperatur', 'Zeigt, wenn das Fenster offen ist – und wenn die Luft frisch ist und es zugemacht werden kann.')}
+      ${sw('room.winNote', 'Meldung bei jeder Änderung', 'Zeigt oben auf allen Seiten „Fenster geöffnet“ bzw. „Fenster geschlossen“.')}
+      ${sw('room.winWarn', 'Erinnerung bei langem Lüften in der Kälte', 'Meldung „Fenster ist noch offen“, wenn die Luft längst frisch ist.')}
+      ${segRow('room.winMin', 'Erinnern nach', '', [[10, '10 Min.'], [20, '20 Min.'], [30, '30 Min.'], [60, '1 Std.']], 'winwarn')}
+      ${segRow('room.winTemp', 'Nur wenn es draußen kälter ist als', '', [[0, tl(0)], [5, tl(5)], [10, tl(10)], [15, tl(15)]], 'winwarn')}
+      ${H3('Zweiter Raum')}
+      ${sw('room2.on', 'Zweiten Raum überwachen', 'z. B. Schlafzimmer – eigene Karte, eigene Lüften-Meldung mit Raumnamen.')}
+      ${nest('room2', `
+        <div class="row"><div class="rl"><b>Name</b></div><input class="txt" type="text" maxlength="30" data-path="room2.name" value="${esc(sh.room2.name)}"></div>
+        <div class="row"><div class="rl"><b>CO₂</b></div><select class="sel wide" data-path="room2.co2" data-str data-cls="co2"></select></div>
+        <div class="row"><div class="rl"><b>Luftfeuchtigkeit</b></div><select class="sel wide" data-path="room2.hum" data-str data-cls="humidity"></select></div>
+        <div class="row"><div class="rl"><b>Temperatur</b></div><select class="sel wide" data-path="room2.temp" data-str data-cls="temperature"></select></div>
+        <div class="row"><div class="rl"><b>Fenstersensor</b></div><select class="sel wide" data-path="room2.win" data-str data-cls="window"></select></div>`)}` },
     { id: 'ha', label: 'Home Assistant', icon: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', html: () => `
-      <h3>Home Assistant</h3>
+      ${H3('Home Assistant', 1)}
+      <div class="hint-top">Verbindung über HA_URL und HA_TOKEN in der .env. Raumluft, Fenster und Smart-Home-Geräte wählst du unter „Raumluft &amp; Fenster“ bzw. „Seiten → Smart Home“.</div>
       ${sw('haNotify', 'Ereignisse an Home Assistant melden', 'Sendet <code>wettermonitor_warnung</code>, <code>wettermonitor_frost</code>, <code>wettermonitor_sturm</code> und <code>wettermonitor_hitze</code> als Ereignis, das du in Automationen nutzen kannst (z. B. Rollläden hoch bei Sturm).')}
-      <div class="sub-h">Sensoren für die Seite „Außen“</div>
-      <div class="hint-top">Der erste Sensor ist der Hauptwert. Bis zu 8 Sensoren. Ohne Auswahl gilt <code>HA_SENSORS</code> aus der docker-compose.yml.</div>
+      ${H3('Sensoren für die Seite „Außen“')}
+      <div class="hint-top">Der erste Sensor ist der Hauptwert. Bis zu 8 Sensoren. Ohne Auswahl gilt HA_SENSORS aus der .env.</div>
       <div id="ha-chosen"></div>
       <input class="search small" id="ha-q" type="search" placeholder="Sensor suchen (z. B. Temperatur, Luftdruck, Regen)" autocomplete="off" spellcheck="false">
       <div class="results" id="ha-list"><div class="hint">Lade Sensoren …</div></div>
-      <div class="sub-h">Kacheln für „Alltag &amp; Zuhause“ (z. B. Strom, Solar)</div>
-      <div class="hint-top">Bis zu 4 Sensoren, die groß als Kacheln erscheinen. Ohne Auswahl gilt <code>HA_TILES</code> aus der docker-compose.yml.</div>
+      ${H3('Kacheln für „Alltag &amp; Zuhause“')}
+      <div class="hint-top">Bis zu 4 Sensoren (z. B. Strom, Solar), die groß als Kacheln erscheinen. Ohne Auswahl gilt HA_TILES aus der .env.</div>
       <div id="tl-chosen"></div>
       <input class="search small" id="tl-q" type="search" placeholder="Sensor suchen (z. B. Leistung, Solar, Strom)" autocomplete="off" spellcheck="false">
       <div class="results" id="tl-list"><div class="hint">Lade Sensoren …</div></div>` },
     { id: 'push', label: 'Ansagen & Push', icon: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>', html: () => `
-      <h3>Sprachansage</h3>
+      ${H3('Sprachansage', 1)}
       <div class="hint-top">Der Monitor spricht kurz bei Unwetterwarnung, Regen in Kürze, schlechter Raumluft und offenem Fenster in der Kälte. Läuft über die Sprachausgabe des Browsers – am Raspberry Pi siehe README (Lautsprecher, <code>speech-dispatcher</code>).</div>
       ${sw('voice.on', 'Sprachansage einschalten', 'Gilt für alle Displays.')}
       <div class="acts-row"><button type="button" class="pill" id="voice-test">Ansage testen</button></div>
-      <h3 style="margin-top:34px">Push aufs Handy</h3>
+      ${H3('Push aufs Handy')}
       <div class="hint-top" id="push-st">Prüfe Einrichtung …</div>
       ${sw('push.on', 'Benachrichtigungen senden', 'Der Server schickt Meldungen an Home-Assistant-App und/oder Telegram, auch wenn kein Display an ist.')}
-      ${sw('push.warn', 'Wetterwarnungen (ab Stufe 2)', '', 'push')}
-      ${sw('push.rain', 'Regen in Kürze', '', 'push')}
-      ${sw('push.frost', 'Nachtfrost', 'Abends, wenn die Nacht unter 0 °C geht.', 'push')}
-      ${sw('push.window', 'Fenster zu lange offen bei Kälte', '', 'push')}
-      ${sw('push.co2', 'Raumluft dauerhaft schlecht', 'Wenn der Alarmwert länger als 10 Minuten überschritten ist.', 'push')}
-      ${sw('push.windowChange', 'Fenster geöffnet / geschlossen', 'Jede Änderung als Nachricht aufs Handy.', 'push')}
-      ${sw('push.door', 'Türklingel', '', 'push')}
-      ${sw('push.appliance', 'Gerät fertig (Waschmaschine …)', '', 'push')}
-      <div class="acts-row"><button type="button" class="pill" id="push-test">Testnachricht senden</button></div>
-      <h3 style="margin-top:34px">Meldungen oben testen</h3>
+      ${nest('push', `
+        ${sw('push.warn', 'Wetterwarnungen (ab Stufe 2)')}
+        ${sw('push.rain', 'Regen in Kürze')}
+        ${sw('push.frost', 'Nachtfrost', 'Abends, wenn die Nacht unter 0 °C geht.')}
+        ${sw('push.window', 'Fenster zu lange offen bei Kälte')}
+        ${sw('push.co2', 'Raumluft dauerhaft schlecht', 'Wenn der Alarmwert länger als 10 Minuten überschritten ist.')}
+        ${sw('push.windowChange', 'Fenster geöffnet / geschlossen', 'Jede Änderung als Nachricht aufs Handy.')}
+        ${sw('push.door', 'Türklingel')}
+        ${sw('push.appliance', 'Gerät fertig (Waschmaschine …)')}
+        <div class="acts-row"><button type="button" class="pill" id="push-test">Testnachricht senden</button></div>`)}
+      ${H3('Meldungen oben testen')}
       <div class="hint-top">Zeigt die Meldung kurz auf allen Displays (und spricht sie, wenn die Sprachansage an ist).</div>
       <div class="acts-row"><button type="button" class="pill" data-ntest="window-open">Fenster geöffnet</button><button type="button" class="pill" data-ntest="window-closed">Fenster geschlossen</button><button type="button" class="pill" data-ntest="door">Türklingel</button><button type="button" class="pill" data-ntest="done">Gerät fertig</button></div>` },
-    { id: 'pages', label: 'Seiten & Funktionen', icon: '<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', html: () => `
-      <h3>Seiten</h3>
-      <div class="hint-top">Der Monitor hat mehrere Seiten, zwischen denen du über die Leiste unten wechselst: Wetter, Zuhause, Smart Home, Information und Technik.</div>
-      ${sw('pages.dock', 'Seitenleiste unten anzeigen', 'Ganz aus = Seitenwechsel nur noch über die Handy-Fernbedienung.')}
-      ${segRow('pages.hide', 'Leiste ausblenden nach', 'Ohne Berührung. Eine Berührung oder Mausbewegung blendet sie wieder ein.', [[0, 'nie'], [15, '15 Sek.'], [30, '30 Sek.'], [60, '1 Min.'], [120, '2 Min.']])}
-      ${sw('pages.radar', 'Seite „Radar & Karten“', 'Radar mit 8 Stunden Rückblick, Warnungen, Blitze, Pollen, Stormtracking, Satellit, Vorhersagekarten.')}
-      ${sw('pages.zuhause', 'Seite „Zuhause“', 'Kalender, Einkaufsliste, To-do, Pinnwand, Küchentimer.')}
-      ${sw('pages.smart', 'Seite „Smart Home“', 'Lichter & Szenen schalten, Wer ist zuhause, Türkamera, Musik.')}
-      ${sw('pages.info', 'Seite „Information“', 'Nachrichten, Fußball, Strompreis.')}
-      ${sw('pages.technik', 'Seite „Technik“', 'Server, Docker, Netzwerk, Gäste-WLAN.')}
-      ${segRow('pages.back', 'Zurück zum Wetter nach', 'Wenn niemand etwas berührt.', [[0, 'nie'], [2, '2 Min.'], [5, '5 Min.'], [15, '15 Min.'], [30, '30 Min.']])}
-      <h3 style="margin-top:34px">Zuhause</h3>
-      <div class="hint-top">Kalender-Links (iCal / .ics): in Google Kalender unter „Einstellungen → Kalender integrieren → Geheime Adresse im iCal-Format“, bei iCloud/Nextcloud/Outlook entsprechend „Kalender teilen/veröffentlichen“.</div>
-      ${[0, 1].map((i) => `<div class="row"><div class="rl"><b>Kalender ${i + 1}</b></div><input class="txt" style="width:200px" placeholder="Name" maxlength="30" data-slot="home.cal.${i}.label" value="${esc(((sh.home.cal || [])[i] || {}).label || '')}"><input class="txt wide" placeholder="https://…/basic.ics" data-slot="home.cal.${i}.url" value="${esc(((sh.home.cal || [])[i] || {}).url || '')}"></div>`).join('')}
-      ${[0, 1, 2].map((i) => `<div class="row"><div class="rl"><b>Countdown ${i + 1}</b><small>z. B. Urlaub, Geburtstag</small></div><input class="txt" style="width:240px" placeholder="Name" maxlength="30" data-slot="home.countdowns.${i}.label" value="${esc(((sh.home.countdowns || [])[i] || {}).label || '')}"><input class="txt" type="date" data-slot="home.countdowns.${i}.date" value="${esc(((sh.home.countdowns || [])[i] || {}).date || '')}"></div>`).join('')}
-      <h3 style="margin-top:34px">Smart Home</h3>
-      <div class="hint-top">Alles kommt aus Home Assistant (HA_URL und HA_TOKEN müssen gesetzt sein).</div>
-      <div class="sub-h">Schalter, Szenen, Rollläden, Thermostate (bis 16)</div>
-      <div id="pk-controls" data-pk="smart.controls" data-domains="light,switch,input_boolean,fan,scene,script,cover,climate" data-max="16"></div>
-      <div class="sub-h">Personen</div>
-      <div id="pk-people" data-pk="smart.people" data-domains="person" data-max="6"></div>
-      <div class="sub-h">Geräte, die „fertig“ melden (Waschmaschine, Trockner … – Leistungssensor in Watt)</div>
-      <div id="pk-appliances" data-pk="smart.appliances" data-domains="sensor" data-max="4"></div>
-      <div class="row"><div class="rl"><b>Kamera</b><small>Wird auf der Smart-Home-Seite und bei Türklingel gezeigt.</small></div><select class="sel wide" data-path="smart.camera" data-str data-ents="camera"></select></div>
-      <div class="row"><div class="rl"><b>Türklingel</b><small>Binärsensor oder Ereignis. Beim Klingeln erscheint oben eine Meldung mit Kamerabild.</small></div><select class="sel wide" data-path="smart.doorbell" data-str data-ents="binary_sensor,event"></select></div>
-      <div class="row"><div class="rl"><b>Musik</b><small>Lautsprecher, dessen Titel angezeigt und gesteuert wird.</small></div><select class="sel wide" data-path="smart.media" data-str data-ents="media_player"></select></div>
-      <h3 style="margin-top:34px">Information</h3>
-      ${[0, 1, 2].map((i) => `<div class="row"><div class="rl"><b>Nachrichtenquelle ${i + 1}</b>${i ? '' : '<small>Leer = Tagesschau. Beliebiger RSS-Link.</small>'}</div><input class="txt" style="width:200px" placeholder="Name" maxlength="24" data-slot="info.feeds.${i}.label" value="${esc(((sh.info.feeds || [])[i] || {}).label || '')}"><input class="txt wide" placeholder="https://…/rss.xml" data-slot="info.feeds.${i}.url" value="${esc(((sh.info.feeds || [])[i] || {}).url || '')}"></div>`).join('')}
-      ${segRow('info.league', 'Liga', 'Daten von OpenLigaDB.', [['bl1', '1. Bundesliga'], ['bl2', '2. Bundesliga'], ['bl3', '3. Liga']])}
-      <div class="row"><div class="rl"><b>Lieblingsverein</b><small>Wird hervorgehoben, z. B. „Borussia Dortmund“.</small></div><input class="txt wide" maxlength="40" data-path="info.team" value="${esc(sh.info.team || '')}"></div>
-      <h3 style="margin-top:34px">Technik</h3>
-      <div class="hint-top">Geräte im Netzwerk, die auf der Technik-Seite auf Erreichbarkeit geprüft werden (Router, Drucker, NAS …). Leer = Internet und Home Assistant.</div>
-      ${[0, 1, 2, 3].map((i) => `<div class="row"><div class="rl"><b>Gerät ${i + 1}</b></div><input class="txt" style="width:200px" placeholder="Name" maxlength="24" data-slot="tech.hosts.${i}.label" value="${esc(((sh.tech.hosts || [])[i] || {}).label || '')}"><input class="txt" style="width:230px" placeholder="192.168.1.1" data-slot="tech.hosts.${i}.host" value="${esc(((sh.tech.hosts || [])[i] || {}).host || '')}"><input class="txt" style="width:100px" type="number" min="1" max="65535" data-slot="tech.hosts.${i}.port" value="${esc(String(((sh.tech.hosts || [])[i] || {}).port || 443))}"></div>`).join('')}
-      <div class="hint-top">Gäste-WLAN-QR-Code: <code>WIFI_SSID</code> und <code>WIFI_PASS</code> in der docker-compose.yml.</div>` },
-    { id: 'dev', label: 'Gerät & Design', icon: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>', html: () => `
-      <h3>Dieses Gerät</h3>
-      ${row('Design', 'Standard: bunter Himmel · Liquid Glass: Glas mit Randlicht · Graphit: ruhig und dunkel · Dramatisch: Gewitterhimmel, große zarte Schrift.', seg('data-local', 'theme', prefs.theme, [['standard', 'Standard'], ['liquid', 'Liquid Glass'], ['graphite', 'Graphit'], ['dramatic', 'Dramatisch']]))}
-      ${row('Leistung', '<span id="perf-hint"></span>', seg('data-local', 'perf', prefs.perf, [['high', 'Hoch'], ['mid', 'Ausgewogen'], ['low', 'Sparsam'], ['min', 'Minimal']]))}
-      <h3 style="margin-top:34px">Für alle Displays</h3>
-      ${sw('gestures', 'Wischen wechselt die Anzeige', 'Bei Touchbildschirm oder Maus: nach links oder rechts wischen.')}
-      ${sw('season', 'Jahreszeiten-Deko', 'Fallendes Laub im Herbst, Schnee im Winter, Blüten im April (wird bei „Sparsam“ reduziert, bei „Minimal“ abgeschaltet).')}
-      ${sw('idle.on', 'Uhr bei Inaktivität', 'Zeigt nach einigen Minuten ohne Berührung nur Uhrzeit, Temperatur und Wetter groß an.')}
-      ${segRow('idle.min', 'Nach', '', [[2, '2 Min.'], [5, '5 Min.'], [15, '15 Min.'], [30, '30 Min.']], 'idle')}
-      <div class="sub-h">Testwarnung (10 Sekunden)</div>
-      <div class="seg" id="seg-test"><button type="button" data-lv="1"><i class="tdot" style="background:#ffd23f"></i>Stufe 1</button><button type="button" data-lv="2"><i class="tdot" style="background:#ff9f1c"></i>Stufe 2</button>
-        <button type="button" data-lv="3"><i class="tdot" style="background:#ff453a"></i>Stufe 3</button><button type="button" data-lv="4"><i class="tdot" style="background:#bf5af2"></i>Stufe 4</button></div>
-      <div class="sub-h">Gewitter-Fenster</div>
-      ${sw('stormwin.on', 'Gewitter-Monitor bei Gewitterwarnung', 'Nach der Warnmeldung öffnet sich der Gewitter-Monitor (Radar, Blitze, Zellen, Ringe 25/50/100 km) und schließt sich von selbst wieder.')}
-      ${segRow('stormwin.sec', 'Anzeigedauer', '', [[30, '30 s'], [60, '1 Min.'], [120, '2 Min.'], [180, '3 Min.']], 'stormwin.on')}
-      ${sw('stormwin.rings', 'Entfernungsringe anzeigen', 'Gestrichelte Kreise bei 25, 50 und 100 km um deinen Ort.', 'stormwin.on')}
-      <div class="row"><div class="rl"><b>Angezeigte Ebenen</b><small>Diese Karten liegen im Gewitter-Fenster übereinander. Antippen zum An-/Abwählen.</small></div></div>
-      <div class="swl" data-show="stormwin.on">${SWL.map(([g, ks]) => `<div class="swl-g"><span>${g}</span>${ks.map(([k, l]) => `<button type="button" class="pill${swSel().includes(k) ? ' act' : ''}" data-swl="${k}">${l}</button>`).join('')}</div>`).join('')}</div>
-      ${segRow('warnpop.sec', 'Warn-Pop-up sichtbar', 'So lange bleibt die Warnmeldung stehen, wenn du sie nicht schließt.', [[15, '15 s'], [30, '30 s'], [60, '1 Min.'], [120, '2 Min.'], [300, '5 Min.']])}
-      <div class="acts-row"><button type="button" class="pill" id="sw-test">⛈ Gewitter-Fenster testen</button></div>
-      <div class="sub-h">Fernbedienung</div>
+    { id: 'dev', label: 'System', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', html: () => `
+      ${H3('Fernbedienung', 1)}
       <div class="hint-top">Mit dem Handy im selben WLAN öffnen: <b>${esc(location.origin)}/remote</b> – dort lassen sich Anzeige, Ort und Testwarnung steuern.</div>
-      <div class="sub-h">Sicherung &amp; Status</div>
-      <div class="acts-row"><button type="button" class="pill" id="bk-exp">Einstellungen exportieren</button><button type="button" class="pill" id="bk-imp">Einstellungen importieren</button><a class="pill" href="/status" target="_blank" rel="noopener">Status der Datenquellen</a><input type="file" id="bk-file" accept="application/json,.json" hidden></div>${window.WMAuth ? row('Passwortschutz', 'Aktiv – Änderungen brauchen das Passwort.', '<button type="button" class="pill" id="auth-lock">Jetzt sperren</button>') : ''}
+      ${H3('Sicherung &amp; Status')}
+      <div class="acts-row"><button type="button" class="pill" id="bk-exp">Einstellungen exportieren</button><button type="button" class="pill" id="bk-imp">Einstellungen importieren</button><a class="pill" href="/status" target="_blank" rel="noopener">Status der Datenquellen</a><input type="file" id="bk-file" accept="application/json,.json" hidden></div>
       <div class="hint-top" id="bk-msg">Die Sicherung enthält alle gemeinsamen Einstellungen (Orte, Anzeigen, Raumluft …), keine Zugangsdaten.</div>
-      <div class="hint-top">Design und Leistung gelten nur für dieses Gerät, alles andere für alle Displays.</div>` },
+      ${window.WMAuth ? H3('Passwortschutz') + row('Passwortschutz', 'Aktiv – Änderungen brauchen das Passwort.', '<button type="button" class="pill" id="auth-lock">Jetzt sperren</button>') : ''}
+      <div class="hint-top" style="margin-top:28px">Design und Leistung gelten nur für dieses Gerät, alles andere für alle Displays.</div>` },
   ];
 
   const PERF_TXT = { high: 'Alle Effekte – für PC, Tablet und starke Geräte.', mid: 'Weniger Regen und Schnee, keine Glas-Unschärfe.',
@@ -243,7 +261,7 @@
   function refreshVisibility() {
     document.querySelectorAll('#modal-body [data-show]').forEach((e) => {
       const k = e.dataset.show;
-      e.hidden = k === 'multi' ? sh.panels.length < 2 : k === 'night' ? !sh.night.on : k === 'night-fix' ? !sh.night.on || sh.night.auto : k === 'sched' ? !sh.schedule.on : k === 'locs' ? A.locList().length < 2 : k === 'rain' ? !sh.rainAlert.on : k === 'plants' ? !sh.plants.on : k === 'room' ? !sh.room.on : k === 'idle' ? !sh.idle.on : k === 'room2' ? !sh.room2.on : k === 'push' ? !sh.push.on : k === 'stormwin.on' ? !sh.stormwin.on : false;
+      e.hidden = k === 'multi' ? sh.panels.length < 2 : k === 'night' ? !sh.night.on : k === 'night-fix' ? !sh.night.on || sh.night.auto : k === 'sched' ? !sh.schedule.on : k === 'locs' ? A.locList().length < 2 : k === 'rain' ? !sh.rainAlert.on : k === 'plants' ? !sh.plants.on : k === 'room' ? !sh.room.on : k === 'idle' ? !sh.idle.on : k === 'room2' ? !sh.room2.on : k === 'push' ? !sh.push.on : k === 'stormwin.on' ? !sh.stormwin.on : k === 'winwarn' ? !sh.room.winWarn : k.startsWith('panel:') ? !sh.panels.includes(k.slice(6)) : k.startsWith('page:') ? !(sh.pages && sh.pages[k.slice(5)]) : false;
     });
   }
   const pHint = () => { const h = $('#perf-hint'); if (h) h.textContent = PERF_TXT[prefs.perf] || ''; };

@@ -479,6 +479,9 @@ html .modal-box.wide #modal-body{max-height:none;height:100%;overflow:hidden}
 .row .seg{flex:none;min-width:330px}
 .row .seg button{height:46px;font-size:19px;padding:0 12px}
 .sub-h{margin:30px 0 8px;font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;opacity:.55}
+.nest{margin:0 0 4px 22px;padding-left:22px;border-left:2px solid rgba(255,255,255,.1)}
+.nest[hidden]{display:none}
+.nest .row:first-child{border-top:0}
 .hint-top{font-size:17px;opacity:.65;margin:0 0 12px;line-height:1.45}
 .hint-top code,.rl code{font-family:ui-monospace,monospace;font-size:.9em;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:6px}
 .sw{flex:none;width:70px;height:42px;border-radius:21px;border:0;background:rgba(255,255,255,.2);position:relative;transition:background .3s;padding:0}
