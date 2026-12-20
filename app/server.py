@@ -73,7 +73,7 @@ US_RADAR_WMS = "https://nowcoast.noaa.gov/geoserver/weather_radar/ows"   # NOAA 
 US_RADAR_LAYER = "base_reflectivity_mosaic"
 
 UA = "Wettermonitor/1.0 (+self-hosted dashboard)"
-APP_VERSION = "1.4"
+APP_VERSION = "1.5"
 EXTRA_SCRIPT = os.environ.get("EXTRA_SCRIPT", "").strip()   # optional: zusätzliches Skript in jede Seite einbinden
 DEFAULT_LANG = (os.environ.get("WM_LANG") or "de").strip().lower()[:2]
 DEFAULT_UNITS = "imperial" if (os.environ.get("WM_UNITS") or "").strip().lower() in ("imperial", "us", "f") else "metric"   # Sprache der Oberfläche: de oder en
@@ -474,35 +474,105 @@ def _geo_query(query, country=None):
     return json.loads(http_get(url, timeout=8)[0]).get("results") or []
 
 
-def geocode(query):
-    """Ortssuche: zuerst in Deutschland (Postleitzahlen, Orte), danach weltweit als Ergänzung."""
-    query = query.strip()
-    found = []
-    try:
-        pref = "US" if maps.region() == "us" else "DE"     # Kartenregion Amerika: zuerst in den USA suchen (ZIP-Codes)
-    except Exception:
-        pref = "DE"
-    try:
-        found = _geo_query(query, pref)
-    except Exception:
-        found = []
-    is_plz = bool(re.fullmatch(r"\d{4,5}", query))
-    if not found or (not is_plz and len(found) < 3):
+# Postleitzahlen: Open-Meteo kennt viele (v. a. deutsche) PLZ nicht → zusätzlich OpenStreetMap/Nominatim.
+# Nominatim-Nutzungsregeln: eindeutiger User-Agent, höchstens 1 Anfrage/Sekunde, Ergebnisse zwischenspeichern.
+_NOM_UA = "Wettermonitor/%s (+https://github.com/samet04/wettermonitor)"
+_nom_lock = threading.Lock()
+_nom_last = [0.0]
+_PLZ_RE = re.compile(r"(?:[A-Za-z]{1,2}[- ]?)?(\d{2,3}[- ]?\d{2,3}|\d{3,6})")
+_EU_FIRST = ["DE", "AT", "CH", "NL", "BE", "LU", "FR", "IT", "PL", "CZ", "DK"]
+
+
+def _plz_query(query):
+    """Liefert die reine Postleitzahl, wenn die Eingabe eine ist (z. B. 45326, D-45326, 45-326)."""
+    m = _PLZ_RE.fullmatch(query.strip())
+    return m.group(1).replace(" ", "") if m else None
+
+
+def _nominatim_postcode(plz):
+    def fetch():
+        with _nom_lock:
+            wait = 1.05 - (time.time() - _nom_last[0])
+            if wait > 0:
+                time.sleep(wait)
+            _nom_last[0] = time.time()
+        q = {"postalcode": plz, "format": "jsonv2", "addressdetails": "1", "limit": "15",
+             "accept-language": ui_lang()}
+        url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(q)
+        return json.loads(http_get(url, timeout=8, headers={"User-Agent": _NOM_UA % APP_VERSION})[0]) or []
+    rows = cached(("nominatim", plz, ui_lang()), 30 * 86400, fetch)
+    out = []
+    for r in rows:
+        a = r.get("address") or {}
+        name = (a.get("city") or a.get("town") or a.get("village") or a.get("municipality")
+                or a.get("suburb") or a.get("county") or a.get("state"))
+        if not name:
+            continue
         try:
-            seen = {(r["latitude"], r["longitude"]) for r in found}
-            found += [r for r in _geo_query(query) if (r["latitude"], r["longitude"]) not in seen]
-        except Exception:
-            if not found:
-                raise
+            lat, lon = float(r["lat"]), float(r["lon"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        out.append({"name": name, "admin1": a.get("state") or a.get("region") or a.get("county"),
+                    "country": a.get("country"), "country_code": (a.get("country_code") or "").upper(),
+                    "postcodes": [a.get("postcode") or plz], "latitude": lat, "longitude": lon})
+    return out
+
+
+def geocode(query):
+    """Ortssuche. Postleitzahlen: Treffer aus allen Ländern, passend zur Kartenregion sortiert
+    (Europa: Deutschland zuerst, Amerika: USA zuerst). Ortsnamen: zuerst im bevorzugten Land, dann weltweit."""
+    query = query.strip()
+    try:
+        us = maps.region() == "us"      # Kartenregion Amerika: US-Orte/ZIP-Codes zuerst
+    except Exception:
+        us = False
+    pref = "US" if us else "DE"
+    order = ["US", "CA"] + _EU_FIRST if us else _EU_FIRST + ["US", "CA"]
+
+    def rank(r):
+        cc = r.get("country_code") or ""
+        return order.index(cc) if cc in order else len(order)
+
+    found, err = [], None
+    plz = _plz_query(query)
+    if plz:
+        # Alle Länder: Nominatim (vollständig) + Open-Meteo (Ergänzung), doppelte Orte zusammenfassen
+        digits = re.sub(r"\D", "", plz)
+        # Open-Meteo zuerst (bessere Ortsnamen, z. B. in den USA), Nominatim ergänzt fehlende Länder
+        for src in (lambda: _geo_query(plz), lambda: _nominatim_postcode(plz)):
+            try:
+                for r in src():
+                    if not any(re.sub(r"\D", "", c or "") == digits for c in (r.get("postcodes") or [])):
+                        continue        # nur exakt passende Postleitzahlen (nicht 10100 bei 1010)
+                    if all(abs(r["latitude"] - f["latitude"]) + abs(r["longitude"] - f["longitude"]) > 0.05
+                           or r.get("country_code") != f.get("country_code") for f in found):
+                        found.append(r)
+            except Exception as e:
+                err = e
+        found.sort(key=rank)
+    else:
+        try:
+            found = _geo_query(query, pref)
+        except Exception as e:
+            err = e
+        if len(found) < 3:
+            try:
+                seen = {(r["latitude"], r["longitude"]) for r in found}
+                found += [r for r in _geo_query(query) if (r["latitude"], r["longitude"]) not in seen]
+            except Exception as e:
+                err = e
+    if not found and err:
+        raise err
     out = []
     for r in found[:8]:
         parts = [r.get("admin1")]
         if r.get("country_code") != pref:
             parts.append(r.get("country"))
-        plz = (r.get("postcodes") or [None])[0]
+        codes = r.get("postcodes") or [None]
+        code = next((c for c in codes if plz and c and re.sub(r"\D", "", c) == re.sub(r"\D", "", plz)), codes[0])
         region = ", ".join(p for p in parts if p)
-        if plz and is_plz:
-            region = f"{plz} · {region}" if region else plz
+        if code and plz:
+            region = f"{code} · {region}" if region else code
         out.append({"name": r["name"], "region": region, "lat": r["latitude"], "lon": r["longitude"]})
     return out
 
@@ -896,6 +966,7 @@ SOURCES = {
     "api.open-meteo.com": "Wetter & Vorhersage (Open-Meteo)",
     "air-quality-api.open-meteo.com": "Luftqualität & Pollen (Open-Meteo)",
     "geocoding-api.open-meteo.com": "Ortssuche (Open-Meteo)",
+    "nominatim.openstreetmap.org": "Postleitzahlen-Suche (OpenStreetMap Nominatim)",
     "api.brightsky.dev": "Wetterwarnungen (Bright Sky / DWD)",
     "maps.dwd.de": "Regenradar (DWD)",
     "www.pegelonline.wsv.de": "Pegelstände (PEGELONLINE)",
