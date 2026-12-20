@@ -63,7 +63,7 @@ Or without Compose:
     docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
       -v wetter-data:/data -e TZ=Europe/Berlin ghcr.io/samet04/wettermonitor:latest
 
-**Update:** `docker compose pull && docker compose up -d` (or in the NAS Docker app: pull the image again and recreate the container). Settings stay in the data volume. Tags: `latest` (newest release) or a fixed version such as `1.4`.
+**Update:** `docker compose pull && docker compose up -d` (or in the NAS Docker app: pull the image again and recreate the container). Settings stay in the data volume. Tags: `latest` (newest release) or a fixed version such as `1.5`.
 
 On a NAS with a Docker app (UGREEN, Synology Container Manager, QNAP Container Station …): create a new project, paste the contents of `docker-compose.yml` and start it.
 
@@ -205,7 +205,7 @@ Maps in the America region:
 | Hazards | Lightning density, NWS warnings (tap for details), storm polygons (tornado, severe thunderstorm, flash flood), hurricanes | NOAA nowCOAST, NWS, Iowa Environmental Mesonet, NHC |
 | Forecast | Temperature, wind, pressure, rain 6 h, UV index | DWD ICON (global) |
 
-There is no nowcast and no storm-cell tracking for America (no free source); the thunderstorm mode uses radar, lightning, storm polygons and warnings instead. All US sources are free and need no API key. Location search prefers US places (including ZIP codes) in the America region.
+There is no nowcast and no storm-cell tracking for America (no free source); the thunderstorm mode uses radar, lightning, storm polygons and warnings instead. All US sources are free and need no API key. A postcode search shows matches from all countries; in the America region US places come first, otherwise German and European ones.
 
 ### Map cache, archive, consideration for the DWD
 
@@ -227,7 +227,7 @@ If a map service refuses requests or is down, preloading pauses automatically (1
 | What | Source |
 |---|---|
 | Weather | Open-Meteo (DWD ICON models, no API key) |
-| Location search | Open-Meteo Geocoding |
+| Location search | Open-Meteo Geocoding; postcodes additionally via OpenStreetMap Nominatim (all countries) |
 | Warnings | DWD via Bright Sky (`api.brightsky.dev/alerts`) |
 | Radar, weather maps | DWD GeoServer WMS `maps.dwd.de` |
 | Satellite | EUMETSAT EUMETView (`view.eumetsat.int`) |

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5 – 2026-12-20
+
+### Changed
+
+- **Settings reorganised.** Same options, clearer order: *Locations · Display & design · Weather page · Warnings · Night & schedule · Pages · Indoor air & window · Home Assistant · Announcements & push · System*. Cards for the right column now sit directly under their view, and each page's settings sit under its on/off switch – both only appear when switched on. Warning pop-up, test warning and the thunderstorm window have their own section; the idle clock moved to *Night & schedule*, the window hint to *Indoor air & window*.
+
+### Fixed
+
+- **Postcode search:** many German postcodes (e.g. 45326, 10115, 50667) were not found and only a US place with the same ZIP code appeared – even with the map region set to Europe. Postcodes are now also looked up via OpenStreetMap Nominatim, and matches from all countries are shown: German and European places first, or US places first in the America region.
+
 ## 1.4 – 2026-12-15
 
 ### Changed

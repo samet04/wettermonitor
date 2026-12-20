@@ -67,7 +67,7 @@ Oder ohne Compose:
     docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
       -v wetter-data:/data -e TZ=Europe/Berlin ghcr.io/samet04/wettermonitor:latest
 
-**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `1.4`.
+**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `1.5`.
 
 Auf einem NAS mit Docker-App (UGREEN, Synology Container Manager, QNAP Container Station …): neues Projekt anlegen, den Inhalt der `docker-compose.yml` einfügen und starten.
 
@@ -115,7 +115,7 @@ Einstellungen → Anzeige → **Einheiten**: *Metrisch (°C, mm)* oder *US (°F,
 | Was | Quelle |
 |---|---|
 | Wetter | Open-Meteo (DWD-ICON-Modelle, kein API-Key) |
-| Ortssuche | Open-Meteo Geocoding |
+| Ortssuche | Open-Meteo Geocoding; Postleitzahlen zusätzlich über OpenStreetMap Nominatim (alle Länder) |
 | Warnungen | DWD über Bright Sky (`api.brightsky.dev/alerts`) |
 | Radar | DWD GeoServer WMS `maps.dwd.de` (`Niederschlagsradar`, `Radar_wn-product_1x1km_ger`) |
 | Wetterkarten, Satellit | DWD GeoServer (`maps.dwd.de`), EUMETSAT EUMETView (`view.eumetsat.int`) |
@@ -147,7 +147,7 @@ Karten in der Region Amerika:
 | Gefahren | Blitzdichte, NWS-Warnungen (antippen für Details), Unwetter-Polygone (Tornado, schweres Gewitter, Sturzflut), Hurrikane | NOAA nowCOAST, NWS, Iowa Environmental Mesonet, NHC |
 | Vorhersage | Temperatur, Wind, Luftdruck, Regen 6 h, UV-Index | DWD ICON (global) |
 
-Für Amerika gibt es keinen Nowcast und kein Stormtracking mit Gewitterzellen (keine kostenlose Quelle); der Gewitter-Modus nutzt dort Radar, Blitze, Unwetter-Polygone und Warnungen. Alle US-Quellen sind kostenlos und brauchen keinen API-Key. Die Ortssuche bevorzugt in der Region Amerika Orte in den USA (auch ZIP-Codes).
+Für Amerika gibt es keinen Nowcast und kein Stormtracking mit Gewitterzellen (keine kostenlose Quelle); der Gewitter-Modus nutzt dort Radar, Blitze, Unwetter-Polygone und Warnungen. Alle US-Quellen sind kostenlos und brauchen keinen API-Key. Bei einer Postleitzahl zeigt die Ortssuche Treffer aus allen Ländern; in der Region Amerika stehen US-Orte oben, sonst deutsche und europäische.
 
 ## Lizenz
 
