@@ -1,5 +1,14 @@
 # Wettermonitor
 
+[![Release](https://img.shields.io/github/v/release/samet04/wettermonitor?label=Release&color=2f4a7a)](https://github.com/samet04/wettermonitor/releases/latest)
+[![Docker Pulls](https://img.shields.io/docker/pulls/sametazak/wettermonitor?label=Docker%20Pulls&logo=docker&logoColor=white&color=2f4a7a)](https://hub.docker.com/r/sametazak/wettermonitor)
+[![Image size](https://img.shields.io/docker/image-size/sametazak/wettermonitor/latest?label=Image&logo=docker&logoColor=white&color=2f4a7a)](https://hub.docker.com/r/sametazak/wettermonitor/tags)
+![Platforms](https://img.shields.io/badge/Platforms-amd64%20%7C%20arm64%20%7C%20armv7-2ea043)
+![Python](https://img.shields.io/badge/Python-stdlib%20only-3776AB?logo=python&logoColor=white)
+![Home Assistant](https://img.shields.io/badge/Home%20Assistant-optional-41BDF5?logo=homeassistant&logoColor=white)
+![Languages](https://img.shields.io/badge/Languages-DE%20%7C%20EN-1f6feb)
+[![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey)](LICENSE)
+
 🇬🇧 English · 🇩🇪 [Deutsch](README.de.md)
 
 A self-hosted weather dashboard for 16:9 displays (full screen, kiosk mode), built for a wall-mounted monitor or a Raspberry Pi. Animated illustrations for day, dusk, night and every kind of weather (clear, cloudy, fog, drizzle, rain, heavy rain, snow, thunderstorms), official DWD radar and warnings, EUMETSAT satellite imagery and an optional Home Assistant integration. Everything runs in one small Docker container: Python standard library on the server, plain JavaScript in the browser, no build step.

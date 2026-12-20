@@ -1,5 +1,14 @@
 # Wettermonitor
 
+[![Release](https://img.shields.io/github/v/release/samet04/wettermonitor?label=Release&color=2f4a7a)](https://github.com/samet04/wettermonitor/releases/latest)
+[![Docker Pulls](https://img.shields.io/docker/pulls/sametazak/wettermonitor?label=Docker%20Pulls&logo=docker&logoColor=white&color=2f4a7a)](https://hub.docker.com/r/sametazak/wettermonitor)
+[![Image size](https://img.shields.io/docker/image-size/sametazak/wettermonitor/latest?label=Image&logo=docker&logoColor=white&color=2f4a7a)](https://hub.docker.com/r/sametazak/wettermonitor/tags)
+![Platforms](https://img.shields.io/badge/Plattformen-amd64%20%7C%20arm64%20%7C%20armv7-2ea043)
+![Python](https://img.shields.io/badge/Python-nur%20Standardbibliothek-3776AB?logo=python&logoColor=white)
+![Home Assistant](https://img.shields.io/badge/Home%20Assistant-optional-41BDF5?logo=homeassistant&logoColor=white)
+![Languages](https://img.shields.io/badge/Sprachen-DE%20%7C%20EN-1f6feb)
+[![License](https://img.shields.io/badge/Lizenz-CC%20BY--NC--SA%204.0-lightgrey)](LICENSE)
+
 🇬🇧 [English](README.md) · 🇩🇪 Deutsch
 
 Minimalistischer Wettermonitor für 16:9-Displays (Vollbild, Kiosk). Animierte Illustrationen
