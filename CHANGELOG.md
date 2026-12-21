@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.6 – 2026-12-21
+
+Much smoother and more stable on phones and tablets (thanks to issue #1).
+
+### Fixed
+
+- **Phones drew the animated sky in 4K.** The particle layer used the full device pixel ratio and was rendered at up to 3840×2160 on phones – every frame. It is now limited to what the display needs and to the performance level (phones: about 1630×920). This was the main cause of stuttering and of mobile browsers closing or reloading the tab.
+- **Radar with 24/48 hours of history kept every image in memory.** In image mode the player loaded all time steps (up to ~580 images). It now thins out to a coarser time grid: at most 150 images on a PC and about 40 on phones and devices with little memory. In the thunderstorm and multiview modes, phones keep at most 24 images per layer.
+
+### Changed
+
+- **Automatic performance level:** as long as you have not chosen one yourself, phones and tablets start in *Economy*, devices with up to 4 CPU cores or 4 GB of memory (e.g. Raspberry Pi 4) in *Balanced*, everything else in *High*. The settings show “Chosen automatically for this device”; choosing a level yourself overrides it.
+- **Background tabs rest:** the animated sky stops drawing and the regular checks for settings and notices pause while the page is not visible – they catch up immediately when you return.
+
+Measured on a simulated phone (CPU slowed down 4×): weather page **8 → about 50 frames per second**, running CSS animations 197 → about 36, radar with 48 h history 577 → 33 images in memory.
+
 ## 1.5 – 2026-12-20
 
 ### Changed

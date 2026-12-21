@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 
 LABEL org.opencontainers.image.title="Wettermonitor" \
-      org.opencontainers.image.version="1.5" \
+      org.opencontainers.image.version="1.6" \
       org.opencontainers.image.source="https://github.com/samet04/wettermonitor" \
       org.opencontainers.image.licenses="CC-BY-NC-SA-4.0"
 

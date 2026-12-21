@@ -130,7 +130,7 @@ docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
 
 On a NAS with a Docker app (UGREEN, Synology Container Manager, QNAP Container Station …): search the registry for **`sametazak/wettermonitor`**, or create a new project and paste the contents of `docker-compose.yml`.
 
-**Update:** `docker compose pull && docker compose up -d` (or in the NAS Docker app: pull the image again and recreate the container). Settings stay in the data volume. Tags: `latest` (newest release) or a fixed version such as `1.5`.
+**Update:** `docker compose pull && docker compose up -d` (or in the NAS Docker app: pull the image again and recreate the container). Settings stay in the data volume. Tags: `latest` (newest release) or a fixed version such as `1.6`.
 
 ### Option B: build from source
 
@@ -225,7 +225,7 @@ Bar at the bottom: *Weather · Radar · Home · Smart Home · Information · Sys
 ### Designs, performance, phone
 
 - **Designs** (*Settings → Display & design*, per device): *Standard* (colourful sky), *Liquid Glass* (glass with edge light), *Graphite* (calm and dark, own layout) and *Dramatic* (stormy sky, large delicate type, own layout).
-- **Performance levels** *High / Balanced / Economy / Minimal* – use *Economy* on a Raspberry Pi 4. On weak hardware blur effects and particles are reduced automatically. Try them via the address: `?theme=liquid|graphite|dramatic`, `?perf=high|mid|low|min`.
+- **Performance levels** *High / Balanced / Economy / Minimal*. Until you choose one yourself, the level is picked automatically: phones and tablets start in *Economy*, devices with up to 4 cores or 4 GB (e.g. Raspberry Pi 4) in *Balanced*. On weak hardware blur effects and particles are reduced automatically. Try them via the address: `?theme=liquid|graphite|dramatic`, `?perf=high|mid|low|min`.
 - **Phone view**: the interface adapts automatically to screens up to 820 px wide (force with `?mobile=1` / `?mobile=0`).
 - The page scales a fixed 1920×1080 stage to any window and always stays 16:9.
 

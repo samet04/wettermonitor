@@ -134,7 +134,7 @@ docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
 
 Auf einem NAS mit Docker-App (UGREEN, Synology Container Manager, QNAP Container Station …): in der Registry nach **`sametazak/wettermonitor`** suchen oder ein neues Projekt anlegen und den Inhalt der `docker-compose.yml` einfügen.
 
-**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `1.5`.
+**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `1.6`.
 
 ### Variante B: selbst bauen
 
@@ -229,7 +229,7 @@ Leiste unten: *Wetter · Radar · Zuhause · Smart Home · Information · Techni
 ### Designs, Leistung, Handy
 
 - **Designs** (*Einstellungen → Anzeige & Design*, je Gerät): *Standard* (bunter Himmel), *Liquid Glass* (Glas mit Randlicht), *Graphit* (ruhig und dunkel, eigenes Layout) und *Dramatisch* (Gewitterhimmel, große zarte Schrift, eigenes Layout).
-- **Leistungsstufen** *Hoch / Ausgewogen / Sparsam / Minimal* – am Raspberry Pi 4 *Sparsam* wählen. Auf schwacher Hardware werden Unschärfe-Effekte und Partikel automatisch reduziert. Ausprobieren per Adresse: `?theme=liquid|graphite|dramatic`, `?perf=high|mid|low|min`.
+- **Leistungsstufen** *Hoch / Ausgewogen / Sparsam / Minimal*. Solange du keine selbst wählst, wird sie automatisch gesetzt: Handys und Tablets starten mit *Sparsam*, Geräte mit bis zu 4 Kernen oder 4 GB (z. B. Raspberry Pi 4) mit *Ausgewogen*. Auf schwacher Hardware werden Unschärfe-Effekte und Partikel automatisch reduziert. Ausprobieren per Adresse: `?theme=liquid|graphite|dramatic`, `?perf=high|mid|low|min`.
 - **Handy-Ansicht**: Die Oberfläche passt sich Bildschirmen bis 820 px Breite automatisch an (erzwingen mit `?mobile=1` / `?mobile=0`).
 - Die Seite skaliert eine feste 1920×1080-Bühne auf jedes Fenster und bleibt immer 16:9.
 

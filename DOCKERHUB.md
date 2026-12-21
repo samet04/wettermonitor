@@ -49,7 +49,7 @@ volumes:
 | Tag | Meaning |
 |---|---|
 | `latest` | newest release |
-| `1.5`, … | fixed version |
+| `1.6`, … | fixed version |
 
 Platforms: `linux/amd64`, `linux/arm64` (Raspberry Pi 4/5, ARM NAS), `linux/arm/v7` (older Raspberry Pi).
 
