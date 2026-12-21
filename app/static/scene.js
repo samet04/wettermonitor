@@ -238,8 +238,14 @@
   const drops = [], flakes = [], splashes = [];
   let bolt = null, nextBolt = 3, nextStar = 6, star = null, flashEl = $('#flash');
 
+  // Auflösung der Partikel-Fläche: nie mehr als nötig. Handys/Tablets zeichneten vorher bis 3840×2160 –
+  // das kostet viel Rechenleistung und Grafikspeicher (mobile Browser beenden den Tab dann einfach).
+  const RMAX = [2, 1.5, 1, .75];          // Hoch · Ausgewogen · Sparsam · Minimal
+  let lastS = 1;
   function resizeCanvas(s) {
-    const r = clamp(s * (window.devicePixelRatio || 1), .75, 2);
+    lastS = s;
+    const mob = document.documentElement.classList.contains('mob') || matchMedia('(pointer: coarse)').matches;
+    const r = Math.min(clamp(s * (window.devicePixelRatio || 1), .5, 2), RMAX[fx.level] || 2, mob ? .85 : 2);
     cv.width = Math.round(W * r); cv.height = Math.round(H * r);
     ctx.setTransform(r, 0, 0, r, 0, 0);
   }
@@ -289,6 +295,7 @@
   let last = 0, frames = 0, acc = 0, liteChecked = false;
   function loop(ts) {
     requestAnimationFrame(loop);
+    if (document.hidden) { last = ts; return; }      // Tab im Hintergrund: nichts zeichnen
     if (fx.level >= 3) { if (!fx.cleared) { ctx.clearRect(0, 0, W, H); fx.cleared = true; } last = ts; return; }   // Minimal: keine Partikel
     fx.cleared = false;
     if (fx.level === 2 && ts - last < 30) return;                                                              // Sparsam: ca. 30 Bilder/s
@@ -471,6 +478,7 @@
     [1, 2, 3].forEach((n) => h.toggle('perf-' + n, level >= n));
     h.toggle('lite', level >= 1 || fx.lite);
     fx.forced = level >= 1;
+    resizeCanvas(lastS);
   }
   /* Letzten Himmel merken und beim Seitenwechsel sofort wieder zeigen (kein Aufblitzen von „sonnig“) */
   const SKY_KEY = 'wm-sky', nowMin = () => Date.now() / 60000;

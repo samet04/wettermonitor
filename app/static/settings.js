@@ -238,8 +238,8 @@
       <div class="hint-top" style="margin-top:28px">Design und Leistung gelten nur für dieses Gerät, alles andere für alle Displays.</div>` },
   ];
 
-  const PERF_TXT = { high: 'Alle Effekte – für PC, Tablet und starke Geräte.', mid: 'Weniger Regen und Schnee, keine Glas-Unschärfe.',
-    low: 'Zusätzlich ruhige Wolken, 30 Bilder pro Sekunde – empfohlen für den Raspberry Pi 4.', min: 'Stehendes Bild ohne Animationen.' };
+  const PERF_TXT = { high: 'Alle Effekte – für PC und starke Geräte.', mid: 'Weniger Regen und Schnee, keine Glas-Unschärfe.',
+    low: 'Zusätzlich ruhige Wolken, 30 Bilder pro Sekunde – empfohlen für Handy, Tablet und Raspberry Pi 4.', min: 'Stehendes Bild ohne Animationen.' };
 
   let tab = 'loc';
 
@@ -264,7 +264,7 @@
       e.hidden = k === 'multi' ? sh.panels.length < 2 : k === 'night' ? !sh.night.on : k === 'night-fix' ? !sh.night.on || sh.night.auto : k === 'sched' ? !sh.schedule.on : k === 'locs' ? A.locList().length < 2 : k === 'rain' ? !sh.rainAlert.on : k === 'plants' ? !sh.plants.on : k === 'room' ? !sh.room.on : k === 'idle' ? !sh.idle.on : k === 'room2' ? !sh.room2.on : k === 'push' ? !sh.push.on : k === 'stormwin.on' ? !sh.stormwin.on : k === 'winwarn' ? !sh.room.winWarn : k.startsWith('panel:') ? !sh.panels.includes(k.slice(6)) : k.startsWith('page:') ? !(sh.pages && sh.pages[k.slice(5)]) : false;
     });
   }
-  const pHint = () => { const h = $('#perf-hint'); if (h) h.textContent = PERF_TXT[prefs.perf] || ''; };
+  const pHint = () => { const h = $('#perf-hint'); if (h) h.textContent = (PERF_TXT[prefs.perf] || '') + (window.WM_PERF_AUTO ? ' Automatisch für dieses Gerät gewählt.' : ''); };
 
   /* ───────── Öffnen ───────── */
   function open(start) {

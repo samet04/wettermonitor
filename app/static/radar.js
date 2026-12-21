@@ -74,6 +74,8 @@
   function progress() { const b = $('#rd-bar'); b.style.width = S.total && S.done < S.total ? Math.round(S.done / S.total * 100) + '%' : '0%'; $('#rd-load').classList.toggle('on', S.total > 0 && S.done < S.total); }
   const msg = (t) => { const m = $('#rd-msg'); m.hidden = !t; m.textContent = t || ''; };
 
+  // Handy/Tablet oder wenig Arbeitsspeicher: weniger Radarbilder gleichzeitig halten
+  const LOWMEM = document.documentElement.classList.contains('mob') || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 900) || (navigator.deviceMemory || 8) <= 4;
   const useTiles = () => !!(S.info && S.info.tile && (S.info.tile.always || cfg.sharp) && !S.archImg);
   async function selectLayer(key, keepT) {
     const info = meta.layers.find((l) => l.key === key) || meta.layers[0];
@@ -123,10 +125,17 @@
       if (gen !== S.gen) return;
     }
     const tl = useTiles() ? S.info.tile : null;
-    const cap = S.arch ? 96 : cfg.hours > 8 ? 150 : 48;      // bis 8 Std. höchstens 48 Schritte, 24/48 Std. bis 150 (im 10-/20-Minuten-Raster)
-    if (tl && fr.length > cap) {      // Kachel-Modus: höchstens 48 Zeitschritte – ab 4 Std. im 10-Minuten-Raster (der Server lädt genau diese Kacheln vor)
-      const gs = S.arch ? 15 : cfg.hours > 24 ? 20 : 10, g = fr.filter((f, i) => !f.t || i === fr.length - 1 || Math.floor(Date.parse(f.t) / 60000) % gs === 0);
-      fr = (g.length > 1 ? g : fr).slice(-cap);
+    // Wie viele Bilder gleichzeitig im Speicher liegen dürfen. Jedes Bild bleibt entpackt im Grafikspeicher –
+    // bei 24/48 Std. waren es im Bild-Modus bis zu ~580, was Handys zum Absturz bringt.
+    const cap = Math.min(S.arch ? 96 : tl ? (cfg.hours > 8 ? 150 : 48) : 150, LOWMEM ? 40 : 999);
+    if (fr.length > cap) {
+      // gröberes Zeitraster wählen (Kachel-Modus wie bisher 10/20 Min. – der Server lädt genau diese Kacheln vor)
+      const grids = tl ? [S.arch ? 15 : cfg.hours > 24 ? 20 : 10, 30, 60, 120] : [10, 15, 20, 30, 60, 120];
+      for (const gs of grids) {
+        const g = fr.filter((f, i) => !f.t || i === fr.length - 1 || Math.floor(Date.parse(f.t) / 60000) % gs === 0);
+        if (g.length > 1) { fr = g; if (g.length <= cap) break; }
+      }
+      fr = fr.slice(-cap);
     }
     S.list = fr; S.total = fr.length; S.done = 0; progress();
     if (tl) {
@@ -559,7 +568,9 @@
     const lastPast = Date.parse(fr[Math.min(Math.max(0, data.now), fr.length - 1)].t);
     const gs = cfg.hours > 24 ? 20 : cfg.hours > 8 ? 10 : 0;          // langer Verlauf: nur alle 10 bzw. 20 Minuten ein Bild
     const thin = (list) => (gs ? list.filter((f, i) => i === list.length - 1 || Math.floor(Date.parse(f.t) / 60000) % gs === 0) : list);
-    if (k === 'past' || k === 'sat' || k === 'nowcast') return thin(fr.filter((f) => Date.parse(f.t) >= lastPast - h - 60e3));
+    // Handy: je Ebene höchstens 24 Bilder (mehrere Ebenen liegen übereinander), gleichmäßig verteilt, das neueste bleibt
+    const fit = (list, n) => (LOWMEM && list.length > n ? list.filter((f, i) => i === list.length - 1 || (list.length - 1 - i) % Math.ceil(list.length / n) === 0) : list);
+    if (k === 'past' || k === 'sat' || k === 'nowcast') return fit(thin(fr.filter((f) => Date.parse(f.t) >= lastPast - h - 60e3)), 24);
     if (k === 'model') return fr.filter((f) => { const t = Date.parse(f.t); return t >= now - 3600e3 && t <= now + 12 * 3600e3; });
     return fr;     // day
   }

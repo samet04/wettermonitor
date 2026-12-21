@@ -38,6 +38,7 @@
       }
     } catch (e) { /* Server kurz weg */ }
   }
-  poll(); setInterval(poll, 3000);
+  poll(); setInterval(() => { if (!document.hidden) poll(); }, 3000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   window.Notice = { show: (title, text, kind, color, sec) => show({ id: 'l' + Date.now() + Math.random(), kind: kind || 'info', title, text, color, sec }) };
 })();

@@ -26,7 +26,7 @@
     return el;
   }
   function focused(el) { return el && el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT'; }
-  function loop(fn, sec) { const run = async () => { try { await fn(); } catch (e) { /* offline – letzte Anzeige bleibt */ } }; run(); setInterval(run, sec * 1000); }
+  function loop(fn, sec) { const run = async () => { try { await fn(); } catch (e) { /* offline – letzte Anzeige bleibt */ } }; run(); setInterval(() => { if (!document.hidden) run(); }, sec * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); }); }
   const setup = (what, env) => '<div class="empty">' + what + '<br><br><small>' + env + '</small></div>';
 
   /* ═══════════ ZUHAUSE ═══════════ */
@@ -131,7 +131,7 @@
       putIn(R, 'app', ap.length ? card('', 'Geräte', ap.map((a) => '<div class="run ' + (a.value > (a.watt || 10) ? 'on' : '') + '"><i></i><span>' + esc(a.name) + '</span><span style="margin-left:auto;opacity:.6;font-size:22px">' + (a.value != null ? (a.value > (a.watt || 10) ? 'läuft · ' + Math.round(a.value) + ' W' : 'bereit') : '–') + '</span></div>').join('')) : '');
     }
     loop(poll, 4);
-    setInterval(() => { const i = document.getElementById('camimg'); if (i) i.src = '/api/camera?t=' + Date.now(); }, 5000);
+    setInterval(() => { const i = document.getElementById('camimg'); if (i && !document.hidden) i.src = '/api/camera?t=' + Date.now(); }, 5000);
     grid.addEventListener('click', (e) => {
       const m = e.target.closest('[data-m]');
       if (m) return act(m.parentElement.dataset.mid, m.dataset.m);

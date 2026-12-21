@@ -34,11 +34,17 @@
   };
   const PERF = { high: 0, mid: 1, low: 2, min: 3 };
   const shared = clone(SH_DEF);
-  const prefs = { perf: 'high', theme: 'standard', view: shared.view, wind: shared.wind };   // prefs.view/wind spiegeln die gemeinsamen Werte (für details.js)
+  /* Leistungsstufe automatisch: Handys/Tablets und schwache Geräte starten sparsam (bis jemand selbst eine Stufe wählt) */
+  const autoPerf = () => {
+    const mem = navigator.deviceMemory || 8, cpu = navigator.hardwareConcurrency || 8;
+    const touch = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 900;
+    return touch || mem <= 2 || cpu <= 2 ? 'low' : mem <= 4 || cpu <= 4 ? 'mid' : 'high';
+  };
+  const prefs = { perf: autoPerf(), theme: 'standard', view: shared.view, wind: shared.wind };   // prefs.view/wind spiegeln die gemeinsamen Werte (für details.js)
   const urlLock = new Set();
   let oldPrefs = {};
   try { oldPrefs = JSON.parse(localStorage.getItem('wm-prefs') || '{}'); } catch (e) { /* ignorieren */ }
-  if (oldPrefs.perf in PERF) prefs.perf = oldPrefs.perf; else if (oldPrefs.anim === 'reduced') prefs.perf = 'mid';
+  if (oldPrefs.perf in PERF) prefs.perf = oldPrefs.perf; else if (oldPrefs.anim === 'reduced') prefs.perf = 'mid'; else window.WM_PERF_AUTO = true;
   if (['standard', 'liquid', 'graphite', 'dramatic'].includes(oldPrefs.theme)) prefs.theme = oldPrefs.theme;
   if (Q.get('anim') === 'reduced') prefs.perf = 'mid';
   if (Q.get('perf') in PERF) prefs.perf = Q.get('perf');
@@ -457,7 +463,7 @@
     if (k === 'theme' && !firstApply) { themeSwitch(() => { prefs[k] = val; saveLocal(); applyPrefs(); }); return; }
     prefs[k] = val; saveLocal(); applyPrefs();
   }
-  function setPref(k, val) { if (k === 'perf' || k === 'theme') setLocal(k, val); else pushShared({ [k]: val }); }
+  function setPref(k, val) { if (k === 'perf') window.WM_PERF_AUTO = false; if (k === 'perf' || k === 'theme') setLocal(k, val); else pushShared({ [k]: val }); }
   function setPanel(id, manual) {
     if (!PANELS.includes(id)) return;
     if (manual) holdUntil = Date.now() + 120e3;
@@ -559,7 +565,8 @@
       if (!first && j.cmd && j.cmd.id && j.cmd.id !== cmdId) { cmdId = j.cmd.id; runCmd(j.cmd); }
     } catch (e) { /* Server kurz nicht erreichbar – alte Werte behalten */ }
   }
-  setInterval(() => pullSettings(false), 5000);
+  setInterval(() => { if (!document.hidden) pullSettings(false); }, 5000);   // Tab im Hintergrund: Akku schonen
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pullSettings(false); });
 
   // Kacheln → Detailansicht
   ui.addEventListener('click', (e) => {

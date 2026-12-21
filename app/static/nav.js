@@ -72,6 +72,7 @@
     const fit = () => st.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080));
     addEventListener('resize', fit); fit();
   }
-  build(); pull(); setInterval(pull, 5000);
+  build(); pull(); setInterval(() => { if (!document.hidden) pull(); }, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
   window.Nav = { go, cur, cfg: () => cfg };
 })();
