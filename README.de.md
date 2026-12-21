@@ -17,6 +17,7 @@ Animierte Wetterszenen · offizielles Radar &amp; Warnungen für Europa und Amer
 <a href="LICENSE"><img alt="Lizenz" src="https://img.shields.io/badge/Lizenz-CC%20BY--NC--SA%204.0-lightgrey"></a>
 
 <p>
+<a href="https://samet04.github.io/wettermonitor/?lang=de"><b>🌐 Webseite</b></a> ·
 <a href="#-schnellstart"><b>Schnellstart</b></a> ·
 <a href="https://hub.docker.com/r/sametazak/wettermonitor">Docker Hub</a> ·
 <a href="https://github.com/samet04/wettermonitor/releases">Releases</a> ·
