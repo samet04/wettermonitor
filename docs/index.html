@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wettermonitor – selbst gehostetes Wetter-Dashboard</title>
+<meta name="description" content="Selbst gehostetes Wetter-Dashboard für Wandbildschirme, alte Tablets und den Raspberry Pi: animierte Wetterszenen, DWD-Radar und Warnungen, Home Assistant – ein kleiner Docker-Container.">
+<meta property="og:title" content="Wettermonitor">
+<meta property="og:description" content="Selbst gehostetes Wetter-Dashboard mit DWD-Radar, Warnungen, Satellit und Home Assistant – ein kleiner Docker-Container.">
+<meta property="og:image" content="https://samet04.github.io/wettermonitor/social-preview.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0a1120">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⛅%3C/text%3E%3C/svg%3E">
+<style>
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url(assets/inter.woff2) format('woff2')}
+:root{--bg:#0a1120;--bg2:#0e1729;--card:rgba(255,255,255,.035);--line:rgba(255,255,255,.08);--txt:#e8eef8;--mut:#93a1b8;--acc:#7cc4ff;--acc2:#3d8bfd;--r:16px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(1200px 600px at 75% -10%,rgba(61,139,253,.16),transparent 60%),radial-gradient(900px 500px at 0% 20%,rgba(124,196,255,.07),transparent 60%)}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+/* Navigation */
+nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(10,17,32,.72);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:60px}
+.logo{font-weight:650;font-size:17px;color:var(--txt);display:flex;gap:8px;align-items:center;margin-right:auto}.logo:hover{text-decoration:none}
+nav .links{display:flex;gap:22px;font-size:15px}nav .links a{color:var(--mut)}nav .links a:hover{color:var(--txt);text-decoration:none}
+.lang{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.lang button{background:none;border:0;color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:5px 11px;cursor:pointer}
+.lang button.on{background:rgba(255,255,255,.1);color:var(--txt)}
+/* Hero */
+.hero{padding:76px 0 40px;text-align:center}
+.hero h1{font-size:clamp(38px,6vw,64px);line-height:1.05;font-weight:200;letter-spacing:-.02em;margin:0 0 18px}
+.hero h1 b{font-weight:600}
+.hero p.lead{font-size:clamp(17px,2.1vw,20px);color:var(--mut);max-width:700px;margin:0 auto 30px}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:12px;font-weight:600;font-size:15px;border:1px solid var(--line);color:var(--txt);background:var(--card)}
+.btn:hover{text-decoration:none;background:rgba(255,255,255,.07)}
+.btn.pri{background:var(--acc2);border-color:var(--acc2);color:#fff}.btn.pri:hover{background:#2f7cf0}
+.btn svg{width:18px;height:18px}
+.badges{margin:26px 0 0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.badges img{height:20px}
+.shot{margin:46px auto 0;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.55);max-width:1000px}
+.shot img{display:block;width:100%;height:auto}
+/* Sections */
+section{padding:70px 0 10px}
+h2{font-size:30px;font-weight:300;letter-spacing:-.01em;margin:0 0 8px}
+.sub{color:var(--mut);margin:0 0 30px;max-width:720px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 20px 18px}
+.card .i{font-size:24px;line-height:1;margin-bottom:12px}
+.card h3{font-size:16px;font-weight:600;margin:0 0 6px}
+.card p{margin:0;color:var(--mut);font-size:14.5px;line-height:1.55}
+/* Gallery */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.gal figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:zoom-in;transition:transform .2s,border-color .2s}
+.gal figure:hover{transform:translateY(-2px);border-color:rgba(124,196,255,.35)}
+.gal img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.gal figcaption{padding:10px 14px;font-size:13.5px;color:var(--mut)}
+.gal figure.phone img{object-fit:contain;background:#05080f}
+#lb{position:fixed;inset:0;z-index:50;background:rgba(3,6,12,.92);display:none;align-items:center;justify-content:center;padding:4vh 4vw;cursor:zoom-out}
+#lb.on{display:flex}#lb img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+/* Install */
+.tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.tabs button{background:var(--card);border:1px solid var(--line);color:var(--mut);font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:10px;cursor:pointer}
+.tabs button.on{color:var(--txt);background:rgba(255,255,255,.09)}
+.code{position:relative;background:#060b16;border:1px solid var(--line);border-radius:14px;padding:18px 20px;overflow:auto}
+.code pre{margin:0;font:13.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cfe1ff;white-space:pre}
+.code .c{color:#6f7f99}
+.copy{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--mut);font:inherit;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:8px;cursor:pointer}
+.copy:hover{color:var(--txt)}
+.pane{display:none}.pane.on{display:block}
+.note{color:var(--mut);font-size:14.5px;margin:14px 0 0}
+.note code,.card code,.sub code{background:rgba(255,255,255,.07);padding:1px 6px;border-radius:6px;font-size:.92em}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:22px}
+.steps .card b{display:inline-flex;width:26px;height:26px;border-radius:50%;background:rgba(124,196,255,.15);color:var(--acc);align-items:center;justify-content:center;font-size:13px;margin-bottom:10px}
+/* Sources */
+.src{display:flex;flex-wrap:wrap;gap:8px}
+.src span{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 13px;font-size:13.5px;color:var(--mut)}
+footer{margin-top:80px;border-top:1px solid var(--line);padding:30px 0 40px;color:var(--mut);font-size:14px}
+footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
+footer a{color:var(--mut)}footer a:hover{color:var(--txt)}
+[data-en]{display:none}
+html[lang=en] [data-de]{display:none}html[lang=en] [data-en]{display:revert}
+@media (max-width:760px){nav .links{display:none}.hero{padding-top:48px}.gal{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="logo" href="#top">⛅ Wettermonitor</a>
+  <div class="links">
+    <a href="#features"><span data-de>Funktionen</span><span data-en>Features</span></a>
+    <a href="#screenshots">Screenshots</a>
+    <a href="#install"><span data-de>Installation</span><span data-en>Install</span></a>
+    <a href="https://github.com/samet04/wettermonitor">GitHub</a>
+  </div>
+  <div class="lang" role="group" aria-label="Sprache / Language"><button type="button" data-set="de">DE</button><button type="button" data-set="en">EN</button></div>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <h1><b>Wettermonitor</b><br><span data-de>Das Wetter an der Wand.</span><span data-en>Weather on your wall.</span></h1>
+  <p class="lead">
+    <span data-de>Selbst gehostetes Wetter-Dashboard für Wandbildschirme, alte Tablets und den Raspberry Pi – mit animierten Wetterszenen, offiziellem Radar und Warnungen und Home Assistant. Alles in einem kleinen Docker-Container.</span>
+    <span data-en>A self-hosted weather dashboard for wall displays, old tablets and the Raspberry Pi – with animated weather scenes, official radar and warnings, and Home Assistant. All in one small Docker container.</span>
+  </p>
+  <div class="btns">
+    <a class="btn pri" href="#install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg><span data-de>Installieren</span><span data-en>Install</span></a>
+    <a class="btn" href="https://github.com/samet04/wettermonitor"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.3 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>GitHub</a>
+    <a class="btn" href="https://hub.docker.com/r/sametazak/wettermonitor"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 4h2.6v2.4H13zM10 4h2.6v2.4H10zM10 7h2.6v2.4H10zM7 7h2.6v2.4H7zM13 7h2.6v2.4H13zM4 10h2.6v2.4H4zm3 0h2.6v2.4H7zm3 0h2.6v2.4H10zm3 0h2.6v2.4H13zm10.4.6c-.6-.4-1.9-.5-2.9-.3-.1-1-.7-1.9-1.7-2.6l-.6-.4-.4.6c-.5.8-.7 2-.6 3 0 .3.1.8.4 1.2-.5.3-1.5.4-1.7.4H.8l-.1.6c-.2 1.3 0 3 .9 4.3.9 1.2 2.4 1.9 4.4 1.9 4.3 0 7.5-2 9-6.2.6 0 1.9 0 2.6-1.3l.2-.4-.4-.3z"/></svg>Docker Hub</a>
+  </div>
+  <div class="badges">
+    <img alt="Release" src="https://img.shields.io/github/v/release/samet04/wettermonitor?label=Release&color=2f4a7a">
+    <img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/sametazak/wettermonitor?label=Docker%20Pulls&logo=docker&logoColor=white&color=2f4a7a">
+    <img alt="Platforms" src="https://img.shields.io/badge/amd64%20%7C%20arm64%20%7C%20armv7-2ea043">
+    <img alt="License" src="https://img.shields.io/badge/CC%20BY--NC--SA%204.0-555">
+  </div>
+  <div class="shot"><img data-src-de="screenshots/uebersicht.jpg" data-src-en="screenshots/en/overview.jpg" src="screenshots/uebersicht.jpg" alt="Wettermonitor" width="1600" height="900"></div>
+</div></header>
+
+<section id="features"><div class="wrap">
+  <h2><span data-de>Was er kann</span><span data-en>What it does</span></h2>
+  <p class="sub"><span data-de>Gebaut für einen Bildschirm, der den ganzen Tag läuft: auf einen Blick lesbar, ruhig im Hintergrund, laut, wenn es wichtig wird.</span><span data-en>Built for a screen that runs all day: readable at a glance, calm in the background, loud when it matters.</span></p>
+  <div class="grid">
+    <div class="card"><div class="i">🎨</div><h3 data-de>Animierte Wetterszenen</h3><h3 data-en>Animated weather scenes</h3><p data-de>Tag, Dämmerung, Nacht und jede Wetterlage – in vier Designs: Standard, Liquid Glass, Graphit und Dramatisch.</p><p data-en>Day, dusk, night and every kind of weather – in four designs: Standard, Liquid Glass, Graphite and Dramatic.</p></div>
+    <div class="card"><div class="i">📡</div><h3 data-de>Radar &amp; Karten</h3><h3 data-en>Radar &amp; maps</h3><p data-de>DWD-Radar bis 48 Stunden zurück, Nowcast, Blitze, Gewitterzellen, Satellit und Gewitter-Monitor.</p><p data-en>DWD radar up to 48 hours back, nowcast, lightning, storm cells, satellite and a thunderstorm monitor.</p></div>
+    <div class="card"><div class="i">⚠</div><h3 data-de>Offizielle Warnungen</h3><h3 data-en>Official warnings</h3><p data-de>DWD-Unwetterwarnungen mit großem Hinweis, Testmodus und auf Wunsch als Push aufs Handy.</p><p data-en>DWD severe weather warnings with a large notice, test mode and optional push to your phone.</p></div>
+    <div class="card"><div class="i">🌎</div><h3 data-de>Europa &amp; Amerika</h3><h3 data-en>Europe &amp; America</h3><p data-de>In Amerika mit NOAA-Radar, GOES-Satellit und NWS-Warnungen – alles kostenlos, ohne API-Schlüssel.</p><p data-en>In America with NOAA radar, GOES satellite and NWS warnings – all free, no API key.</p></div>
+    <div class="card"><div class="i">🏠</div><h3>Home Assistant</h3><p data-de>Außensensoren, CO₂-Monitor mit Lüften-Hinweis, Fenstersensoren, Smart-Home-Schalter und Türkamera.</p><p data-en>Outdoor sensors, CO₂ monitor with airing hints, window sensors, smart home switches and door camera.</p></div>
+    <div class="card"><div class="i">🔔</div><h3 data-de>Push &amp; Sprachansage</h3><h3 data-en>Push &amp; voice</h3><p data-de>Warnungen, Regen in Kürze, Frost, schlechte Raumluft – per Home-Assistant-App, Telegram oder ntfy.</p><p data-en>Warnings, rain soon, frost, poor indoor air – via the Home Assistant app, Telegram or ntfy.</p></div>
+    <div class="card"><div class="i">📄</div><h3 data-de>Weitere Seiten</h3><h3 data-en>More pages</h3><p data-de>Kalender, Einkaufsliste, Pinnwand, Nachrichten, Bundesliga, Strompreis und Systemstatus.</p><p data-en>Calendar, shopping list, notice board, news, Bundesliga, electricity price and system status.</p></div>
+    <div class="card"><div class="i">🐳</div><h3 data-de>Ein kleiner Container</h3><h3 data-en>One small container</h3><p data-de>≈ 42 MB für amd64, arm64 und armv7. Python-Standardbibliothek, reines JavaScript, optionaler Passwortschutz.</p><p data-en>≈ 42 MB for amd64, arm64 and armv7. Python standard library, plain JavaScript, optional password.</p></div>
+  </div>
+</div></section>
+
+<section id="screenshots"><div class="wrap">
+  <h2>Screenshots</h2>
+  <p class="sub"><span data-de>Zum Vergrößern antippen. Radar und Satellit zeigen echte Daten.</span><span data-en>Tap to enlarge. Radar and satellite show real data.</span></p>
+  <div class="gal" id="gal">
+    <figure><img loading="lazy" data-src-de="screenshots/sonnig.jpg" data-src-en="screenshots/en/sunny.jpg" alt=""><figcaption data-de>Design „Standard“, sonniger Tag</figcaption><figcaption data-en>“Standard” design, sunny day</figcaption></figure>
+    <figure><img loading="lazy" data-src-de="screenshots/gewitter-nacht.jpg" data-src-en="screenshots/en/storm-night.jpg" alt=""><figcaption data-de>Gewitter in der Nacht mit DWD-Warnung</figcaption><figcaption data-en>Thunderstorm at night with a DWD warning</figcaption></figure>
+    <figure><img loading="lazy" data-src-de="screenshots/radar.jpg" data-src-en="screenshots/radar.jpg" alt=""><figcaption data-de>Radar &amp; Karten</figcaption><figcaption data-en>Radar &amp; maps</figcaption></figure>
+    <figure><img loading="lazy" data-src-de="screenshots/design-dramatisch.jpg" data-src-en="screenshots/en/dramatic.jpg" alt=""><figcaption data-de>Design „Dramatisch“</figcaption><figcaption data-en>“Dramatic” design</figcaption></figure>
+    <figure><img loading="lazy" data-src-de="screenshots/liquid-woche.jpg" data-src-en="screenshots/en/liquid-week.jpg" alt=""><figcaption data-de>„Liquid Glass“ mit Wochenübersicht</figcaption><figcaption data-en>“Liquid Glass” with week overview</figcaption></figure>
+    <figure><img loading="lazy" data-src-de="screenshots/design-graphit.jpg" data-src-en="screenshots/en/graphite.jpg" alt=""><figcaption data-de>Design „Graphit“</figcaption><figcaption data-en>“Graphite” design</figcaption></figure>
+    <figure><img loading="lazy" data-src-de="screenshots/satellit.jpg" data-src-en="screenshots/satellit.jpg" alt=""><figcaption data-de>Satellit (EUMETSAT) in der Nacht</figcaption><figcaption data-en>Satellite (EUMETSAT) at night</figcaption></figure>
+    <figure><img loading="lazy" data-src-de="screenshots/aussen.jpg" data-src-en="screenshots/en/outdoor.jpg" alt=""><figcaption data-de>Außen &amp; Raumluft (Home Assistant)</figcaption><figcaption data-en>Outdoor &amp; indoor air (Home Assistant)</figcaption></figure>
+    <figure><img loading="lazy" data-src-de="screenshots/einstellungen-anzeige.jpg" data-src-en="screenshots/en/settings-display.jpg" alt=""><figcaption data-de>Einstellungen</figcaption><figcaption data-en>Settings</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2><span data-de>In zwei Minuten startklar</span><span data-en>Up and running in two minutes</span></h2>
+  <p class="sub"><span data-de>Du brauchst nur Docker – auf einem NAS, Raspberry Pi oder PC.</span><span data-en>All you need is Docker – on a NAS, Raspberry Pi or PC.</span></p>
+  <div class="tabs" id="tabs">
+    <button type="button" class="on" data-pane="compose">Docker Compose</button>
+    <button type="button" data-pane="run">docker run</button>
+    <button type="button" data-pane="nas">NAS</button>
+  </div>
+  <div class="pane on" id="p-compose"><div class="code"><button type="button" class="copy">Copy</button><pre>mkdir wettermonitor &amp;&amp; cd wettermonitor
+curl -O https://raw.githubusercontent.com/samet04/wettermonitor/main/docker-compose.yml
+docker compose up -d</pre></div></div>
+  <div class="pane" id="p-run"><div class="code"><button type="button" class="copy">Copy</button><pre>docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
+  -v wetter-data:/data -e TZ=Europe/Berlin sametazak/wettermonitor:latest</pre></div></div>
+  <div class="pane" id="p-nas"><div class="code"><button type="button" class="copy">Copy</button><pre>sametazak/wettermonitor:latest</pre></div>
+    <p class="note" data-de>In der Docker-App deines NAS (UGREEN, Synology Container Manager, QNAP Container Station …) nach diesem Image suchen, Port <code>8090 → 8080</code> und ein Volume für <code>/data</code> angeben – fertig.</p>
+    <p class="note" data-en>Search for this image in your NAS Docker app (UGREEN, Synology Container Manager, QNAP Container Station …), map port <code>8090 → 8080</code> and a volume for <code>/data</code> – done.</p></div>
+  <div class="steps">
+    <div class="card"><b>1</b><h3 data-de>Öffnen</h3><h3 data-en>Open</h3><p data-de><code>http://&lt;server&gt;:8090</code> im Browser öffnen, am Display mit F11 oder im Kiosk-Modus.</p><p data-en>Open <code>http://&lt;server&gt;:8090</code> in a browser, on the display with F11 or in kiosk mode.</p></div>
+    <div class="card"><b>2</b><h3 data-de>Ort wählen</h3><h3 data-en>Choose location</h3><p data-de>Zahnrad oben rechts → Orte → Stadt oder Postleitzahl eintippen.</p><p data-en>Gear icon at the top right → Locations → type a city or postcode.</p></div>
+    <div class="card"><b>3</b><h3 data-de>Anpassen</h3><h3 data-en>Customise</h3><p data-de>Design, Seiten, Home Assistant und Push in den Einstellungen – oder über die <a href="https://github.com/samet04/wettermonitor/blob/main/.env.example">.env</a>.</p><p data-en>Design, pages, Home Assistant and push in the settings – or via the <a href="https://github.com/samet04/wettermonitor/blob/main/.env.example">.env</a>.</p></div>
+  </div>
+  <p class="note"><span data-de>Aktualisieren: <code>docker compose pull &amp;&amp; docker compose up -d</code> – deine Einstellungen bleiben erhalten. Alles Weitere steht in der</span><span data-en>Update: <code>docker compose pull &amp;&amp; docker compose up -d</code> – your settings are kept. Everything else is in the</span> <a data-de href="https://github.com/samet04/wettermonitor/blob/main/README.de.md">Anleitung auf GitHub</a><a data-en href="https://github.com/samet04/wettermonitor#readme">guide on GitHub</a>.</p>
+</div></section>
+
+<section id="sources"><div class="wrap">
+  <h2><span data-de>Daten aus offiziellen Quellen</span><span data-en>Data from official sources</span></h2>
+  <p class="sub"><span data-de>Kostenlos und ohne API-Schlüssel – der Monitor zeigt die Quellenangaben an.</span><span data-en>Free and without API keys – the monitor shows the source credits.</span></p>
+  <div class="src"><span>Deutscher Wetterdienst</span><span>Open-Meteo</span><span>EUMETSAT</span><span>Bright Sky</span><span>NOAA</span><span>National Weather Service</span><span>NASA GIBS</span><span>Iowa Environmental Mesonet</span><span>PEGELONLINE</span><span>OpenStreetMap</span></div>
+</div></section>
+
+<footer><div class="wrap">
+  <div>⛅ Wettermonitor · <a href="https://github.com/samet04/wettermonitor/blob/main/LICENSE">CC BY-NC-SA 4.0</a> · <span data-de>frei für nicht kommerzielle Nutzung</span><span data-en>free for non-commercial use</span></div>
+  <div><a href="https://github.com/samet04/wettermonitor">GitHub</a> · <a href="https://hub.docker.com/r/sametazak/wettermonitor">Docker Hub</a> · <a href="https://github.com/samet04/wettermonitor/releases">Releases</a> · <a href="https://github.com/samet04/wettermonitor/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/samet04/wettermonitor/issues"><span data-de>Fehler melden</span><span data-en>Report a bug</span></a></div>
+</div></footer>
+
+<div id="lb" role="dialog" aria-modal="true"><img alt=""></div>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function setLang(l) {
+    root.lang = l;
+    document.querySelectorAll('[data-src-de]').forEach(function (img) { img.src = img.getAttribute('data-src-' + l); });
+    document.querySelectorAll('.lang button').forEach(function (b) { b.classList.toggle('on', b.dataset.set === l); });
+    document.title = l === 'en' ? 'Wettermonitor – self-hosted weather dashboard' : 'Wettermonitor – selbst gehostetes Wetter-Dashboard';
+    document.querySelectorAll('.copy').forEach(function (b) { b.textContent = l === 'en' ? 'Copy' : 'Kopieren'; });
+    try { localStorage.setItem('wm-lang', l); } catch (e) {}
+  }
+  var saved = null; try { saved = localStorage.getItem('wm-lang'); } catch (e) {}
+  var q = new URLSearchParams(location.search).get('lang');
+  setLang(q === 'en' || q === 'de' ? q : saved || (/^de\b/i.test(navigator.language || '') ? 'de' : 'en'));
+  document.querySelectorAll('.lang button').forEach(function (b) { b.onclick = function () { setLang(b.dataset.set); }; });
+
+  // Installations-Reiter
+  document.querySelectorAll('#tabs button').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      document.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + b.dataset.pane); });
+    };
+  });
+  // Kopieren
+  document.querySelectorAll('.copy').forEach(function (b) {
+    b.onclick = function () {
+      var t = b.parentNode.querySelector('pre').innerText;
+      var done = function () { var o = b.textContent; b.textContent = '✓'; setTimeout(function () { b.textContent = o; }, 1400); };
+      if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, function () {}); else { var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); done(); }
+    };
+  });
+  // Bild vergrößern
+  var lb = document.getElementById('lb'), lbi = lb.querySelector('img');
+  document.querySelectorAll('#gal figure, .shot').forEach(function (f) {
+    f.style.cursor = 'zoom-in';
+    f.onclick = function () { lbi.src = f.querySelector('img').src; lb.classList.add('on'); };
+  });
+  lb.onclick = function () { lb.classList.remove('on'); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lb.classList.remove('on'); });
+})();
+</script>
+</body>
+</html>
