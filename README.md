@@ -1,27 +1,81 @@
-# Wettermonitor
+<div align="center">
 
-[![Release](https://img.shields.io/github/v/release/samet04/wettermonitor?label=Release&color=2f4a7a)](https://github.com/samet04/wettermonitor/releases/latest)
-[![Docker Pulls](https://img.shields.io/docker/pulls/sametazak/wettermonitor?label=Docker%20Pulls&logo=docker&logoColor=white&color=2f4a7a)](https://hub.docker.com/r/sametazak/wettermonitor)
-[![Image size](https://img.shields.io/docker/image-size/sametazak/wettermonitor/latest?label=Image&logo=docker&logoColor=white&color=2f4a7a)](https://hub.docker.com/r/sametazak/wettermonitor/tags)
-![Platforms](https://img.shields.io/badge/Platforms-amd64%20%7C%20arm64%20%7C%20armv7-2ea043)
-![Python](https://img.shields.io/badge/Python-stdlib%20only-3776AB?logo=python&logoColor=white)
-![Home Assistant](https://img.shields.io/badge/Home%20Assistant-optional-41BDF5?logo=homeassistant&logoColor=white)
-![Languages](https://img.shields.io/badge/Languages-DE%20%7C%20EN-1f6feb)
-[![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey)](LICENSE)
+<img src="docs/screenshots/en/overview.jpg" alt="Wettermonitor – weather page with rain radar" width="820">
 
-🇬🇧 English · 🇩🇪 [Deutsch](README.de.md)
+<h1>⛅ Wettermonitor</h1>
 
-A self-hosted weather dashboard for 16:9 displays (full screen, kiosk mode), built for a wall-mounted monitor or a Raspberry Pi. Animated illustrations for day, dusk, night and every kind of weather (clear, cloudy, fog, drizzle, rain, heavy rain, snow, thunderstorms), official DWD radar and warnings, EUMETSAT satellite imagery and an optional Home Assistant integration. Everything runs in one small Docker container: Python standard library on the server, plain JavaScript in the browser, no build step.
+<p><b>A self-hosted weather dashboard for wall displays, old tablets and the Raspberry Pi.</b><br>
+Animated weather scenes · official radar &amp; warnings for Europe and America · Home Assistant · one small Docker container</p>
 
-The interface is available in **English and German** (see [Language](#language)). Radar and maps work for **Europe and America** (see [Map region](#map-region-europe-or-america)).
+<a href="https://github.com/samet04/wettermonitor/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/samet04/wettermonitor?label=Release&color=2f4a7a"></a>
+<a href="https://hub.docker.com/r/sametazak/wettermonitor"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/sametazak/wettermonitor?label=Docker%20Pulls&logo=docker&logoColor=white&color=2f4a7a"></a>
+<a href="https://hub.docker.com/r/sametazak/wettermonitor/tags"><img alt="Image size" src="https://img.shields.io/docker/image-size/sametazak/wettermonitor/latest?label=Image&logo=docker&logoColor=white&color=2f4a7a"></a>
+<img alt="Platforms" src="https://img.shields.io/badge/Platforms-amd64%20%7C%20arm64%20%7C%20armv7-2ea043">
+<img alt="Python" src="https://img.shields.io/badge/Python-stdlib%20only-3776AB?logo=python&logoColor=white">
+<img alt="Home Assistant" src="https://img.shields.io/badge/Home%20Assistant-optional-41BDF5?logo=homeassistant&logoColor=white">
+<img alt="Languages" src="https://img.shields.io/badge/Languages-DE%20%7C%20EN-1f6feb">
+<a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey"></a>
 
-![Wettermonitor – overview](docs/screenshots/en/overview.jpg)
+<p>
+<a href="#-quick-start"><b>Quick start</b></a> ·
+<a href="https://hub.docker.com/r/sametazak/wettermonitor">Docker Hub</a> ·
+<a href="https://github.com/samet04/wettermonitor/releases">Releases</a> ·
+<a href="CHANGELOG.md">Changelog</a> ·
+<a href="https://github.com/samet04/wettermonitor/issues">Report a bug</a> ·
+🇩🇪 <a href="README.de.md">Deutsch</a>
+</p>
+
+</div>
+
+---
+
+## 📑 Contents
+
+- [✨ Highlights](#-highlights)
+- [📸 Screenshots](#-screenshots)
+- [🚀 Quick start](#-quick-start)
+- [🔧 Configuration](#-configuration) – language, units, more options, storage
+- [🔒 Security](#-security)
+- [🧩 Features](#-features)
+- [🏠 Home Assistant](#-home-assistant)
+- [🔔 Notifications & voice](#-notifications--voice)
+- [📡 Radar & maps](#-radar--maps) – map region Europe / America, map cache
+- [🌐 Data sources](#-data-sources)
+- [🧪 Preview & demo mode](#-preview--demo-mode)
+- [📱 Android app & remote access](#-android-app--remote-access)
+- [🧰 Tech stack](#-tech-stack)
+- [🤝 Contributing](#-contributing)
+- [📝 License](#-license)
+- [🙏 Acknowledgements](#-acknowledgements)
+
+## ✨ Highlights
+
+- 🎨 **Animated weather scenes** for day, dusk and night and every kind of weather – four designs: *Standard*, *Liquid Glass*, *Graphite*, *Dramatic*
+- 🛰️ **Official data:** DWD radar and warnings, EUMETSAT satellite (Europe) · NOAA/NWS radar, GOES satellite and warnings (America)
+- ⛈️ **Radar & maps** with up to 48 hours of history, nowcast, lightning, storm tracking and a thunderstorm monitor
+- 🏠 **Home Assistant:** outdoor sensors, CO₂ monitor, window sensors, smart home switches, door camera, events for your automations
+- 🔔 **Push & voice:** warnings, rain soon, frost, poor indoor air – to your phone (HA app, Telegram, ntfy) or spoken
+- 📄 **More pages:** calendar, shopping list, notice board, news, Bundesliga, electricity price, system status
+- 🌍 **English and German**, metric or US units, phone view, remote control from your phone
+- 🐳 **One small container** (≈ 42 MB) for amd64, arm64 and armv7 – Python standard library, plain JavaScript, no build step
+
+## 📸 Screenshots
 
 <table>
 <tr>
 <td><img src="docs/screenshots/en/sunny.jpg" alt="Sunny day"><br><sub>Standard design, sunny day</sub></td>
 <td><img src="docs/screenshots/en/storm-night.jpg" alt="Thunderstorm at night"><br><sub>Thunderstorm at night with a DWD warning</sub></td>
 </tr>
+<tr>
+<td><img src="docs/screenshots/radar.jpg" alt="Radar & maps"><br><sub>Radar & maps: DWD precipitation radar (German UI, real data)</sub></td>
+<td><img src="docs/screenshots/en/dramatic.jpg" alt="Dramatic design"><br><sub>“Dramatic” design</sub></td>
+</tr>
+</table>
+
+<details>
+<summary><b>More screenshots</b> – designs, satellite, Home Assistant, settings, phone</summary>
+<br>
+<table>
 <tr>
 <td><img src="docs/screenshots/en/fog-hours.jpg" alt="Fog in the morning with hourly forecast"><br><sub>Morning fog, next 24 hours on the right</sub></td>
 <td><img src="docs/screenshots/en/liquid-week.jpg" alt="Liquid Glass design with week overview"><br><sub>“Liquid Glass” design with week overview</sub></td>
@@ -31,11 +85,7 @@ The interface is available in **English and German** (see [Language](#language))
 <td><img src="docs/screenshots/en/graphite-snow.jpg" alt="Graphite design with snow"><br><sub>“Graphite” in snowfall</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/en/dramatic.jpg" alt="Dramatic design"><br><sub>“Dramatic” design</sub></td>
 <td><img src="docs/screenshots/en/dramatic-evening.jpg" alt="Dramatic design in the evening"><br><sub>“Dramatic” in the evening, sky & environment</sub></td>
-</tr>
-<tr>
-<td><img src="docs/screenshots/radar.jpg" alt="Radar & maps"><br><sub>Radar & maps: DWD precipitation radar (German UI, real data)</sub></td>
 <td><img src="docs/screenshots/satellit.jpg" alt="Satellite image at night"><br><sub>Satellite (EUMETSAT GeoColour) at night (German UI, real data)</sub></td>
 </tr>
 <tr>
@@ -43,97 +93,125 @@ The interface is available in **English and German** (see [Language](#language))
 <td><img src="docs/screenshots/en/system.jpg" alt="System & network"><br><sub>System & network</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/en/settings-design.jpg" alt="Settings: device & design"><br><sub>Settings: design and performance per device</sub></td>
-<td><img src="docs/screenshots/en/settings-display.jpg" alt="Settings: display"><br><sub>Settings: language, view, units, right column</sub></td>
+<td><img src="docs/screenshots/en/settings-design.jpg" alt="Settings: display & design"><br><sub>Settings: language, units, design and performance</sub></td>
+<td><img src="docs/screenshots/en/settings-display.jpg" alt="Settings: weather page"><br><sub>Settings: weather page and right column</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/en/settings-sky.jpg" alt="Settings: sky & environment"><br><sub>Settings: sky & environment</sub></td>
+<td><img src="docs/screenshots/en/settings-sky.jpg" alt="Settings: cards of the right column"><br><sub>Settings: cards appear right below their view</sub></td>
 <td align="center"><img src="docs/screenshots/en/phone.jpg" alt="Phone view" width="200"><br><sub>Phone view</sub></td>
 </tr>
 </table>
+</details>
 
 <sub>The radar and satellite pictures show real data; all other pictures were taken in demo mode (`DEMO=1`) with test data.</sub>
 
-## Quick start
+## 🚀 Quick start
 
 Requirement: Docker with Compose v2 (2.24 or newer).
 
 ### Option A: ready-made image (recommended)
 
-Pre-built images for **amd64** (PC, Intel/AMD NAS), **arm64** (Raspberry Pi 4/5, ARM NAS) and **armv7** (older Raspberry Pi) are published on the GitHub Container Registry: `ghcr.io/samet04/wettermonitor`. Nothing has to be built.
+Pre-built images for **amd64** (PC, Intel/AMD NAS), **arm64** (Raspberry Pi 4/5, ARM NAS) and **armv7** (older Raspberry Pi) are published on [Docker Hub](https://hub.docker.com/r/sametazak/wettermonitor) (`sametazak/wettermonitor`) and the GitHub Container Registry (`ghcr.io/samet04/wettermonitor`). Nothing has to be built.
 
-    mkdir wettermonitor && cd wettermonitor
-    curl -O https://raw.githubusercontent.com/samet04/wettermonitor/main/docker-compose.yml
-    curl -o .env https://raw.githubusercontent.com/samet04/wettermonitor/main/.env.example   # optional, adjust settings
-    docker compose up -d
+```sh
+mkdir wettermonitor && cd wettermonitor
+curl -O https://raw.githubusercontent.com/samet04/wettermonitor/main/docker-compose.yml
+curl -o .env https://raw.githubusercontent.com/samet04/wettermonitor/main/.env.example   # optional, adjust settings
+docker compose up -d
+```
 
 Or without Compose:
 
-    docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
-      -v wetter-data:/data -e TZ=Europe/Berlin ghcr.io/samet04/wettermonitor:latest
+```sh
+docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
+  -v wetter-data:/data -e TZ=Europe/Berlin sametazak/wettermonitor:latest
+```
+
+On a NAS with a Docker app (UGREEN, Synology Container Manager, QNAP Container Station …): search the registry for **`sametazak/wettermonitor`**, or create a new project and paste the contents of `docker-compose.yml`.
 
 **Update:** `docker compose pull && docker compose up -d` (or in the NAS Docker app: pull the image again and recreate the container). Settings stay in the data volume. Tags: `latest` (newest release) or a fixed version such as `1.5`.
 
-On a NAS with a Docker app (UGREEN, Synology Container Manager, QNAP Container Station …): create a new project, paste the contents of `docker-compose.yml` and start it.
-
 ### Option B: build from source
 
-    git clone https://github.com/samet04/wettermonitor.git
-    cd wettermonitor
-    cp .env.example .env      # adjust settings (location, language, Home Assistant …) – optional
-    # in docker-compose.yml: comment out "image:" and enable "build: ."
-    docker compose up -d --build
+```sh
+git clone https://github.com/samet04/wettermonitor.git
+cd wettermonitor
+cp .env.example .env      # adjust settings (location, language, Home Assistant …) – optional
+# in docker-compose.yml: comment out "image:" and enable "build: ."
+docker compose up -d --build
+```
 
-Then open `http://<server>:8090` in a browser (on the display use F11 or kiosk mode).
-To change the location: gear icon at the top right → type a city or postcode → choose it. The location is stored in the data volume and applies to all displays.
+### First steps
 
-All environment options are listed, with comments, in **`.env.example`**. Credentials (Home Assistant token, Telegram, `API_TOKEN` …) belong only in your own `.env`, which is excluded from git (`.gitignore`). Without a `.env` the monitor starts with defaults (Berlin, German interface, no Home Assistant).
+Open `http://<server>:8090` in a browser (on the display use F11 or kiosk mode). To change the location: gear icon at the top right → **Locations** → type a city or postcode → choose it. The location is stored in the data volume and applies to all displays.
 
-Older Compose without `required: false`? Replace the two lines `path:` / `required:` in `docker-compose.yml` with `- .env` and create the `.env` file.
+## 🔧 Configuration
 
-## Language
+Almost everything can be changed in the monitor itself (gear icon). The settings are grouped into *Locations · Display & design · Weather page · Warnings · Night & schedule · Pages · Indoor air & window · Home Assistant · Announcements & push · System*. *Design* and *performance* apply to the current device only, everything else to all displays.
+
+All environment options are listed, with comments, in **[`.env.example`](.env.example)**. Credentials (Home Assistant token, Telegram, `API_TOKEN` …) belong only in your own `.env`, which is excluded from git (`.gitignore`). Without a `.env` the monitor starts with defaults (Berlin, German interface, no Home Assistant).
+
+<sub>Older Compose without `required: false`? Replace the two lines `path:` / `required:` in `docker-compose.yml` with `- .env` and create the `.env` file.</sub>
+
+### Language
 
 The interface comes in German (default) and English. Choose one of:
 
-- **Settings → Display → Language** – applies to all displays; the pages reload by themselves.
+- **Settings → Display & design → Language** – applies to all displays; the pages reload by themselves.
 - `WM_LANG=en` in the `.env` – default language for a fresh installation.
 - `?lang=en` (or `?lang=de`) appended to the address – for one device only, e.g. `http://<server>:8090/?lang=en`.
 
-Dates, times and numbers follow the language (e.g. “Friday 11 December”, “12.5 °C”). Push messages and voice announcements are sent in the chosen language. Text that comes from outside sources is shown as delivered: DWD warning texts (the DWD publishes in German), news headlines, calendar entries, football club names and the names of your Home Assistant devices. For an English voice on a Raspberry Pi install `espeak-ng` (see [Voice announcements](#voice-announcements)).
+Dates, times and numbers follow the language (e.g. “Friday 11 December”, “12.5 °C”). Push messages and voice announcements are sent in the chosen language. Text that comes from outside sources is shown as delivered: DWD warning texts (the DWD publishes in German), news headlines, calendar entries, football club names and the names of your Home Assistant devices. For an English voice on a Raspberry Pi install `espeak-ng` (see [Notifications & voice](#-notifications--voice)).
 
 The translation lives in `app/static/i18n/en.json` (German → English). Missing a word? Add a line there; the server picks up the change without a restart.
 
-## Units
+### Units
 
-Settings → Display → **Units**: *Metric (°C, mm)* or *US (°F, in)*; **Wind unit**: km/h, m/s, Beaufort, mph or knots. Alternatively `WM_UNITS=imperial` in the `.env`, or `?units=imperial` for one device. All values are converted for display only; the maps on the radar page keep the scales of their source (°C, mm). Home Assistant sensors are shown in the unit Home Assistant reports.
+Settings → Display & design → **Units**: *Metric (°C, mm)* or *US (°F, in)*; **Wind unit**: km/h, m/s, Beaufort, mph or knots. Alternatively `WM_UNITS=imperial` in the `.env`, or `?units=imperial` for one device. All values are converted for display only; the maps on the radar page keep the scales of their source (°C, mm). Home Assistant sensors are shown in the unit Home Assistant reports.
 
-## Security
+### More options
 
-- Made for your **home network**. Without a password, settings, lists and the debug page can be reached without logging in.
-- **Optional password:** set `WM_PASSWORD=…` in the `.env`. Viewing stays open for everyone; changing settings or locations and switching smart home devices then asks for the password once per device (“Remember on this device” keeps it for 30 days; *Settings → Device & design → Lock now* ends it). Five wrong attempts lock out for 5 minutes. The Android app or scripts can send `API_TOKEN` as `Authorization: Bearer …` instead. Forgot it? Change or remove `WM_PASSWORD` and restart the container.
+- **Calendar**: iCal links in the settings (*Pages → Home*) or `CAL_URLS="Family|https://…/basic.ics"`. Simple recurrences (daily/weekly/monthly/yearly) are supported.
+- **Network check** (System page): `NET_HOSTS=Router|192.168.1.1:80,NAS|192.168.1.20:5000`.
+- **Guest Wi-Fi QR code**: `WIFI_SSID`, `WIFI_PASS`, `WIFI_AUTH`.
+- **Docker status**: mount the socket read-only (commented line in `docker-compose.yml`).
+- **Switching the display off** on a Raspberry Pi (a browser can only show black): e.g. via cron `wlr-randr --output HDMI-A-1 --off` / `--on`.
+- **Extra script**: `EXTRA_SCRIPT=/static/my.js` is included in every page (e.g. a “back” button for a kiosk menu).
+
+### Storage
+
+Everything that is saved (settings, lists, `mapcache/`, `archive/`) lives in the Docker volume `wetter-data` and survives updates. Settings can be exported and imported under **Settings → System**.
+
+## 🔒 Security
+
+- Made for your **home network**. Without a password there is no login: anyone who can reach the page can change settings, lists and see the debug page.
+- **Optional password:** set `WM_PASSWORD=…` in the `.env`. Viewing stays open for everyone; changing settings or locations and switching smart home devices then asks for the password once per device (“Remember on this device” keeps it for 30 days; *Settings → System → Lock now* ends it). Five wrong attempts lock out for 5 minutes. The Android app or scripts can send `API_TOKEN` as `Authorization: Bearer …` instead. Forgot it? Change or remove `WM_PASSWORD` and restart the container.
 - Do not expose it to the internet unprotected. For access from outside (Android app, Cloudflare Tunnel or similar) set `API_TOKEN` – requests from outside the home network then need the token.
 - The Home Assistant token stays on the server and is never sent to a browser.
 - The container runs as a normal user (uid 10001), not as root. Mount the Docker socket only if you need it, and read-only.
 
-## Features
+## 🧩 Features
 
-**Weather page**
-- Current weather: temperature, feels-like, wind, humidity, chance of rain, the next three days. Tap a tile for details (day details with morning/midday/evening/night and hourly curve; wind, humidity and rain details).
+### Weather page
+
+- **Current weather**: temperature, feels-like, wind, humidity, chance of rain, the next three days. Tap a tile for details (day details with morning/midday/evening/night and hourly curve; wind, humidity and rain details).
 - **Right column**, rotating if several are on: rain radar (90 min history + 60 min nowcast), more days, next 24 hours, week overview (10 days), sky & environment, tips & indoor air, everyday & home.
 - **Hints below the temperature**: rain countdown (“Rain in approx. 25 min · lasts approx. 45 min”, from Open-Meteo 15-minute data), clothing and activity tips, comparison with yesterday, heating tip, measured vs. forecast (Home Assistant).
 - **Sky & environment**: sun arc, moon phase, UV index, air quality, pollen (in season), water level of the nearest gauge within 30 km (PEGELONLINE, Germany).
 - **Everyday & home**: laundry drying index, air feel (dew point), starry sky tonight, heating tip, history & records (daily record, average since 2010, last 30 days), Home Assistant tiles (e.g. solar, consumption).
-- **DWD warnings** (level 1 yellow to 4 purple): a new warning first appears as a large window, then shrinks to a pill next to the clock. Test any level under Settings → Device & design.
-- **Multiple locations**: main location plus up to 6 more, optionally rotating (30 s to 5 min).
+- **Official warnings** (DWD level 1 yellow to 4 purple, NWS in America): a new warning first appears as a large window, then shrinks to a pill next to the clock. Test any level under *Settings → Warnings*.
+- **Multiple locations**: main location plus up to 6 more, optionally rotating (30 s to 5 min). Search by name or postcode (all countries).
 - **Night mode & schedule**: dim or black at fixed times or after sunset; e.g. hourly view in the morning, radar during the day, outdoor page in the evening.
 - **Focus mode** (key `F`): only the current weather. **Idle clock** after a few minutes without touch. **Swipe gestures**, seasonal decoration.
 - **Offline display**: if the connection drops, the last data stays on screen with “As of HH:MM”.
 
-**More pages** (bar at the bottom: Weather · Radar · Home · Smart Home · Information · System). Each page can be turned off under Settings → Pages & features; after a set time without touch the monitor returns to the weather page.
+### More pages
+
+Bar at the bottom: *Weather · Radar · Home · Smart Home · Information · System*. Each page can be turned off under *Settings → Pages*; after a set time without touch the monitor returns to the weather page.
 
 | Page | Address | Content |
 |---|---|---|
-| Radar & maps | `/radar` | DWD radar up to 48 h back, nowcast, warnings, lightning, storm tracking, pollen, forecast maps, EUMETSAT satellite (Europe, up to 48 h), thunderstorm mode, multiview |
+| Radar & maps | `/radar` | Radar up to 48 h back, nowcast, warnings, lightning, storm tracking, pollen, forecast maps, satellite, thunderstorm mode, multiview |
 | Outdoor | `/aussen` | Outdoor sensors from Home Assistant with 24-hour curves, indoor air |
 | Home | `/zuhause` | Calendar (iCal links), shopping list, to-do, notice board (shown on all displays), kitchen timer, countdowns |
 | Smart Home | `/smart` | Switch lights, scenes, blinds and thermostats, who is home, door camera, music, “appliance running” |
@@ -141,34 +219,41 @@ Settings → Display → **Units**: *Metric (°C, mm)* or *US (°F, in)*; **Wind
 | System | `/technik` | CPU/RAM/temperature/storage, Docker containers, network check, guest Wi-Fi QR code |
 | Remote | `/remote` | Phone remote control: view, location, pages, night mode, test warning, reload displays |
 | Status | `/status` | Status of all data sources |
-| Map debug | `/debug` | Live view of map loading, cache and DWD requests |
+| Map debug | `/debug` | Live view of map loading, cache and map service requests |
 
-**Designs** (Settings → Device & design, per device): *Standard* (colourful sky), *Liquid Glass* (glass with edge light), *Graphite* (calm and dark, own layout) and *Dramatic* (stormy sky, large delicate type, own layout). Performance levels *High / Balanced / Economy / Minimal* – use *Economy* on a Raspberry Pi 4. Try them via the address: `?theme=liquid|graphite|dramatic`, `?perf=high|mid|low|min`.
+### Designs, performance, phone
 
-**Phone view**: the interface adapts automatically to screens up to 820 px wide (force with `?mobile=1` / `?mobile=0`).
+- **Designs** (*Settings → Display & design*, per device): *Standard* (colourful sky), *Liquid Glass* (glass with edge light), *Graphite* (calm and dark, own layout) and *Dramatic* (stormy sky, large delicate type, own layout).
+- **Performance levels** *High / Balanced / Economy / Minimal* – use *Economy* on a Raspberry Pi 4. On weak hardware blur effects and particles are reduced automatically. Try them via the address: `?theme=liquid|graphite|dramatic`, `?perf=high|mid|low|min`.
+- **Phone view**: the interface adapts automatically to screens up to 820 px wide (force with `?mobile=1` / `?mobile=0`).
+- The page scales a fixed 1920×1080 stage to any window and always stays 16:9.
 
-## Home Assistant (optional)
+## 🏠 Home Assistant
 
-Set `HA_URL` and `HA_TOKEN` (long-lived access token: HA → Profile → Security) in the `.env`. Then choose sensors directly in the settings menu:
+Optional. Set `HA_URL` and `HA_TOKEN` (long-lived access token: HA → Profile → Security) in the `.env`. Then choose sensors directly in the settings:
 
 - **Outdoor page**: up to 8 sensors (`HA_SENSORS=entity_id|Name,…` as an alternative); the first one is the main value.
 - **Indoor air (CO₂ monitor)**: CO₂, humidity, temperature and window sensor (`ROOM_CO2`, `ROOM_HUM`, `ROOM_TEMP`, `ROOM_WINDOW`). From 1000 ppm a yellow “Please air the room” notice appears, from 1500 ppm a red one, with an airing tip matching the outdoor temperature. A second room can be added.
 - **Window sensor**: notices “Window opened / closed”, “Window is still open” in the cold, “window can be closed” once the air is fresh.
 - **Home tiles** (`HA_TILES`), **Smart Home** devices, **doorbell** with camera image, **appliance done** (washing machine via power sensor).
-- **Events to Home Assistant** (optional): `wettermonitor_warnung`, `wettermonitor_frost`, `wettermonitor_sturm`, `wettermonitor_hitze`, plus the sensors `sensor.wettermonitor_temperatur`, `_boeen`, `_regen_in_min`, `_warnstufe`. Example automation:
+- **Events to Home Assistant** (optional): `wettermonitor_warnung`, `wettermonitor_frost`, `wettermonitor_sturm`, `wettermonitor_hitze`, plus the sensors `sensor.wettermonitor_temperatur`, `_boeen`, `_regen_in_min`, `_warnstufe`.
 
-  ```yaml
-  trigger:
-    - platform: event
-      event_type: wettermonitor_sturm
-  action:
-    - service: cover.open_cover
-      target: { entity_id: cover.living_room }
-  ```
+<details>
+<summary>Example automation: open the blinds on a storm warning</summary>
 
-## Notifications
+```yaml
+trigger:
+  - platform: event
+    event_type: wettermonitor_sturm
+action:
+  - service: cover.open_cover
+    target: { entity_id: cover.living_room }
+```
+</details>
 
-**Push to your phone** (works even when no display is on). Targets in the `.env`, switches under Settings → Announcements & push:
+## 🔔 Notifications & voice
+
+**Push to your phone** (works even when no display is on). Targets in the `.env`, switches under *Settings → Announcements & push*:
 
 ```sh
 HA_NOTIFY=notify.mobile_app_your_phone   # Home Assistant app service
@@ -181,33 +266,29 @@ NTFY_URL=https://ntfy.sh/a-long-secret-topic
 
 Notified events: weather warning from level 2, rain in 15 minutes, night frost, window open too long in the cold, CO₂ above the alarm level for more than 10 minutes (each once per event). “Send test message” checks the setup.
 
-### Voice announcements
-
-Settings → Announcements & push. Uses the browser's speech output (Chromium). On a Raspberry Pi:
+**Voice announcements** use the browser's speech output (Chromium). The monitor speaks on new severe weather warnings, rain soon, poor indoor air and an open window in the cold (each announcement at most every 15–60 minutes). On a Raspberry Pi:
 
 ```bash
 sudo apt install speech-dispatcher espeak-ng
 ```
 
-and start Chromium with `--autoplay-policy=no-user-gesture-required`. The monitor speaks on new severe weather warnings, rain soon, poor indoor air and an open window in the cold (each announcement at most every 15–60 minutes).
+and start Chromium with `--autoplay-policy=no-user-gesture-required`.
 
-## Radar & maps
+## 📡 Radar & maps
 
-- Timeline with scrubber, history 1 / 3 / 8 / 24 / 48 h (DWD radar, NEXRAD and satellite up to 48 h; for 24/48 h the player shows one image every 10/20 minutes), speed 1×–8×, opacity, space bar and arrow keys, full screen (`F`), auto-update every minute.
+- Timeline with scrubber, history 1 / 3 / 8 / 24 / 48 h (radar and satellite up to 48 h; for 24/48 h the player shows one image every 10/20 minutes), speed 1×–8×, opacity, space bar and arrow keys, full screen (`F`), auto-update every minute.
 - **Maps**: precipitation radar, radar + nowcast, RADOLAN, lightning, warnings (tap for all warnings at that spot), storm tracking (cells, track, forecast cone; tap for cell data such as hail probability), pollen, UV, temperature, wind, pressure, rain amount, feels-like and more. **Satellite** (EUMETSAT): GeoColour, true colour, infrared, cloud type, fog, thunderstorm RGB, air masses, water vapour, rapid scan, rain rate, lightning, snow, dust, volcanic ash, fires.
 - **Fast / Sharp**: one image from the server cache, or sharp tiles that stay crisp when you zoom in.
 - **Thunderstorm mode** (several maps stacked on one timeline, distance rings 25/50/100 km) and **Multiview** (2 or 4 maps side by side).
-- **Thunderstorm window**: on a thunderstorm warning the weather page opens the thunderstorm monitor for a set time.
+- **Thunderstorm window**: on a thunderstorm warning the weather page opens the thunderstorm monitor for a set time (*Settings → Warnings*).
 - **Choose maps**: hide maps you don't need; they are then no longer preloaded.
-- The DWD maps cover Germany; satellite images cover Europe. Warnings, radar and storm tracking are only available for Germany.
+- The DWD maps cover Germany; satellite images cover Europe. In Europe, warnings, radar and storm tracking are only available for Germany.
 
 ### Map region: Europe or America
 
-Settings → Locations → **Map region** switches the radar page between *Europe* (DWD, EUMETSAT) and *America* (free US sources). *Automatic* (default) follows the main location: west of 30° W means America. You can also set `WM_REGION=us` in the `.env`. The radar and warnings on the weather page always use the source matching the location shown, so a rotating US location gets US radar and NWS warnings even in Europe mode.
+*Settings → Locations → **Map region*** switches the radar page between *Europe* (DWD, EUMETSAT) and *America* (free US sources). *Automatic* (default) follows the main location: west of 30° W means America. You can also set `WM_REGION=us` in the `.env`. The radar and warnings on the weather page always use the source matching the location shown, so a rotating US location gets US radar and NWS warnings even in Europe mode.
 
-Maps in the America region:
-
-| Group | Maps | Source |
+| Group | Maps in the America region | Source |
 |---|---|---|
 | Radar | Radar (MRMS mosaic, ~7 h history), NEXRAD (48 h), measured rain 1 h / 24 h / 72 h | NOAA nowCOAST, Iowa Environmental Mesonet |
 | Satellite | GeoColor East & West, air mass (NASA GIBS, ~1–2 h delay); infrared, visible, water vapour, shortwave, snow/ice (GOES, every 5 min) | NASA GIBS, NOAA nowCOAST |
@@ -216,7 +297,9 @@ Maps in the America region:
 
 There is no nowcast and no storm-cell tracking for America (no free source); the thunderstorm mode uses radar, lightning, storm polygons and warnings instead. All US sources are free and need no API key. A postcode search shows matches from all countries; in the America region US places come first, otherwise German and European ones.
 
-### Map cache, archive, consideration for the DWD
+<details>
+<summary><b>Map cache, archive and consideration for the map services</b></summary>
+<br>
 
 The server loads map images, caches them in memory and on disk (`/data/mapcache`) and shares them between all displays. To go easy on the services, tile preloading and the archive are **off** by default:
 
@@ -230,8 +313,9 @@ The server loads map images, caches them in memory and on disk (`/data/mapcache`
 | `MAP_WAIT_S` | `4` | max. wait for a tile before answering from the cache |
 
 If a map service refuses requests or is down, preloading pauses automatically (1 to 16 minutes) and the radar page shows a notice; pages keep working from the cache. More options (zoom levels, radius, archive size …) are in `.env.example`. Diagnostics: `/api/map/test?layer=Wind`, `/api/map/scale?layer=UV`, `/api/radar/debug`, `/debug`.
+</details>
 
-## Data sources
+## 🌐 Data sources
 
 | What | Source |
 |---|---|
@@ -253,27 +337,22 @@ The container needs outgoing internet access to these hosts.
 - **Open-Meteo:** free for non-commercial use, data under CC BY 4.0. Commercial use needs an Open-Meteo plan.
 - **EUMETSAT:** images credited “© EUMETSAT”; EUMETSAT's data policy applies.
 - **NOAA / National Weather Service, NASA GIBS:** US government data, free to use; please keep the credits. **Iowa Environmental Mesonet** (Iowa State University) offers its maps free of charge, please don't overload it.
+- **OpenStreetMap Nominatim:** postcode search with at most one request per second and a cache; © OpenStreetMap contributors (ODbL).
 - **Esri / OpenStreetMap:** credit “© Esri, © OpenStreetMap contributors”; Esri's terms and the OpenStreetMap tile usage policy apply. With a lot of traffic, set your own tile provider via `TILE_URL`.
 
-## Preview of all weather scenes
+## 🧪 Preview & demo mode
 
-    http://<server>:8090/?preview=1                      automatic run through all scenes
-    http://<server>:8090/?scene=thunder&phase=night&warn=3
+```
+http://<server>:8090/?preview=1                      automatic run through all scenes
+http://<server>:8090/?scene=thunder&phase=night&warn=3
+```
 
 `scene`: clear, mostly, partly, cloudy, fog, drizzle, rain, heavy, snow, thunder ·
 `phase`: night, dawn, day, dusk · `warn`: levels, e.g. `1,3` · `temp`: temperature · `panel`: radar, days, hours, week, sky, tips, home.
-With `DEMO=1` the server delivers completely synthetic data (including radar), no internet needed.
 
-## Additional configuration
+With `DEMO=1` the server delivers completely synthetic data (including radar) – no internet needed.
 
-- **Calendar**: iCal links in the settings or `CAL_URLS="Family|https://…/basic.ics"`. Simple recurrences (daily/weekly/monthly/yearly) are supported.
-- **Network check** (System page): `NET_HOSTS=Router|192.168.1.1:80,NAS|192.168.1.20:5000`.
-- **Guest Wi-Fi QR code**: `WIFI_SSID`, `WIFI_PASS`, `WIFI_AUTH`.
-- **Docker status**: mount the socket read-only (commented line in `docker-compose.yml`).
-- **Switching the display off** on a Raspberry Pi (a browser can only show black): e.g. via cron `wlr-randr --output HDMI-A-1 --off` / `--on`.
-- **Extra script**: `EXTRA_SCRIPT=/static/my.js` is included in every page (e.g. a “back” button for a kiosk menu).
-
-## Android app & remote access
+## 📱 Android app & remote access
 
 The companion Android app (separate project) uses a few extra endpoints in `app/appapi.py` (solar forecast, server-side rules, CO₂ statistics, forecast accuracy, Home Assistant actions, app updates). For access without VPN, e.g. through a Cloudflare Tunnel:
 
@@ -281,16 +360,44 @@ The companion Android app (separate project) uses a few extra endpoints in `app/
 2. Create a tunnel in Cloudflare (Zero Trust → Networks → Tunnels) to `http://wettermonitor:8080`.
 3. Requests from the home network need no token; everything through the tunnel does. In a browser open `https://…/?token=KEY` once – it is then kept as a cookie. `/healthz` is always open.
 
-## Storage
+## 🧰 Tech stack
 
-Everything that is saved (settings, lists, `mapcache/`, `archive/`) lives in the Docker volume `wetter-data` and survives updates. Settings can be exported and imported under Settings → Device & design.
+<p>
+<img alt="Python" src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white">
+<img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black">
+<img alt="HTML5" src="https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white">
+<img alt="CSS" src="https://img.shields.io/badge/CSS-663399?logo=css&logoColor=white">
+<img alt="Leaflet" src="https://img.shields.io/badge/Leaflet-199900?logo=leaflet&logoColor=white">
+<img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
+<img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-2088FF?logo=githubactions&logoColor=white">
+</p>
 
-## Notes
+- **Server:** Python standard library only (`http.server`, `urllib`, `threading`) – no pip packages.
+- **Browser:** plain JavaScript, HTML and CSS – no framework, no build step. Maps with Leaflet.
+- **Container:** `python:3.12-slim`, runs as a normal user. Multi-arch images are built by GitHub Actions on every release.
 
-- The page scales a fixed 1920×1080 stage to any window and always stays 16:9.
-- On weak hardware the interface automatically reduces blur effects and particles.
-- Without `WM_PASSWORD` there is no login: anyone who can reach the page on the network can change settings (see [Security](#security)).
+## 🤝 Contributing
 
-## License
+Ideas, bug reports and pull requests are welcome – please open an [issue](https://github.com/samet04/wettermonitor/issues) first for larger changes.
 
-Wettermonitor is licensed under **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)** (`LICENSE`) since version 1.4: you may use, change and share it **for non-commercial purposes**, with credit and a link to this repository; changed versions must be shared under the same license. Versions 1.0–1.3 were released under the MIT License. Commercial use? Please get in touch via GitHub. Bundled: Leaflet (BSD-2-Clause, `app/static/vendor/leaflet/LICENSE`), QR Code Generator by Kazuhiko Arase (MIT, notice in `app/static/vendor/qrcode.js`) and the Inter typeface (SIL Open Font License 1.1, `app/static/fonts/OFL.txt`).
+- **Translations:** the English text lives in `app/static/i18n/en.json` (German → English). A missing or clumsy word is a great first contribution.
+- **Bugs:** please include the version (shown in the container log and under `/api/config`), browser/device and, if possible, a screenshot.
+- Contributions are published under the same license (CC BY-NC-SA 4.0).
+
+## 📝 License
+
+Wettermonitor is licensed under **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)** ([`LICENSE`](LICENSE)) since version 1.4: you may use, change and share it **for non-commercial purposes**, with credit and a link to this repository; changed versions must be shared under the same license. Versions 1.0–1.3 were released under the MIT License. Commercial use? Please get in touch via GitHub.
+
+Bundled: Leaflet (BSD-2-Clause, `app/static/vendor/leaflet/LICENSE`), QR Code Generator by Kazuhiko Arase (MIT, notice in `app/static/vendor/qrcode.js`) and the Inter typeface (SIL Open Font License 1.1, `app/static/fonts/OFL.txt`).
+
+## 🙏 Acknowledgements
+
+Weather data and maps from [Deutscher Wetterdienst](https://www.dwd.de), [Open-Meteo](https://open-meteo.com), [EUMETSAT](https://www.eumetsat.int), [Bright Sky](https://brightsky.dev), [NOAA](https://www.noaa.gov) / [National Weather Service](https://www.weather.gov), [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api), [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu), [PEGELONLINE](https://www.pegelonline.wsv.de) and [OpenStreetMap](https://www.openstreetmap.org). Thanks to everyone in the community who suggested features – the Docker images and password protection came from your feedback.
+
+<div align="center">
+
+---
+
+**If you like Wettermonitor, give it a ⭐ – it helps others find it.**
+
+</div>
