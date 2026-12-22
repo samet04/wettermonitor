@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.1 – 2026-12-22
+
+Two fixes for the mobile view.
+
+### Fixed
+
+- **Tapping a tile on a phone did nothing and the tile disappeared.** The detail view (day, wind, humidity, rain) was only laid out for the large 1920×1080 stage; on phones it was squeezed to zero height while the tiles were already faded out. On phones it now opens as a full-screen layer that slides up, can be scrolled and is closed with ✕ – with a layout made for narrow screens. On a PC nothing changes.
+- **Switching to Liquid Glass on a phone scaled everything oddly.** The settings window was allowed to grow with its content in Liquid Glass and became about 1500 px wide – huge, cut-off buttons. On phones it now always stays as wide as the screen.
+
 ## 1.6 – 2026-12-21
 
 Much smoother and more stable on phones and tablets (thanks to issue #1).
