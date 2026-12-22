@@ -9,6 +9,7 @@
   const DROP = '<svg viewBox="0 0 24 24" fill="#7cc4ff"><path d="M12 2.5C12 2.5 5 10.6 5 15.2a7 7 0 0 0 14 0C19 10.6 12 2.5 12 2.5z"/></svg>';
 
   /* ───────── Aufklapp-Engine (FLIP mit Web Animations API) ───────── */
+  const MOB = () => document.documentElement.classList.contains('mob');
   const EX = { open: false, closing: false, panel: null, src: null, sel: '', glass: false };
 
   function rectIn(el) {
@@ -21,6 +22,7 @@
     if (EX.open || !src) return;
     opts = opts || {};
     EX.open = true; EX.closing = false; EX.src = src; EX.sel = sel; EX.glass = !!opts.glass;
+    if (MOB()) return openMob(html, opts);
     const from = rectIn(src);
     const panel = document.createElement('div');
     panel.className = 'expand';
@@ -51,9 +53,32 @@
     if (opts.after) opts.after(panel);
   }
 
+  /* Handy: kein Wachsen aus der Kachel (Bühnen-Koordinaten gibt es dort nicht), sondern Vollbild-Ebene, die hochgleitet */
+  function openMob(html, opts) {
+    EX.glass = false;
+    const panel = document.createElement('div');
+    panel.className = 'expand ex-mob';
+    panel.innerHTML = '<div class="ex-body">' + html + '</div><button class="ex-close icon-btn" aria-label="Schließen">' + CLOSE_SVG + '</button>';
+    const body = panel.querySelector('.ex-body'), x = panel.querySelector('.ex-close');
+    document.body.appendChild(panel);   // außerhalb von #ui, damit Dock & Radar-Knöpfe nicht darüber liegen
+    ui.classList.add('exp-open');
+    EX.panel = panel;
+    x.onclick = close;
+    panel.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: EASE });
+    setTimeout(() => body.classList.add('in'), 200);
+    if (opts.after) opts.after(panel);
+  }
+
   function close() {
     if (!EX.open || EX.closing) return;
     EX.closing = true;
+    if (EX.panel && EX.panel.classList.contains('ex-mob')) {
+      const panel = EX.panel;
+      ui.classList.remove('exp-open');
+      const done = () => { panel.remove(); EX.open = EX.closing = false; EX.panel = EX.src = null; };
+      panel.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(40px)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' }).finished.then(done).catch(done);
+      return;
+    }
     const panel = EX.panel;
     let src = EX.src;
     if (!document.body.contains(src) && EX.sel) src = document.querySelector(EX.sel) || src;   // Kachel wurde neu gezeichnet
@@ -106,6 +131,7 @@
 
   /* ───────── Diagramm ───────── */
   function chart(hrs, o) {
+    if (MOB()) o = Object.assign({}, o, { w: 760, h: o.icons ? 360 : 420 });   // Handy: schmaler zeichnen, Schrift wird per CSS größer
     const W = o.w, H = o.h, pl = o.pl == null ? 54 : o.pl, pr = 24, labelH = 30;
     const n = hrs.length, step = (W - pl - pr) / (n - 1);
     const xs = (i) => pl + i * step;

@@ -83,7 +83,10 @@ html.mob #preview-tag{display:none}
 
 /* Overlays */
 html.mob #warn-pop{position:fixed!important;margin:0!important;overflow:auto;z-index:120}
-html.mob #modal{z-index:150}
+html.mob #modal{z-index:150;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+/* Liquid Glass: Kasten darf am Handy nicht mit dem Inhalt mitwachsen (sonst wird alles riesig/abgeschnitten) */
+html.mob.liquid #modal .modal-box{overflow:auto;border-radius:0}
+html.mob.liquid #modal .modal-box:not(.wide) #modal-body{max-height:none;overflow:visible;border-radius:0}
 html.mob #modal .modal-box,html.mob .modal-box.wide{width:100%!important;height:100%!important;max-height:none!important;border-radius:0;border:0;padding:56px 16px calc(env(safe-area-inset-bottom,0px) + 20px)}
 html.mob .modal-x{right:10px;top:calc(env(safe-area-inset-top,0px) + 8px)}
 html.mob .modal-box h2{font-size:26px}
@@ -193,3 +196,37 @@ html.mob .loc-item,html.mob .res2{padding:10px 12px;flex-wrap:wrap}
 html.mob .loc-item .nm,html.mob .res2 .nm{font-size:16px}
 html.mob .acts button{height:36px;font-size:14px;padding:0 12px}
 html.mob .slot{font-size:15px;flex-wrap:wrap}
+
+/* Detailansicht (Tag / Wind / Luftfeuchte / Niederschlag) als Vollbild-Ebene */
+html.mob .expand.ex-mob{position:fixed;left:0;top:0;right:0;bottom:0;width:auto;height:auto;
+  z-index:1000;color:#fff;border-radius:0;border:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:rgb(8,14,32)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+html.mob .ex-mob .ex-body{position:relative;width:auto;height:auto;opacity:1;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 28px)}
+html.mob .ex-mob .ex-close{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);opacity:.95;width:44px;height:44px}
+html.mob .ex-mob .ex-head{flex-wrap:wrap;height:auto;gap:4px 14px;margin:0;padding-right:48px}
+html.mob .ex-mob .ex-ic{width:84px;height:84px}
+html.mob .ex-mob .ex-title{flex:1;min-width:0}
+html.mob .ex-mob .ex-title h2{font-size:30px}
+html.mob .ex-mob .ex-title .sub{font-size:14px;margin-top:2px}
+html.mob .ex-mob .ex-title .cond2{font-size:17px;margin-top:4px}
+html.mob .ex-mob .ex-temps{width:100%;margin:6px 0 0}
+html.mob .ex-mob .ex-temps b{font-size:58px}html.mob .ex-mob .ex-temps span{font-size:30px}
+html.mob .ex-mob .ex-facts{width:100%;margin:12px 0 0;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html.mob .ex-mob .fact .k{font-size:12px;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}html.mob .ex-mob .fact .v{font-size:18px;white-space:normal}html.mob .ex-mob .fact .v small{font-size:12px}
+html.mob .ex-mob .parts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+html.mob .ex-mob .part{gap:8px;padding:10px 12px;border-radius:18px}
+html.mob .ex-mob .part .ic{width:40px;height:40px}
+html.mob .ex-mob .part .nm{font-size:14px}html.mob .ex-mob .part .rg{font-size:11px}
+html.mob .ex-mob .part .t{font-size:24px}html.mob .ex-mob .part .t small{font-size:11px;margin-top:3px}
+html.mob .ex-mob .ex-info{flex-wrap:wrap;white-space:normal;height:auto;min-height:44px;gap:2px 12px;margin-top:16px;font-size:14px}
+html.mob .ex-mob .ex-info b{font-size:16px;min-width:0}
+html.mob .ex-mob .chart{margin-top:6px}
+html.mob .ex-mob .chart svg{width:100%;height:auto;touch-action:pan-y}
+html.mob .ex-mob .chart text{font-size:27px}html.mob .ex-mob .chart .lbl{font-size:28px}html.mob .ex-mob .chart .nowt{font-size:22px}
+html.mob .ex-mob .ex-stat{flex-direction:column;gap:14px;height:auto}
+html.mob .ex-mob .ex-left{width:auto}
+html.mob .ex-mob .ex-left h2{font-size:30px;padding-right:48px}html.mob .ex-mob .ex-left .sub{font-size:14px}
+html.mob .ex-mob .viz{width:200px;height:200px;margin:14px auto}
+html.mob .ex-mob .viz .big b{font-size:54px}html.mob .ex-mob .viz .big small{font-size:14px}
+html.mob .ex-mob .kv>div{font-size:15px;padding:10px 0}
+html.mob .ex-mob .ex-right .ttl{font-size:12px}
+html.mob .ex-mob .note{font-size:14px;padding:12px 14px;border-radius:16px}
