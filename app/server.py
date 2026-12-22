@@ -73,7 +73,7 @@ US_RADAR_WMS = "https://nowcoast.noaa.gov/geoserver/weather_radar/ows"   # NOAA 
 US_RADAR_LAYER = "base_reflectivity_mosaic"
 
 UA = "Wettermonitor/1.0 (+self-hosted dashboard)"
-APP_VERSION = "1.6"
+APP_VERSION = "1.6.1"
 EXTRA_SCRIPT = os.environ.get("EXTRA_SCRIPT", "").strip()   # optional: zusätzliches Skript in jede Seite einbinden
 DEFAULT_LANG = (os.environ.get("WM_LANG") or "de").strip().lower()[:2]
 DEFAULT_UNITS = "imperial" if (os.environ.get("WM_UNITS") or "").strip().lower() in ("imperial", "us", "f") else "metric"   # Sprache der Oberfläche: de oder en
