@@ -230,3 +230,10 @@ html.mob .ex-mob .viz .big b{font-size:54px}html.mob .ex-mob .viz .big small{fon
 html.mob .ex-mob .kv>div{font-size:15px;padding:10px 0}
 html.mob .ex-mob .ex-right .ttl{font-size:12px}
 html.mob .ex-mob .note{font-size:14px;padding:12px 14px;border-radius:16px}
+/* Städte: am Handy untereinander, kompakter */
+html.mob .cities .ct{font-size:24px!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head now" "cond now" "facts facts";gap:.15em 1em;align-items:center;padding:.9em 1.1em}
+html.mob .cities .ct-head{grid-area:head}html.mob .cities .ct-cond{grid-area:cond}html.mob .cities .ct-facts{grid-area:facts;margin-top:.3em}
+html.mob .cities .ct-now{grid-area:now;margin:0}
+html.mob .cities .ct-now .ic{width:3.4em;height:3.4em}html.mob .cities .ct-t{font-size:3em}
+html.mob .cities .ct-days{display:none}
+html.mob .cities .ct-wait{grid-column:1/-1}

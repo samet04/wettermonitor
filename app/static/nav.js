@@ -4,20 +4,21 @@
   const PAGES = [
     { id: 'wetter', href: '/', label: 'Wetter', ic: '<path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 8.6 4.7 4.7 0 0 1 17.5 18z"/>' },
     { id: 'radar', href: '/radar', label: 'Radar', ic: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/>' },
+    { id: 'staedte', href: '/staedte', label: 'Städte', ic: '<path d="M3 21h18"/><path d="M5 21V8l5-3v16"/><path d="M10 21V11h9v10"/><path d="M13 14h3M13 17h3"/>' },
     { id: 'zuhause', href: '/zuhause', label: 'Zuhause', ic: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>' },
     { id: 'smart', href: '/smart', label: 'Smart Home', sh: 'Smart', ic: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>' },
     { id: 'info', href: '/info', label: 'Information', sh: 'Info', ic: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/>' },
     { id: 'technik', href: '/technik', label: 'Technik', ic: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/>' }
   ];
-  const DEF = { radar: true, zuhause: true, smart: true, info: true, technik: true, back: 5, dock: true, hide: 30 };
+  const DEF = { radar: true, staedte: false, zuhause: true, smart: true, info: true, technik: true, back: 5, dock: true, hide: 30 };
   const p = location.pathname.replace(/\/$/, '');
-  const cur = p === '/radar' ? 'radar' : p === '/zuhause' ? 'zuhause' : p === '/smart' ? 'smart' : p === '/info' ? 'info' : p === '/technik' ? 'technik' : 'wetter';
+  const cur = p === '/radar' ? 'radar' : p === '/staedte' ? 'staedte' : p === '/zuhause' ? 'zuhause' : p === '/smart' ? 'smart' : p === '/info' ? 'info' : p === '/technik' ? 'technik' : 'wetter';
   const host = document.getElementById('stage') || document.body;
   let cfg = DEF, dock = null, cmdId = null, srvV = null, lastAct = Date.now();
 
   function merge(s) {
     const v = (s && s.pages) || {};
-    cfg = { radar: v.radar !== false, zuhause: v.zuhause !== false, smart: v.smart !== false, info: v.info !== false, technik: v.technik !== false, back: typeof v.back === 'number' ? v.back : DEF.back, dock: v.dock !== false, hide: typeof v.hide === 'number' ? v.hide : DEF.hide };
+    cfg = { radar: v.radar !== false, staedte: v.staedte !== false && !!(s && s.locations && s.locations.length), zuhause: v.zuhause !== false, smart: v.smart !== false, info: v.info !== false, technik: v.technik !== false, back: typeof v.back === 'number' ? v.back : DEF.back, dock: v.dock !== false, hide: typeof v.hide === 'number' ? v.hide : DEF.hide };
   }
   function build() {
     if (dock) dock.remove();

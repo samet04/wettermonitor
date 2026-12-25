@@ -24,7 +24,7 @@
       win: '', winInv: false, winWarn: true, winMin: 20, winTemp: 5, winNote: true },
     room2: { on: false, name: 'Schlafzimmer', co2: '', hum: '', temp: '', win: '', winInv: false },
     tiles: [], voice: { on: false }, push: { on: false, warn: true, rain: true, frost: true, window: true, co2: true, windowChange: false, door: true, appliance: true },
-    pages: { dock: true, hide: 30, back: 5, radar: true, zuhause: true, smart: true, info: true, technik: true },
+    pages: { dock: true, hide: 30, back: 5, radar: true, staedte: true, zuhause: true, smart: true, info: true, technik: true },
     smart: { controls: [], people: [], appliances: [], camera: '', doorbell: '', media: '' },
     home: { cal: [{ label: '', url: '' }, { label: '', url: '' }], countdowns: [{ label: '', date: '' }, { label: '', date: '' }, { label: '', date: '' }] },
     info: { feeds: [{ label: '', url: '' }, { label: '', url: '' }, { label: '', url: '' }], league: 'bl1', team: '' },
@@ -438,7 +438,18 @@
     applyPrefs();
     document.dispatchEvent(new CustomEvent('wx:settings'));
     return getJSON('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: patch }) })
-      .then((j) => { srvV = j.v; if (patch.lang !== undefined || patch.units !== undefined) langCheck(); }).catch(() => {});
+      .then((j) => { srvV = j.v; if (patch.lang !== undefined || patch.units !== undefined) langCheck(); })
+      .catch(() => { getJSON('/api/settings').then((j) => storageWarn(j.storage)).catch(() => {}); });
+  }
+  function storageWarn(err) {           // Datenordner nicht beschreibbar → Einstellungen wären nach dem Neustart weg
+    let b = document.getElementById('store-warn');
+    if (!err) { if (b) b.remove(); return; }
+    if (b || sessionStorage.getItem('wm-store-warn') === '1') return;
+    b = document.createElement('div'); b.id = 'store-warn'; b.setAttribute('role', 'alert');
+    b.innerHTML = '<b>Einstellungen werden nicht gespeichert.</b> <span>Der Datenordner ist für den Container nicht beschreibbar.</span> <span>Details und Lösung stehen im Container-Log.</span><button aria-label="Schließen">×</button>';
+    b.title = err;
+    b.querySelector('button').onclick = () => { try { sessionStorage.setItem('wm-store-warn', '1'); } catch (e) {} b.remove(); };
+    document.body.appendChild(b);
   }
   const ptr = { x: innerWidth / 2, y: innerHeight / 2 };
   addEventListener('pointerdown', (e) => { ptr.x = e.clientX; ptr.y = e.clientY; }, true);
@@ -541,6 +552,7 @@
     try {
       const j = await getJSON('/api/settings');
       if (j.primary) primary = j.primary;
+      if (first) storageWarn(j.storage);
       if (first) {
         cmdId = (j.cmd && j.cmd.id) || 0;
         if (!Object.keys(j.s || {}).length && (oldPrefs.view || oldPrefs.wind || oldPrefs.radar !== undefined)) {   // alte Browser-Einstellungen einmalig übernehmen
@@ -557,6 +569,7 @@
         mergeShared(j.s || {});
         if (!urlLock.has('panel') && !PANELS.includes(curPanel)) curPanel = shared.panels[0];
         if (first && !urlLock.has('panel')) { curPanel = shared.panels.includes(curPanel) ? curPanel : shared.panels[0]; const sl = scheduleSlot(); if (sl && PANELS.includes(sl.panel)) curPanel = sl.panel; }
+        if (first && Q.has('loc')) { const li = parseInt(Q.get('loc'), 10); if (li >= 0 && li < locList().length) { locIdx = li; lastLoc = Date.now(); } }   // von der Seite „Städte“
         if (locIdx >= locList().length) locIdx = 0;
         if (JSON.stringify([shared.view, shared.wind, shared.panels, shared.locations]) !== before || first) { moreKey = ''; if (state.weather) render(); applyPrefs(); }
         document.dispatchEvent(new CustomEvent('wx:settings'));

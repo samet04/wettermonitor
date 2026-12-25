@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>Wettermonitor · Städte</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/graphite.css">
+<link rel="stylesheet" href="/static/dramatic.css">
+<link rel="stylesheet" href="/static/alt.css">
+<script src="/static/graphite.js"></script>
+<link rel="stylesheet" href="/static/mobile.css">
+<script src="/static/mobile.js"></script>
+</head>
+<body class="hubp" data-page="staedte">
+<div id="stage">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="cg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+        <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cddaea"/>
+      </linearGradient>
+      <radialGradient id="ig-sun" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#fff3a6"/><stop offset=".55" stop-color="#ffc93c"/><stop offset="1" stop-color="#ff9a1f"/></radialGradient>
+      <linearGradient id="ig-cloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cddaea"/></linearGradient>
+      <linearGradient id="ig-cloud-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6ecf4"/><stop offset="1" stop-color="#a9b6c9"/></linearGradient>
+      <linearGradient id="ig-cloud-d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b3bdcc"/><stop offset="1" stop-color="#6b7790"/></linearGradient>
+      <linearGradient id="ig-drop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fdcff"/><stop offset="1" stop-color="#2f7dff"/></linearGradient>
+      <linearGradient id="ig-bolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset="1" stop-color="#ffa81f"/></linearGradient>
+      <radialGradient id="ig-moon" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fffdf0"/><stop offset="1" stop-color="#d9dcf0"/></radialGradient>
+    </defs>
+  </svg>
+  <div class="hp">
+    <header class="top">
+      <div>
+        <div class="ttl"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l5-3v16"/><path d="M10 21V11h9v10"/><path d="M13 14h3M13 17h3M7 10h1M7 13h1M7 16h1"/></svg><span>Städte</span></div>
+        <div class="date" id="date">&nbsp;</div>
+      </div>
+      <div class="right"><div id="clock">--:--</div></div>
+    </header>
+    <main class="hp-grid cities" id="grid"></main>
+  </div>
+</div>
+<script src="/static/icons.js"></script>
+<script src="/static/staedte.js"></script>
+<script src="/static/notice.js"></script>
+<script src="/static/nav.js"></script>
+<script src="/static/liquid.js"></script>
+<script src="/static/theme.js"></script>
+</body>
+</html>
