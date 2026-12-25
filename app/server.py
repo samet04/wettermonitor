@@ -73,7 +73,7 @@ US_RADAR_WMS = "https://nowcoast.noaa.gov/geoserver/weather_radar/ows"   # NOAA 
 US_RADAR_LAYER = "base_reflectivity_mosaic"
 
 UA = "Wettermonitor/1.0 (+self-hosted dashboard)"
-APP_VERSION = "1.6.1"
+APP_VERSION = "1.7"
 EXTRA_SCRIPT = os.environ.get("EXTRA_SCRIPT", "").strip()   # optional: zusätzliches Skript in jede Seite einbinden
 DEFAULT_LANG = (os.environ.get("WM_LANG") or "de").strip().lower()[:2]
 DEFAULT_UNITS = "imperial" if (os.environ.get("WM_UNITS") or "").strip().lower() in ("imperial", "us", "f") else "metric"   # Sprache der Oberfläche: de oder en
@@ -1753,7 +1753,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(status_data())
             if u.path == "/api/settings":
                 cur = get_settings()
-                return self._json({**cur, "primary": load_config(), "demo": DEMO})
+                return self._json({**cur, "primary": load_config(), "demo": DEMO, "storage": STORAGE_ERR})
             if u.path == "/api/extras":
                 loc = req_loc(q)
                 key = ("extras", round(loc["lat"], 2), round(loc["lon"], 2))
@@ -1822,6 +1822,8 @@ class Handler(BaseHTTPRequestHandler):
                 n = int(self.headers.get("Content-Length", "0"))
                 body = json.loads(self.rfile.read(min(n, 32768)) or b"{}")
                 cur = update_settings(body.get("s") if isinstance(body.get("s"), dict) else None, body.get("cmd"))
+            except OSError as e:
+                return self._json({"error": f"cannot save: {e}", "storage": STORAGE_ERR or str(e)}, 500)
             except Exception:
                 return self._json({"error": "invalid settings"}, 400)
             return self._json({**cur, "primary": load_config(), "demo": DEMO})
@@ -1868,7 +1870,7 @@ class Handler(BaseHTTPRequestHandler):
             path = "/remote.html"
         elif path.rstrip("/") == "/status":
             path = "/status.html"
-        elif path.rstrip("/") in ("/zuhause", "/smart", "/info", "/technik", "/radar", "/debug"):
+        elif path.rstrip("/") in ("/zuhause", "/smart", "/info", "/technik", "/radar", "/debug", "/staedte"):
             path = path.rstrip("/") + ".html"
         rel = path.lstrip("/")
         if rel.startswith("static/"):
@@ -1901,7 +1903,82 @@ class Handler(BaseHTTPRequestHandler):
                           "public, max-age=86400" if long else "no-cache")
 
 
+STORAGE_ERR = ""   # gesetzt, wenn der Datenordner nicht beschreibbar ist (wird in der Oberfläche angezeigt)
+
+
+def _drop_privileges():
+    """Startet der Container als root (Standard ab 1.7), gehört der Datenordner danach dem
+    App-Benutzer und der Server läuft ohne root weiter. So funktionieren auch eingebundene
+    Host-Ordner (z. B. - /pfad/auf/dem/host:/data), die root oder einem anderen Benutzer gehören.
+    PUID/PGID wählen den Benutzer (z. B. den eigenen Host-Benutzer), PUID=0 bleibt root."""
+    if os.name != "posix" or os.geteuid() != 0 or os.environ.get("PUID", "").strip() == "0":
+        return
+    import pwd
+    try:
+        uid = int(os.environ.get("PUID") or 10001)
+        try:
+            dgid = pwd.getpwuid(uid).pw_gid
+        except KeyError:
+            dgid = uid
+        gid = int(os.environ.get("PGID") or dgid)
+    except ValueError:
+        print("PUID/PGID müssen Zahlen sein – Server läuft weiter als root.", flush=True)
+        return
+    dirs = [DATA_DIR] + [Path(os.environ[k]) for k in ("MAP_CACHE_DIR", "MAP_ARCHIVE_DIR") if os.environ.get(k)]
+    fixed = failed = 0
+    for d in dirs:
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            continue
+        for root, ds, fs in os.walk(d):
+            for pth in [root] + [os.path.join(root, f) for f in fs]:
+                try:
+                    st = os.lstat(pth)
+                    if st.st_uid != uid or st.st_gid != gid:
+                        os.lchown(pth, uid, gid)
+                        fixed += 1
+                except OSError:
+                    failed += 1
+    if fixed:
+        print(f"Datenordner {DATA_DIR}: Besitzer von {fixed} Einträgen auf {uid}:{gid} gesetzt.", flush=True)
+    groups = []
+    try:                                   # Docker-Socket (Technik-Seite) lesbar lassen
+        sg = os.stat(os.environ.get("DOCKER_SOCK", "/var/run/docker.sock")).st_gid
+        if sg != gid:
+            groups.append(sg)
+    except OSError:
+        pass
+    try:
+        os.setgroups(groups)
+        os.setgid(gid)
+        os.setuid(uid)
+        os.environ["HOME"] = str(DATA_DIR)
+    except OSError as e:
+        print(f"Konnte nicht zu Benutzer {uid}:{gid} wechseln ({e}) – Server läuft weiter als root.", flush=True)
+
+
+def _check_storage():
+    global STORAGE_ERR
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        t = DATA_DIR / ".schreibtest"
+        t.write_text("ok", "utf-8")
+        t.unlink()
+        STORAGE_ERR = ""
+    except OSError as e:
+        uid = os.getuid() if hasattr(os, "getuid") else "?"
+        gid = os.getgid() if hasattr(os, "getgid") else "?"
+        STORAGE_ERR = (f"Der Datenordner {DATA_DIR} ist nicht beschreibbar (Container-Benutzer {uid}:{gid}, "
+                       f"{e.strerror or e}). Einstellungen gehen beim Neustart verloren.")
+        print("WARNUNG: " + STORAGE_ERR + " Lösung: den Host-Ordner diesem Benutzer geben "
+              f"(sudo chown -R {uid}:{gid} <ordner>) oder PUID/PGID auf den Besitzer des Ordners setzen.", flush=True)
+
+
 def main():
+    _drop_privileges()
+    _check_storage()
+
     class _Srv(ThreadingHTTPServer):
         daemon_threads = True
         request_queue_size = 64
