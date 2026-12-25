@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7 – 2026-12-24
+
+### New
+
+- **“Cities” page** (`/staedte`): all your locations side by side – the main location plus up to 9 more. Each card shows the current weather, high and low, rain probability, wind, the local time (if it differs) and the next 3 days. Tap a card to open the weather page for that city. The page appears in the bottom bar as soon as at least one more location is added under *Settings → Locations* and can be hidden under *Settings → Pages*. On phones the cities are listed one below the other.
+- Up to **9 additional locations** (before: 6).
+
+### Fixed
+
+- **Host folders as data folder** (`- /path/on/host:/data`) stayed empty and settings were lost after a restart. The container ran as user 10001 and could not write to a folder that belongs to root or another user – saving failed silently. The container now starts as root, sets the owner of the data folder and then drops to user 10001. `PUID`/`PGID` choose your own user instead. If the folder still can't be written (e.g. a network share), a red notice appears in the interface and the log explains the fix.
+- The Docker socket (Technik page) no longer needs `user: "0"`: its group is added automatically.
+
 ## 1.6.1 – 2026-12-22
 
 Two fixes for the mobile view.

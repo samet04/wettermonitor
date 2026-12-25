@@ -10,7 +10,9 @@ services:
       - "${WM_PORT:-8090}:8080"
     volumes:
       - wetter-data:/data        # Einstellungen, Karten-Cache und Archiv
-      # Docker-Status auf der Technik-Seite (optional, nur lesen; zusätzlich z. B. user: "0" setzen):
+      # oder ein Ordner auf dem Host (Besitzer wird beim Start gesetzt, eigener Benutzer: PUID/PGID in der .env):
+      # - /pfad/auf/dem/host/wetter:/data
+      # Docker-Status auf der Technik-Seite (optional, nur lesen):
       # - /var/run/docker.sock:/var/run/docker.sock:ro
     # Eigene Einstellungen und Zugangsdaten stehen in der Datei .env (Vorlage: .env.example).
     # Ohne .env startet der Monitor mit Standardwerten (Ort Berlin, ohne Home Assistant).

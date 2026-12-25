@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 
 LABEL org.opencontainers.image.title="Wettermonitor" \
-      org.opencontainers.image.version="1.6.1" \
+      org.opencontainers.image.version="1.7" \
       org.opencontainers.image.source="https://github.com/samet04/wettermonitor" \
       org.opencontainers.image.licenses="CC-BY-NC-SA-4.0"
 
@@ -21,7 +21,8 @@ COPY app/ /srv/app/
 # NAS-Dateirechte sind oft restriktiv – für den Container-Benutzer lesbar machen
 RUN chmod -R a+rX /srv/app
 
-USER wetter
+# Startet als root, setzt den Besitzer von /data (auch bei eingebundenen Host-Ordnern) und
+# wechselt dann zum Benutzer "wetter" (10001) – oder zu PUID/PGID, falls gesetzt.
 VOLUME /data
 EXPOSE 8080
 

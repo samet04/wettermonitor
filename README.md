@@ -130,7 +130,7 @@ docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
 
 On a NAS with a Docker app (UGREEN, Synology Container Manager, QNAP Container Station …): search the registry for **`sametazak/wettermonitor`**, or create a new project and paste the contents of `docker-compose.yml`.
 
-**Update:** `docker compose pull && docker compose up -d` (or in the NAS Docker app: pull the image again and recreate the container). Settings stay in the data volume. Tags: `latest` (newest release) or a fixed version such as `1.6`.
+**Update:** `docker compose pull && docker compose up -d` (or in the NAS Docker app: pull the image again and recreate the container). Settings stay in the data volume. Tags: `latest` (newest release) or a fixed version such as `1.7`.
 
 ### Option B: build from source
 
@@ -183,13 +183,22 @@ Settings → Display & design → **Units**: *Metric (°C, mm)* or *US (°F, in)
 
 Everything that is saved (settings, lists, `mapcache/`, `archive/`) lives in the Docker volume `wetter-data` and survives updates. Settings can be exported and imported under **Settings → System**.
 
+You can also use a **folder on the host** instead of the volume:
+
+```yaml
+    volumes:
+      - /path/on/the/host/weather:/data
+```
+
+On start, the container sets the folder's owner itself and then keeps running as a normal user (uid 10001). If the folder should belong to your own user, set `PUID` and `PGID` (e.g. `PUID=1000`, `PGID=1000`, see `id -u` / `id -g`). If the folder still can't be written (e.g. on a network share), the interface shows a red notice and the container log explains the fix.
+
 ## 🔒 Security
 
 - Made for your **home network**. Without a password there is no login: anyone who can reach the page can change settings, lists and see the debug page.
 - **Optional password:** set `WM_PASSWORD=…` in the `.env`. Viewing stays open for everyone; changing settings or locations and switching smart home devices then asks for the password once per device (“Remember on this device” keeps it for 30 days; *Settings → System → Lock now* ends it). Five wrong attempts lock out for 5 minutes. The Android app or scripts can send `API_TOKEN` as `Authorization: Bearer …` instead. Forgot it? Change or remove `WM_PASSWORD` and restart the container.
 - Do not expose it to the internet unprotected. For access from outside (Android app, Cloudflare Tunnel or similar) set `API_TOKEN` – requests from outside the home network then need the token.
 - The Home Assistant token stays on the server and is never sent to a browser.
-- The container runs as a normal user (uid 10001), not as root. Mount the Docker socket only if you need it, and read-only.
+- The server runs as a normal user (uid 10001 or `PUID`), not as root. It only needs root briefly at start to set the owner of the data folder. Mount the Docker socket only if you need it, and read-only.
 
 ## 🧩 Features
 
@@ -201,7 +210,7 @@ Everything that is saved (settings, lists, `mapcache/`, `archive/`) lives in the
 - **Sky & environment**: sun arc, moon phase, UV index, air quality, pollen (in season), water level of the nearest gauge within 30 km (PEGELONLINE, Germany).
 - **Everyday & home**: laundry drying index, air feel (dew point), starry sky tonight, heating tip, history & records (daily record, average since 2010, last 30 days), Home Assistant tiles (e.g. solar, consumption).
 - **Official warnings** (DWD level 1 yellow to 4 purple, NWS in America): a new warning first appears as a large window, then shrinks to a pill next to the clock. Test any level under *Settings → Warnings*.
-- **Multiple locations**: main location plus up to 6 more, optionally rotating (30 s to 5 min). Search by name or postcode (all countries).
+- **Multiple locations**: main location plus up to 9 more, optionally rotating (30 s to 5 min). Search by name or postcode (all countries).
 - **Night mode & schedule**: dim or black at fixed times or after sunset; e.g. hourly view in the morning, radar during the day, outdoor page in the evening.
 - **Focus mode** (key `F`): only the current weather. **Idle clock** after a few minutes without touch. **Swipe gestures**, seasonal decoration.
 - **Offline display**: if the connection drops, the last data stays on screen with “As of HH:MM”.
@@ -212,6 +221,7 @@ Bar at the bottom: *Weather · Radar · Home · Smart Home · Information · Sys
 
 | Page | Address | Content |
 |---|---|---|
+| Cities | `/staedte` | All locations side by side (up to 10): current weather, high and low, rain, wind and the next 3 days. Tap one to open the weather page for it |
 | Radar & maps | `/radar` | Radar up to 48 h back, nowcast, warnings, lightning, storm tracking, pollen, forecast maps, satellite, thunderstorm mode, multiview |
 | Outdoor | `/aussen` | Outdoor sensors from Home Assistant with 24-hour curves, indoor air |
 | Home | `/zuhause` | Calendar (iCal links), shopping list, to-do, notice board (shown on all displays), kitchen timer, countdowns |

@@ -134,7 +134,7 @@ docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
 
 Auf einem NAS mit Docker-App (UGREEN, Synology Container Manager, QNAP Container Station …): in der Registry nach **`sametazak/wettermonitor`** suchen oder ein neues Projekt anlegen und den Inhalt der `docker-compose.yml` einfügen.
 
-**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `1.6`.
+**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `1.7`.
 
 ### Variante B: selbst bauen
 
@@ -187,13 +187,22 @@ Einstellungen → Anzeige & Design → **Einheiten**: *Metrisch (°C, mm)* oder 
 
 Alles, was gespeichert wird (Einstellungen, Listen, `mapcache/`, `archive/`), liegt im Docker-Volume `wetter-data` und übersteht Updates. Einstellungen lassen sich unter **Einstellungen → System** exportieren und importieren.
 
+Statt des Volumes geht auch ein **Ordner auf dem Host**:
+
+```yaml
+    volumes:
+      - /pfad/auf/dem/host/wetter:/data
+```
+
+Der Container setzt beim Start selbst den Besitzer des Ordners und läuft danach als normaler Benutzer (uid 10001) weiter. Soll der Ordner deinem eigenen Benutzer gehören, setze `PUID` und `PGID` (z. B. `PUID=1000`, `PGID=1000`, siehe `id -u` / `id -g`). Ist der Ordner trotzdem nicht beschreibbar (z. B. auf einer Netzwerkfreigabe), zeigt die Oberfläche einen roten Hinweis und das Container-Log nennt die Lösung.
+
 ## 🔒 Sicherheit
 
 - Gedacht fürs **Heimnetz**. Ohne Passwort gibt es keine Anmeldung: Wer die Seite erreicht, kann Einstellungen und Listen ändern und die Debug-Seite sehen.
 - **Optionaler Passwortschutz:** `WM_PASSWORD=…` in der `.env` setzen. Anschauen bleibt für alle offen; wer Einstellungen oder Orte ändert oder Smart-Home-Geräte schaltet, wird einmal pro Gerät nach dem Passwort gefragt („Auf diesem Gerät merken“ hält 30 Tage; *Einstellungen → System → Jetzt sperren* beendet die Freigabe). Nach fünf Fehlversuchen ist 5 Minuten Pause. Die Android-App oder Skripte können stattdessen `API_TOKEN` als `Authorization: Bearer …` schicken. Passwort vergessen? `WM_PASSWORD` ändern oder entfernen und den Container neu starten.
 - Nicht ungeschützt ins Internet stellen. Für Zugriff von außen (Android-App, Cloudflare Tunnel o. Ä.) `API_TOKEN` setzen – Anfragen von außerhalb des Heimnetzes brauchen dann den Token.
 - Der Home-Assistant-Token bleibt auf dem Server und wird nie an einen Browser geschickt.
-- Der Container läuft als normaler Benutzer (uid 10001), nicht als root. Den Docker-Socket nur einbinden, wenn du ihn brauchst, und nur lesend.
+- Der Server läuft als normaler Benutzer (uid 10001 oder `PUID`), nicht als root. Root braucht er nur kurz beim Start, um den Besitzer des Datenordners zu setzen. Den Docker-Socket nur einbinden, wenn du ihn brauchst, und nur lesend.
 
 ## 🧩 Funktionen
 
@@ -205,7 +214,7 @@ Alles, was gespeichert wird (Einstellungen, Listen, `mapcache/`, `archive/`), li
 - **Himmel & Umwelt**: Sonnenbogen, Mondphase, UV-Index, Luftqualität, Pollenflug (in der Saison), Pegelstand der nächsten Messstelle im Umkreis von 30 km (PEGELONLINE).
 - **Alltag & Zuhause**: Wäsche-Trockenindex, Luftgefühl (Taupunkt), Sternenhimmel heute Nacht, Heizungs-Tipp, Chronik & Rekorde (Tagesrekord, Mittel seit 2010, letzte 30 Tage), Home-Assistant-Kacheln (z. B. Solar, Verbrauch).
 - **Offizielle Warnungen** (DWD Stufe 1 gelb bis 4 lila, NWS in Amerika): Eine neue Warnung erscheint zuerst als großes Fenster und schrumpft dann zur Pille neben der Uhr. Jede Stufe lässt sich unter *Einstellungen → Warnungen* testen.
-- **Mehrere Orte**: Hauptort plus bis zu 6 weitere, auf Wunsch im Wechsel (30 s bis 5 Min.). Suche nach Name oder Postleitzahl (alle Länder).
+- **Mehrere Orte**: Hauptort plus bis zu 9 weitere, auf Wunsch im Wechsel (30 s bis 5 Min.). Suche nach Name oder Postleitzahl (alle Länder).
 - **Nachtmodus & Zeitplan**: abdunkeln oder schwarz zu festen Zeiten oder nach Sonnenuntergang; z. B. morgens die Stundenübersicht, tagsüber das Radar, abends die Außen-Seite.
 - **Fokus-Modus** (Taste `F`): nur das aktuelle Wetter. **Uhr bei Inaktivität** nach einigen Minuten ohne Berührung. **Wischgesten**, Jahreszeiten-Deko.
 - **Offline-Anzeige**: Bricht die Verbindung ab, bleiben die letzten Daten mit „Stand HH:MM“ stehen.
@@ -217,6 +226,7 @@ Leiste unten: *Wetter · Radar · Zuhause · Smart Home · Information · Techni
 | Seite | Adresse | Inhalt |
 |---|---|---|
 | Radar & Karten | `/radar` | Radar bis 48 h zurück, Nowcast, Warnungen, Blitze, Gewitterzellen, Pollen, Vorhersagekarten, Satellit, Gewitter-Modus, Multiview |
+| Städte | `/staedte` | Alle Orte nebeneinander (bis zu 10): aktuelles Wetter, Höchst- und Tiefstwert, Regen, Wind und die nächsten 3 Tage. Antippen öffnet die Wetterseite für diesen Ort |
 | Außen | `/aussen` | Außensensoren aus Home Assistant mit 24-Stunden-Kurven, Raumluft |
 | Zuhause | `/zuhause` | Kalender (iCal-Links), Einkaufsliste, To-do, Pinnwand (auf allen Displays), Küchentimer, Countdowns |
 | Smart Home | `/smart` | Lichter, Szenen, Rollläden und Thermostate schalten, wer ist zuhause, Türkamera, Musik, „Gerät läuft“ |

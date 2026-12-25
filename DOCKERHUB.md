@@ -44,12 +44,14 @@ volumes:
 
 **Update:** `docker compose pull && docker compose up -d` – settings stay in the `wetter-data` volume.
 
+**Host folder instead of a volume:** `- /path/on/host:/data` works too – the container sets the folder's owner on start. Set `PUID`/`PGID` if the folder should belong to your own user.
+
 ## Tags & platforms
 
 | Tag | Meaning |
 |---|---|
 | `latest` | newest release |
-| `1.6`, … | fixed version |
+| `1.7`, … | fixed version |
 
 Platforms: `linux/amd64`, `linux/arm64` (Raspberry Pi 4/5, ARM NAS), `linux/arm/v7` (older Raspberry Pi).
 
