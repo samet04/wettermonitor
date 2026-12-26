@@ -133,7 +133,7 @@ docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
 
 On a NAS with a Docker app (UGREEN, Synology Container Manager, QNAP Container Station …): search the registry for **`sametazak/wettermonitor`**, or create a new project and paste the contents of `docker-compose.yml`.
 
-**Update:** `docker compose pull && docker compose up -d` (or in the NAS Docker app: pull the image again and recreate the container). Settings stay in the data volume. Tags: `latest` (newest release) or a fixed version such as `1.8`.
+**Update:** `docker compose pull && docker compose up -d` (or in the NAS Docker app: pull the image again and recreate the container). Settings stay in the data volume. Tags: `latest` (newest release) or a fixed version such as `1.8.1`.
 
 ### Option B: build from source
 
@@ -215,7 +215,7 @@ On start, the container sets the folder's owner itself and then keeps running as
 - **Sky & environment**: sun arc, moon phase, UV index, air quality, pollen (in season), water level of the nearest gauge within 30 km (PEGELONLINE, Germany).
 - **Everyday & home**: laundry drying index, air feel (dew point), starry sky tonight, heating tip, history & records (daily record, average since 2010, last 30 days), Home Assistant tiles (e.g. solar, consumption).
 - **Official warnings** (DWD level 1 yellow to 4 purple, NWS in America): a new warning first appears as a large window, then shrinks to a pill next to the clock. Test any level under *Settings → Warnings*.
-- **Multiple locations**: main location plus up to 9 more, optionally rotating (30 s to 5 min). Search by name or postcode (all countries).
+- **Multiple locations**: main location plus up to 29 more, optionally rotating (30 s to 5 min). Search by name or postcode (all countries).
 - **Night mode & schedule**: dim or black at fixed times or after sunset; e.g. hourly view in the morning, radar during the day, outdoor page in the evening.
 - **Focus mode** (key `F`): only the current weather. **Idle clock** after a few minutes without touch. **Swipe gestures**, seasonal decoration.
 - **Offline display**: if the connection drops, the last data stays on screen with “As of HH:MM”.
@@ -226,7 +226,7 @@ Bar at the bottom: *Weather · Radar · Home · Smart Home · Information · Sys
 
 | Page | Address | Content |
 |---|---|---|
-| Cities | `/staedte` | All locations side by side (up to 10): current weather, high and low, rain, wind and the next 3 days. Tap one to open the weather page for it. Order as under *Locations* (↑ ↓) or alphabetical |
+| Cities | `/staedte` | All locations side by side, 10 per page with paging (up to 30): current weather, high and low, rain, wind and the next 3 days. Tap one to open the weather page for it. Order as under *Locations* (↑ ↓) or alphabetical, pages can switch automatically |
 | Radar & maps | `/radar` | Radar up to 48 h back, nowcast, warnings, lightning, storm tracking, pollen, forecast maps, satellite, thunderstorm mode, multiview |
 | Outdoor | `/aussen` | Outdoor sensors from Home Assistant with 24-hour curves, indoor air |
 | Home | `/zuhause` | Calendar (iCal links), shopping list, to-do, notice board (shown on all displays), kitchen timer, countdowns |
@@ -324,7 +324,8 @@ The server loads map images, caches them in memory and on disk (`/data/mapcache`
 | `MAP_WARM` | `1` | preload map images (latest first, then history) |
 | `MAP_TILE_WARM` | `0` | also preload tiles for sharp mode around your locations |
 | `MAP_ARCHIVE` | `0` | keep images of selected maps for days (calendar button in the player) |
-| `MAP_DISK_MB` | `3000` | size of the disk cache |
+| `MAP_DISK_MB` | `3000` | maximum size of the map cache (`/data/mapcache`). It's cleaned up every 10 minutes: expired images and anything older than `MAP_KEEP_DAYS` are removed, then the oldest images until it's under the limit. If the limit is too small, map images are downloaded again more often |
+| `MAP_KEEP_DAYS` | `14` | how long past map images are kept at most |
 | `MAP_DWD_PARALLEL` | `8` | simultaneous requests to the map services |
 | `MAP_WAIT_S` | `4` | max. wait for a tile before answering from the cache |
 

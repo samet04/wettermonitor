@@ -135,8 +135,8 @@
       ${H3('Radar &amp; Karten')}
       ${sw('pages.radar', 'Seite „Radar & Karten“ anzeigen', 'Radar mit bis zu 48 Stunden Rückblick, Warnungen, Blitze, Pollen, Stormtracking, Satellit, Vorhersagekarten. Kartenregion unter „Orte“.')}
       ${H3('Städte')}
-      ${sw('pages.staedte', 'Seite „Städte“ anzeigen', 'Alle deine Orte nebeneinander (bis zu 10). Erscheint, sobald unter „Orte“ mindestens ein weiterer Ort eingetragen ist.')}
-      ${nest('page:staedte', segRow('pages.citySort', 'Reihenfolge', 'Eigene Reihenfolge stellst du unter „Orte“ mit ↑ ↓ ein.', [['list', 'Wie unter „Orte“'], ['az', 'Alphabetisch']]))}
+      ${sw('pages.staedte', 'Seite „Städte“ anzeigen', 'Alle deine Orte nebeneinander, 10 je Seite (bis zu 30). Erscheint, sobald unter „Orte“ mindestens ein weiterer Ort eingetragen ist.')}
+      ${nest('page:staedte', segRow('pages.citySort', 'Reihenfolge', 'Eigene Reihenfolge stellst du unter „Orte“ mit ↑ ↓ ein.', [['list', 'Wie unter „Orte“'], ['az', 'Alphabetisch']]) + segRow('pages.cityCycle', 'Seiten automatisch wechseln', 'Bei mehr als 10 Orten – praktisch für Wandbildschirme.', [[0, 'Aus'], [15, '15 s'], [30, '30 s'], [60, '1 Min.']]))}
       ${H3('Zuhause')}
       ${sw('pages.zuhause', 'Seite „Zuhause“ anzeigen', 'Kalender, Einkaufsliste, To-do, Pinnwand, Küchentimer.')}
       ${nest('page:zuhause', `
@@ -364,7 +364,7 @@
       const old = A.primary(); A.setPrimary({ name: l.name, lat: l.lat, lon: l.lon });
       let extras = sh.locations.filter((_, k) => k !== idxInExtras);
       if (old && !extras.some((x) => Math.abs(x.lat - old.lat) < 0.01 && Math.abs(x.lon - old.lon) < 0.01)) extras = [old, ...extras];
-      A.setLocIdx(0); await A.pushShared({ locations: extras.slice(0, 9) });
+      A.setLocIdx(0); await A.pushShared({ locations: extras.slice(0, 29) });
       await A.reloadAll(); renderLocs();
     } catch (e) { /* ignorieren */ }
   }
@@ -378,7 +378,7 @@
         else {
           const all = A.locList();
           if (all.some((x) => Math.abs(x.lat - r.lat) < 0.01 && Math.abs(x.lon - r.lon) < 0.01)) { box.innerHTML = '<div class="hint">Dieser Ort ist schon in der Liste.</div>'; return; }
-          if (sh.locations.length >= 9) { box.innerHTML = '<div class="hint">Maximal 9 zusätzliche Orte.</div>'; return; }
+          if (sh.locations.length >= 29) { box.innerHTML = '<div class="hint">Maximal 29 zusätzliche Orte.</div>'; return; }
           await A.pushShared({ locations: [...sh.locations, { name: r.name, lat: r.lat, lon: r.lon }] });
         }
         inp.value = ''; box.innerHTML = ''; renderLocs(); refreshVisibility();

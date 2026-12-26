@@ -137,7 +137,7 @@ docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
 
 Auf einem NAS mit Docker-App (UGREEN, Synology Container Manager, QNAP Container Station …): in der Registry nach **`sametazak/wettermonitor`** suchen oder ein neues Projekt anlegen und den Inhalt der `docker-compose.yml` einfügen.
 
-**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `1.8`.
+**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `1.8.1`.
 
 ### Variante B: selbst bauen
 
@@ -219,7 +219,7 @@ Der Container setzt beim Start selbst den Besitzer des Ordners und läuft danach
 - **Himmel & Umwelt**: Sonnenbogen, Mondphase, UV-Index, Luftqualität, Pollenflug (in der Saison), Pegelstand der nächsten Messstelle im Umkreis von 30 km (PEGELONLINE).
 - **Alltag & Zuhause**: Wäsche-Trockenindex, Luftgefühl (Taupunkt), Sternenhimmel heute Nacht, Heizungs-Tipp, Chronik & Rekorde (Tagesrekord, Mittel seit 2010, letzte 30 Tage), Home-Assistant-Kacheln (z. B. Solar, Verbrauch).
 - **Offizielle Warnungen** (DWD Stufe 1 gelb bis 4 lila, NWS in Amerika): Eine neue Warnung erscheint zuerst als großes Fenster und schrumpft dann zur Pille neben der Uhr. Jede Stufe lässt sich unter *Einstellungen → Warnungen* testen.
-- **Mehrere Orte**: Hauptort plus bis zu 9 weitere, auf Wunsch im Wechsel (30 s bis 5 Min.). Suche nach Name oder Postleitzahl (alle Länder).
+- **Mehrere Orte**: Hauptort plus bis zu 29 weitere, auf Wunsch im Wechsel (30 s bis 5 Min.). Suche nach Name oder Postleitzahl (alle Länder).
 - **Nachtmodus & Zeitplan**: abdunkeln oder schwarz zu festen Zeiten oder nach Sonnenuntergang; z. B. morgens die Stundenübersicht, tagsüber das Radar, abends die Außen-Seite.
 - **Fokus-Modus** (Taste `F`): nur das aktuelle Wetter. **Uhr bei Inaktivität** nach einigen Minuten ohne Berührung. **Wischgesten**, Jahreszeiten-Deko.
 - **Offline-Anzeige**: Bricht die Verbindung ab, bleiben die letzten Daten mit „Stand HH:MM“ stehen.
@@ -231,7 +231,7 @@ Leiste unten: *Wetter · Radar · Zuhause · Smart Home · Information · Techni
 | Seite | Adresse | Inhalt |
 |---|---|---|
 | Radar & Karten | `/radar` | Radar bis 48 h zurück, Nowcast, Warnungen, Blitze, Gewitterzellen, Pollen, Vorhersagekarten, Satellit, Gewitter-Modus, Multiview |
-| Städte | `/staedte` | Alle Orte nebeneinander (bis zu 10): aktuelles Wetter, Höchst- und Tiefstwert, Regen, Wind und die nächsten 3 Tage. Antippen öffnet die Wetterseite für diesen Ort. Reihenfolge wie unter *Orte* (mit ↑ ↓) oder alphabetisch |
+| Städte | `/staedte` | Alle Orte nebeneinander, 10 je Seite mit Blättern (bis zu 30): aktuelles Wetter, Höchst- und Tiefstwert, Regen, Wind und die nächsten 3 Tage. Antippen öffnet die Wetterseite für diesen Ort. Reihenfolge wie unter *Orte* (mit ↑ ↓) oder alphabetisch, Seiten auf Wunsch automatisch wechseln |
 | Außen | `/aussen` | Außensensoren aus Home Assistant mit 24-Stunden-Kurven, Raumluft |
 | Zuhause | `/zuhause` | Kalender (iCal-Links), Einkaufsliste, To-do, Pinnwand (auf allen Displays), Küchentimer, Countdowns |
 | Smart Home | `/smart` | Lichter, Szenen, Rollläden und Thermostate schalten, wer ist zuhause, Türkamera, Musik, „Gerät läuft“ |
@@ -328,7 +328,8 @@ Der Server lädt die Kartenbilder, hält sie im Speicher und auf der Platte (`/d
 | `MAP_WARM` | `1` | Kartenbilder vorladen (zuerst das neueste, dann den Verlauf) |
 | `MAP_TILE_WARM` | `0` | zusätzlich Kacheln für den Scharf-Modus rund um deine Orte vorladen |
 | `MAP_ARCHIVE` | `0` | Bilder ausgewählter Karten tagelang aufheben (Kalender-Knopf im Player) |
-| `MAP_DISK_MB` | `3000` | Größe des Platten-Caches |
+| `MAP_DISK_MB` | `3000` | Höchstgröße des Karten-Caches (`/data/mapcache`). Alle 10 Minuten wird aufgeräumt: Abgelaufenes und Älteres als `MAP_KEEP_DAYS` fliegt raus, danach die ältesten Bilder bis unter die Grenze. Ist die Grenze zu klein, werden Kartenbilder öfter neu geladen |
+| `MAP_KEEP_DAYS` | `14` | wie lange vergangene Kartenbilder höchstens aufgehoben werden |
 | `MAP_DWD_PARALLEL` | `8` | gleichzeitige Anfragen an die Kartendienste |
 | `MAP_WAIT_S` | `4` | maximale Wartezeit auf eine Kachel, bevor aus dem Cache geantwortet wird |
 

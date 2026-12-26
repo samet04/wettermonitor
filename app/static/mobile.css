@@ -237,3 +237,7 @@ html.mob .cities .ct-now{grid-area:now;margin:0}
 html.mob .cities .ct-now .ic{width:3.4em;height:3.4em}html.mob .cities .ct-t{font-size:3em}
 html.mob .cities .ct-days{display:none}
 html.mob .cities .ct-wait{grid-column:1/-1}
+html.mob .cities.paged{bottom:auto}
+html.mob .ct-pager{position:static;margin:4px 12px 110px;height:auto;gap:10px}
+html.mob .ct-pager .pg{min-width:0;height:44px;padding:0 16px;font-size:15px}
+html.mob .ct-pager .no{font-size:13px}

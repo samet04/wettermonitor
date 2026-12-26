@@ -475,6 +475,11 @@ def init(server_module):
     threading.Thread(target=_lag_loop, daemon=True).start()
     if not S.DEMO:
         threading.Thread(target=_probe_loop, daemon=True).start()
+    if not S.DEMO:
+        threading.Thread(target=_janitor, daemon=True).start()
+        if DISK_MB < 200:
+            print(f"Hinweis: MAP_DISK_MB={DISK_MB} ist sehr klein – der Kartenverlauf passt dann nicht ganz hinein "
+                  "und Bilder werden öfter neu geladen.", flush=True)
     if not S.DEMO and os.environ.get("MAP_WARM", "1") != "0":
         threading.Thread(target=_warm, daemon=True).start()
         if TILE_WARM:
@@ -956,38 +961,88 @@ def _cache_fresh(k, margin=0):
 
 
 _prune_at = [0.0]
+_plock = threading.Lock()
+PRUNE_EVERY = 600          # Sekunden zwischen zwei Aufräumläufen
 
 
 def _disk_prune(force=False):
-    """Hält den Platten-Cache unter MAP_DISK_MB (älteste Dateien zuerst). Höchstens alle 30 Min."""
-    if not force and time.time() - _prune_at[0] < 1800:
+    """Räumt den Platten-Cache auf: löscht abgelaufene Bilder, Bilder älter als MAP_KEEP_DAYS und
+    halbfertige .tmp-Dateien und hält die Gesamtgröße unter MAP_DISK_MB (älteste zuerst)."""
+    if not force and time.time() - _prune_at[0] < PRUNE_EVERY:
         return
-    _prune_at[0] = time.time()
-    d = _disk_dir()
-    if not d:
+    if not _plock.acquire(blocking=False):
         return
     try:
-        fl = []
-        for n in os.listdir(d):
-            p = os.path.join(d, n)
+        _prune_at[0] = time.time()
+        d = _disk_dir()
+        if not d:
+            return
+        now = time.time()
+        old_cut = now - max(KEEP_DAYS, 0.05) * 86400
+        fl, removed, freed = [], 0, 0
+
+        def rm(p, sz):
+            nonlocal removed, freed
             try:
-                st = os.stat(p)
-                fl.append((st.st_mtime, st.st_size, p))
+                os.remove(p)
+                removed += 1
+                freed += sz
+                return True
             except OSError:
-                pass
+                return False
+        with os.scandir(d) as it:
+            for e in it:
+                try:
+                    if not e.is_file(follow_symlinks=False):
+                        continue
+                    st = e.stat()
+                except OSError:
+                    continue
+                if e.name.endswith(".tmp"):
+                    if st.st_mtime < now - 600:
+                        rm(e.path, st.st_size)
+                    continue
+                if not e.name.endswith(".bin"):
+                    continue
+                if st.st_mtime < old_cut:
+                    rm(e.path, st.st_size)
+                    continue
+                exp = None
+                try:
+                    with open(e.path, "rb") as f:
+                        exp = float(f.readline())
+                except (OSError, ValueError):
+                    pass
+                if exp is not None and exp < now - 3600:          # seit über 1 Std. abgelaufen → wird nie mehr genutzt
+                    rm(e.path, st.st_size)
+                    continue
+                fl.append((st.st_mtime, st.st_size, e.path))
         tot = sum(x[1] for x in fl)
         cap = DISK_MB * 1048576
         if tot > cap:
             for _, sz, p in sorted(fl):
-                try:
-                    os.remove(p)
+                if rm(p, sz):
                     tot -= sz
-                except OSError:
-                    pass
                 if tot <= cap * 0.9:
                     break
+        if removed:
+            print(f"Karten-Cache aufgeräumt: {removed} Dateien, {freed / 1048576:.0f} MB frei, jetzt {tot / 1048576:.0f} MB (Grenze {DISK_MB} MB)", flush=True)
     except Exception:
         pass
+    finally:
+        _plock.release()
+
+
+def _janitor():
+    """Eigener Aufräum-Thread – unabhängig vom Vorladen, das bei vielen Karten sehr lange laufen kann."""
+    time.sleep(30)
+    while True:
+        _disk_prune(force=True)
+        try:
+            _arch_prune()
+        except Exception:
+            pass
+        time.sleep(PRUNE_EVERY)
 
 
 def _cache_put(k, png, ttl):
@@ -1007,6 +1062,8 @@ def _cache_put(k, png, ttl):
                 f.write(png)
             os.replace(p + ".tmp", p)
             _puts += 1
+            if _puts % 300 == 0 and time.time() - _prune_at[0] > 60:      # bei viel Verkehr zwischendurch prüfen
+                threading.Thread(target=_disk_prune, args=(True,), daemon=True).start()
         except Exception:
             pass
 

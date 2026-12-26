@@ -55,7 +55,7 @@ Use at your own risk. Wettermonitor is meant for **private use** (home network, 
 | Tag | Meaning |
 |---|---|
 | `latest` | newest release |
-| `1.8`, … | fixed version |
+| `1.8.1`, … | fixed version |
 
 Platforms: `linux/amd64`, `linux/arm64` (Raspberry Pi 4/5, ARM NAS), `linux/arm/v7` (older Raspberry Pi).
 

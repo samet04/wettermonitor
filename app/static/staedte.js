@@ -1,4 +1,4 @@
-/* Wettermonitor – Seite „Städte“: Hauptort und alle weiteren Orte (bis zu 10) auf einen Blick. */
+/* Wettermonitor – Seite „Städte“: Hauptort und alle weiteren Orte auf einen Blick – 10 je Seite, darunter Blättern. */
 (function () {
   const grid = document.getElementById('grid');
   const EN = window.WM_LANG === 'en', LOC = EN ? 'en-GB' : 'de-DE';
@@ -74,16 +74,67 @@
       (days ? '<div class="ct-days">' + days + '</div>' : '') + '</a>';
   }
 
-  function render() {
-    const n = locs.length;
-    layout(n + (n < 2 ? 1 : 0));
-    let html = locs.map(card).join('');
-    if (n < 2) html += '<div class="hc glass ct ct-hint"><div class="ct-wait">Hier erscheinen alle deine Orte nebeneinander.<br><br>Weitere Orte hinzufügen: <b>Einstellungen → Orte</b> (bis zu 9 zusätzlich zum Hauptort).</div></div>';
-    if (grid._h !== html) { grid._h = html; grid.innerHTML = html; }
+  const PER = 10, MAX = 30;
+  let page = 0, cycle = 0, cycleT = 0;
+  try { page = Math.max(0, parseInt(sessionStorage.getItem('wm-city-page') || '0', 10) || 0); } catch (e) { /* egal */ }
+  const pages = () => Math.max(1, Math.ceil(locs.length / PER));
+  const onPage = () => locs.slice(page * PER, page * PER + PER);
+
+  const pager = document.createElement('nav');
+  pager.className = 'ct-pager'; pager.setAttribute('aria-label', 'Seiten');
+  grid.after(pager);
+  pager.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-go]');
+    if (b && !b.disabled) { go(+b.dataset.go); restartCycle(); }
+  });
+  addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('input,textarea,#modal')) return;
+    if (e.key === 'ArrowRight') { go(page + 1); restartCycle(); } else if (e.key === 'ArrowLeft') { go(page - 1); restartCycle(); }
+  });
+  let tx = null;                                       // Wischen am Handy/Tablet
+  grid.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  grid.addEventListener('touchend', (e) => {
+    if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; tx = null;
+    if (Math.abs(dx) > 70 && pages() > 1) { go(page + (dx < 0 ? 1 : -1)); restartCycle(); }
+  }, { passive: true });
+
+  function go(p) {
+    const n = pages(); p = ((p % n) + n) % n;           // am Ende wieder vorne anfangen
+    if (p === page) return;
+    page = p;
+    try { sessionStorage.setItem('wm-city-page', String(page)); } catch (e) { /* egal */ }
+    render(); loadWeather();
+  }
+  function restartCycle() {
+    clearInterval(cycleT); cycleT = 0;
+    if (cycle > 0 && pages() > 1) cycleT = setInterval(() => { if (!document.hidden) go(page + 1); }, cycle * 1000);
   }
 
-  async function loadWeather() {
-    await Promise.all(locs.map(async (l) => {
+  function renderPager() {
+    const n = pages();
+    grid.classList.toggle('paged', n > 1);
+    pager.hidden = n < 2;
+    if (n < 2) { pager.innerHTML = ''; return; }
+    const dots = Array.from({ length: n }, (_, k) => '<button type="button" class="dot' + (k === page ? ' on' : '') + '" data-go="' + k + '" aria-label="Seite ' + (k + 1) + '"' + (k === page ? ' aria-current="page"' : '') + '></button>').join('');
+    const html = '<button type="button" class="pg" data-go="' + (page - 1) + '"' + (page === 0 ? ' disabled' : '') + '><span aria-hidden="true">‹</span> Zurück</button>' +
+      '<div class="mid"><span class="no">' + (page + 1) + ' / ' + n + '</span><span class="dots">' + dots + '</span></div>' +
+      '<button type="button" class="pg" data-go="' + (page + 1) + '"' + (page === n - 1 ? ' disabled' : '') + '>Weiter <span aria-hidden="true">›</span></button>';
+    if (pager._h !== html) { pager._h = html; pager.innerHTML = html; }
+  }
+
+  function render() {
+    if (page >= pages()) page = pages() - 1;
+    const list = onPage(), n = list.length;
+    const hint = locs.length < 2;
+    layout(n + (hint ? 1 : 0));
+    let html = list.map(card).join('');
+    if (hint) html += '<div class="hc glass ct ct-hint"><div class="ct-wait">Hier erscheinen alle deine Orte nebeneinander.<br><br>Weitere Orte hinzufügen: <b>Einstellungen → Orte</b> (bis zu 29 zusätzlich zum Hauptort, 10 je Seite).</div></div>';
+    if (grid._h !== html) { grid._h = html; grid.innerHTML = html; }
+    renderPager();
+  }
+
+  async function loadWeather() {                       // nur die sichtbare Seite laden
+    await Promise.all(onPage().map(async (l) => {
       try { data[key(l)] = await J('/api/weather?lat=' + l.lat + '&lon=' + l.lon + '&name=' + encodeURIComponent(l.name || '')); }
       catch (e) { if (!(key(l) in data)) data[key(l)] = null; }   // offline: letzte Anzeige bleibt
     }));
@@ -94,11 +145,13 @@
     const j = await J('/api/settings');
     const s = j.s || {};
     windUnit = s.wind || (window.U && U.imp ? 'mph' : 'kmh');
-    let list = [j.primary, ...(s.locations || [])].filter((l) => l && isFinite(l.lat) && isFinite(l.lon)).slice(0, 10)
+    let list = [j.primary, ...(s.locations || [])].filter((l) => l && isFinite(l.lat) && isFinite(l.lon)).slice(0, MAX)
       .map((l, i) => ({ ...l, i }));                    // i = Index für „Antippen öffnet diesen Ort“
     if (s.pages && s.pages.citySort === 'az') list.sort((a, b) => String(a.name).localeCompare(String(b.name), LOC, { sensitivity: 'base' }));
+    const cyc = +((s.pages && s.pages.cityCycle) || 0);
+    if (cyc !== cycle) { cycle = cyc; restartCycle(); }
     const nsig = JSON.stringify(list) + windUnit;
-    if (nsig !== sig) { sig = nsig; locs = list; render(); await loadWeather(); }
+    if (nsig !== sig) { sig = nsig; locs = list; restartCycle(); render(); await loadWeather(); }
   }
 
   tick(); setInterval(tick, 5000);

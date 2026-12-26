@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.1 – 2026-12-26
+
+### New
+
+- **Cities: more than 10 locations with paging.** Up to 29 additional locations (30 in total), 10 per page. Below the cards: *Back* on the left, the current page in the middle (with dots to jump directly), *Next* on the right. Arrow keys and swiping work too. Optionally the pages switch automatically every 15 s, 30 s or 1 min (*Settings → Pages → Cities*) – handy for wall displays. Only the visible page loads its weather.
+
+### Fixed
+
+- **The map cache grew far beyond `MAP_DISK_MB`.** It was only cleaned up at the end of a full preload round, which can take very long or never finish with many maps – so the limit had no effect. A separate cleanup now runs every 10 minutes (and in between when a lot is written): it removes expired images, images older than `MAP_KEEP_DAYS` and leftover temporary files, then the oldest images until the cache is below the limit. The log shows how much was freed. A very small limit (under 200 MB) gets a hint in the log, because the map history may then not fit and images are downloaded again more often.
+
 ## 1.8 – 2026-12-26
 
 ### New
