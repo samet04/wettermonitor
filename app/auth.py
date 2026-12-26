@@ -27,6 +27,28 @@ REQUIRED = bool(PASSWORD)
 COOKIE = "wm_admin"
 DAYS = 30
 
+# Besuchermodus (nur zusammen mit WM_PASSWORD): Besucher sehen Wetter, Radar, Städte, Info und Außen.
+# Zuhause, Smart Home, Technik, Status, Debug und die Fernbedienung sowie alle Änderungen gibt es nur
+# nach der Anmeldung (Zahnrad → Passwort oder Adresse /admin).
+VISITOR = REQUIRED and os.environ.get("WM_VISITOR_MODE", "").strip().lower() in ("1", "true", "yes", "on")
+PRIVATE_PAGES = ("/zuhause", "/smart", "/technik", "/debug", "/remote", "/status")
+PRIVATE_API = ("/api/lists", "/api/notes", "/api/calendar", "/api/system", "/api/net", "/api/docker", "/api/wifi",
+               "/api/smart", "/api/ha/catalog", "/api/ha/entities", "/api/ha/actions", "/api/camera", "/api/media",
+               "/api/radar/debug", "/api/status", "/api/push", "/api/rules")
+
+
+def _private_page(p):
+    p = p.rstrip("/")
+    for x in PRIVATE_PAGES:
+        if p in (x, x + ".html", "/static" + x + ".html"):
+            return True
+    return False
+
+
+def _private_api(p):
+    return any(p == x or p.startswith(x + "/") for x in PRIVATE_API)
+
+
 # Schreibzugriffe, die das Passwort brauchen
 PROTECTED = {"/api/settings", "/api/location", "/api/smart/act", "/api/ha/action",
              "/api/push/test", "/api/notice/test"}
@@ -63,8 +85,17 @@ def init(server_module):
     orig_get, orig_post = H.do_GET, H.do_POST
 
     def do_GET(self):
-        if urllib.parse.urlparse(self.path).path == "/api/auth":
-            return _reply(self, 200, {"required": True, "ok": authorized(self)})
+        u = urllib.parse.urlparse(self.path)
+        if u.path == "/api/auth":
+            return _reply(self, 200, {"required": True, "ok": authorized(self), "visitor": VISITOR})
+        if u.path.rstrip("/") == "/admin":                  # Anmeldeseite = Wetterseite mit Passwortabfrage
+            nxt = urllib.parse.parse_qs(u.query).get("next", ["/"])[0]
+            return _redirect(self, "/?login=" + urllib.parse.quote(nxt if nxt.startswith("/") and not nxt.startswith("//") else "/"))
+        if VISITOR and not authorized(self):
+            if _private_page(u.path):
+                return _redirect(self, "/?login=" + urllib.parse.quote(u.path.rstrip("/").replace(".html", "").replace("/static", "")))
+            if _private_api(u.path):
+                return _reply(self, 403, {"error": "visitor", "visitor": True})
         return orig_get(self)
 
     def do_POST(self):
@@ -75,10 +106,13 @@ def init(server_module):
             return _reply(self, 200, {"ok": True}, COOKIE + "=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict")
         if p in PROTECTED and not authorized(self):
             return _reply(self, 401, {"auth": "admin", "error": "Passwort erforderlich"})
+        if VISITOR and not authorized(self) and not p.startswith("/api/app"):
+            # Besucher dürfen nichts ändern (Listen, Pinnwand, Timer …); ohne Passwortabfrage ablehnen
+            return _reply(self, 403, {"error": "visitor", "visitor": True})
         return orig_post(self)
 
     H.do_GET, H.do_POST = do_GET, do_POST
-    print("Passwortschutz für Einstellungen und Smart Home aktiv", flush=True)
+    print("Passwortschutz für Einstellungen und Smart Home aktiv" + (" – Besuchermodus an" if VISITOR else ""), flush=True)
 
 
 # ── Prüfen ────────────────────────────────────────────────────────────────
@@ -146,6 +180,14 @@ def _login(h):
     if remember:
         c += "; Max-Age=%d" % (DAYS * 86400)
     return _reply(h, 200, {"ok": True}, c)
+
+
+def _redirect(h, loc):
+    h.send_response(302)
+    h.send_header("Location", loc)
+    h.send_header("Cache-Control", "no-store")
+    h.send_header("Content-Length", "0")
+    h.end_headers()
 
 
 def _reply(h, code, obj, cookie=None):

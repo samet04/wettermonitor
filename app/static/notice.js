@@ -1,7 +1,7 @@
 /* Wettermonitor – Meldungen oben auf jeder Seite (z. B. „Fenster geöffnet“ / „Fenster geschlossen“, Türklingel, Gerät fertig).
    Der Server sammelt die Ereignisse (hub.py), jede geöffnete Seite fragt sie alle 3 Sekunden ab. */
 (function () {
-  if (window.self !== window.top) return;
+  if ((function () { if (window.self === window.top) return false; try { return window.top.location.origin === location.origin; } catch (e) { return false; } })()) return;
   const host = document.getElementById('stage') || document.body;
   const box = document.createElement('div'); box.id = 'notices'; box.setAttribute('aria-live', 'assertive'); host.appendChild(box);
   const ICONS = {

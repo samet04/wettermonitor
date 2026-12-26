@@ -385,11 +385,26 @@
   requestAnimationFrame(loop);
 
   /* ───────── Skalierung auf das Fenster (immer 16:9) ───────── */
+  // Am PC/Fernseher passt die Bedienoberfläche ganz ins Fenster (16:9, „contain“). Der Himmel samt Landschaft
+  // wird zusätzlich so weit vergrößert, dass er das ganze Fenster füllt – keine schwarzen Ränder,
+  // z. B. in einem iframe oder auf 4:3- und 21:9-Bildschirmen.
+  const SCENE_IDS = ['sky', 'stars', 'celestial', 'ceiling', 'clouds', 'land', 'fog', 'fx', 'flash', 'shade'];
+  function sceneWrap() {
+    let bg = document.getElementById('scene-bg');
+    if (bg) return bg;
+    bg = document.createElement('div'); bg.id = 'scene-bg';
+    stage.insertBefore(bg, stage.firstChild);
+    SCENE_IDS.forEach((id) => { const e = document.getElementById(id); if (e && e.parentNode === stage) bg.appendChild(e); });
+    return bg;
+  }
   function fit() {
     const mob = document.documentElement.classList.contains('mob');
-    const s = mob ? Math.max(window.innerWidth / W, window.innerHeight / H) : Math.min(window.innerWidth / W, window.innerHeight / H);
+    const w = document.documentElement.clientWidth || window.innerWidth, h = document.documentElement.clientHeight || window.innerHeight;
+    const contain = Math.min(w / W, h / H), cover = Math.max(w / W, h / H);
+    const s = mob ? cover : contain;
     stage.style.setProperty('--s', s);
-    resizeCanvas(s);
+    if (!mob) { sceneWrap(); stage.style.setProperty('--k', (cover / contain).toFixed(4)); }
+    resizeCanvas(mob ? s : cover);
   }
   window.addEventListener('resize', fit);
   fit();

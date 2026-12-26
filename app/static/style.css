@@ -1158,3 +1158,19 @@ html.theme-vt::view-transition-old(root){animation:vt-old .85s cubic-bezier(.65,
 .ct-hint{cursor:default}
 .cities[data-rows="2"] .ct-now .ic{width:4.4em;height:4.4em}.cities[data-rows="2"] .ct-t{font-size:3.9em}
 .cities[data-rows="1"] .ct{justify-content:space-evenly}
+
+/* Himmel füllt das ganze Fenster (keine schwarzen Ränder), die Oberfläche bleibt 16:9 eingepasst */
+html:not(.mob) #stage{overflow:visible}
+#scene-bg{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:960px 540px;transform:scale(var(--k,1));pointer-events:none;overflow:hidden}
+#scene-bg>*{position:absolute}
+html:not(.mob) #night{inset:-2000px}
+body.hubp{background:linear-gradient(160deg,#10203f 0%,#0b1426 55%,#0a1020 100%) fixed}
+html:not(.mob) body.hubp #stage{background:transparent}
+html.graphite body{background:radial-gradient(130% 100% at 25% 0%,#58565a 0%,#353337 45%,#1d1c1f 100%) fixed}
+html.dramatic body{background:radial-gradient(70% 55% at 80% 95%,rgba(226,128,66,.4),rgba(226,128,66,0) 70%),radial-gradient(90% 60% at 20% 0%,#3a4348,rgba(58,67,72,0) 70%),#0d1012 fixed}
+html.graphite:not(.mob) #stage,html.dramatic:not(.mob) #stage{background:transparent}
+html:not(.mob) body.hubp #stage::before{display:none}
+html:not(.mob) body.hubp::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(900px 520px at 85% 8%,rgba(90,140,255,.22),transparent 70%),radial-gradient(800px 600px at 5% 100%,rgba(70,200,170,.14),transparent 70%)}
+.loc-item .acts button.mv{min-width:46px;padding-left:0;padding-right:0;font-size:20px}
+.loc-item .acts button:disabled{opacity:.3;cursor:default}
+.loc-sort{display:flex;justify-content:flex-end;margin:2px 0 4px}

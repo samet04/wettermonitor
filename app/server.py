@@ -73,7 +73,7 @@ US_RADAR_WMS = "https://nowcoast.noaa.gov/geoserver/weather_radar/ows"   # NOAA 
 US_RADAR_LAYER = "base_reflectivity_mosaic"
 
 UA = "Wettermonitor/1.0 (+self-hosted dashboard)"
-APP_VERSION = "1.7"
+APP_VERSION = "1.8"
 EXTRA_SCRIPT = os.environ.get("EXTRA_SCRIPT", "").strip()   # optional: zusätzliches Skript in jede Seite einbinden
 DEFAULT_LANG = (os.environ.get("WM_LANG") or "de").strip().lower()[:2]
 DEFAULT_UNITS = "imperial" if (os.environ.get("WM_UNITS") or "").strip().lower() in ("imperial", "us", "f") else "metric"   # Sprache der Oberfläche: de oder en
@@ -1893,7 +1893,8 @@ class Handler(BaseHTTPRequestHandler):
                 # Einheiten (metrisch / US) für die Anzeige – vor allen anderen Skripten
                 tag = '<script>window.WM_UNITS=%s;</script><script src="/static/units.js"></script>' % json.dumps(ui_units(q))
                 if auth.REQUIRED:
-                    tag += '<script>window.WM_AUTH=1;</script><script src="/static/auth.js"></script>'
+                    lock = auth.VISITOR and not auth.authorized(self)
+                    tag += '<script>window.WM_AUTH=1;window.WM_VISITOR=%d;window.WM_LOCKED=%d;</script><script src="/static/auth.js"></script>' % (auth.VISITOR, lock)
                 body = body.replace(b"<head>", b"<head>" + tag.encode("utf-8"), 1)
         if f.suffix.lower() == ".html" and EXTRA_SCRIPT and b"</body>" in body:
             # eigenes Zusatz-Skript (z. B. „Zurück“-Knopf eines Kiosk-Menüs), per EXTRA_SCRIPT eingebunden

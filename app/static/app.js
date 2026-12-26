@@ -24,7 +24,7 @@
       win: '', winInv: false, winWarn: true, winMin: 20, winTemp: 5, winNote: true },
     room2: { on: false, name: 'Schlafzimmer', co2: '', hum: '', temp: '', win: '', winInv: false },
     tiles: [], voice: { on: false }, push: { on: false, warn: true, rain: true, frost: true, window: true, co2: true, windowChange: false, door: true, appliance: true },
-    pages: { dock: true, hide: 30, back: 5, radar: true, staedte: true, zuhause: true, smart: true, info: true, technik: true },
+    pages: { dock: true, hide: 30, back: 5, radar: true, staedte: true, citySort: 'list', zuhause: true, smart: true, info: true, technik: true },
     smart: { controls: [], people: [], appliances: [], camera: '', doorbell: '', media: '' },
     home: { cal: [{ label: '', url: '' }, { label: '', url: '' }], countdowns: [{ label: '', date: '' }, { label: '', date: '' }, { label: '', date: '' }] },
     info: { feeds: [{ label: '', url: '' }, { label: '', url: '' }, { label: '', url: '' }], league: 'bl1', team: '' },

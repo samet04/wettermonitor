@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8 – 2026-12-26
+
+### New
+
+- **Visitor mode** (`WM_VISITOR_MODE=1`, together with `WM_PASSWORD`): visitors only see weather, radar, cities, information and outdoor. Home, smart home, system, status, debug and the remote – including their data – are only available after logging in (gear icon or `/admin`). Without logging in nothing can be changed, including lists and the pinboard.
+- **Sort cities:** move locations up and down under *Settings → Locations* or sort them A–Z with one click. The “Cities” page can also sort alphabetically on its own (*Settings → Pages → Cities → Order*).
+- **No more black bars:** on screens or frames that aren't 16:9 (iframes, 4:3 tablets, ultrawide monitors), the animated sky and landscape now fill the whole window while the interface stays fitted. The other pages fill the edges with their background too.
+- Note in README, Docker Hub and the website: use at your own risk; meant for private use, public hosting for a wide audience is not recommended.
+
+### Fixed
+
+- **Pages embedded in an iframe** (e.g. “Cities”) were shown at full 1920×1080 size: cut off on all sides, without the bottom bar, and the scrollbars did nothing. Scaling now also works when embedded, and the bottom bar appears.
+
 ## 1.7 – 2026-12-24
 
 ### New

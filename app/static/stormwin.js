@@ -1,6 +1,6 @@
 /* Wettermonitor – Gewitter-Fenster: blendet nach einer Gewitterwarnung den Gewitter-Monitor (Radar, Blitze, Zellen, Entfernungsringe) ein. */
 (function () {
-  const stage = document.getElementById('stage'); if (!stage || window.self !== window.top) return;
+  const stage = document.getElementById('stage'); if (!stage || (function () { if (window.self === window.top) return false; try { return window.top.location.origin === location.origin; } catch (e) { return false; } })()) return;
   let el = null, timer = null, isOpen = false, anim = null;
   function build() {
     el = document.createElement('div'); el.id = 'stormwin'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Gewitter-Monitor');

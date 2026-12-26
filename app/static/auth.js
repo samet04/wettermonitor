@@ -53,7 +53,7 @@
         try {
           const r = await of('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw.value, remember: f.rem.checked }) });
           const j = await r.json().catch(() => ({}));
-          if (r.ok && j.ok) { ok = true; return done(true); }
+          if (r.ok && j.ok) { ok = true; if (window.WM_LOCKED) { window.WM_LOCKED = 0; document.dispatchEvent(new Event('wm:auth')); } return done(true); }
           err.textContent = T(r.status === 429 ? 'Zu viele Versuche – bitte später erneut versuchen.' : 'Falsches Passwort'); pw.select();
         } catch (x) { err.textContent = T('Server nicht erreichbar'); }
         go.disabled = false;
@@ -72,7 +72,19 @@
   async function logout() {
     ok = false;
     try { await of('/api/auth/logout', { method: 'POST' }); } catch (e) { /* ignorieren */ }
+    if (window.WM_VISITOR) location.href = '/' + location.search.replace(/([?&])login=[^&]*&?/, '$1').replace(/[?&]$/, '');   // Besuchermodus: private Seiten wieder ausblenden
   }
+  // /admin bzw. ?login=/seite: Passwort abfragen, danach zur gewünschten Seite
+  (function () {
+    const q = new URLSearchParams(location.search), nx = q.get('login');
+    if (nx === null) return;
+    const go = () => ensure().then((v) => {
+      q.delete('login'); const rest = q.toString() ? '?' + q.toString() : '';
+      if (v && nx && nx !== '/' && /^\/[a-z]+$/.test(nx)) location.href = nx + rest;
+      else history.replaceState(null, '', location.pathname + rest);
+    });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  })();
 
   window.fetch = async function (input, init) {
     const r = await of(input, init);

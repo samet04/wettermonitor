@@ -46,12 +46,16 @@ volumes:
 
 **Host folder instead of a volume:** `- /path/on/host:/data` works too – the container sets the folder's owner on start. Set `PUID`/`PGID` if the folder should belong to your own user.
 
+## Note
+
+Use at your own risk. Wettermonitor is meant for **private use** (home network, family). Hosting it as a public website for a wide audience is not recommended. Weather data and warnings come without guarantee.
+
 ## Tags & platforms
 
 | Tag | Meaning |
 |---|---|
 | `latest` | newest release |
-| `1.7`, … | fixed version |
+| `1.8`, … | fixed version |
 
 Platforms: `linux/amd64`, `linux/arm64` (Raspberry Pi 4/5, ARM NAS), `linux/arm/v7` (older Raspberry Pi).
 

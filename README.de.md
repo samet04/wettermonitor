@@ -30,6 +30,9 @@ Animierte Wetterszenen · offizielles Radar &amp; Warnungen für Europa und Amer
 
 ---
 
+> [!IMPORTANT]
+> **Nutzung auf eigene Verantwortung.** Wettermonitor ist für die **private Nutzung** gedacht, z. B. im Heimnetz oder für die Familie. Es wird **nicht empfohlen**, ihn als öffentliche Webseite einer breiten Masse zur Verfügung zu stellen: Das Projekt ist nicht für viele gleichzeitige Besucher ausgelegt, und die kostenlosen Datenquellen (DWD, Open-Meteo, Kartendienste) haben eigene Nutzungsbedingungen und Anfragegrenzen. Alle Wetterdaten und Warnungen ohne Gewähr – bei Unwetter gelten die amtlichen Warnungen des Deutschen Wetterdienstes.
+
 ## 📑 Inhalt
 
 - [✨ Highlights](#-highlights)
@@ -134,7 +137,7 @@ docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
 
 Auf einem NAS mit Docker-App (UGREEN, Synology Container Manager, QNAP Container Station …): in der Registry nach **`sametazak/wettermonitor`** suchen oder ein neues Projekt anlegen und den Inhalt der `docker-compose.yml` einfügen.
 
-**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `1.7`.
+**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `1.8`.
 
 ### Variante B: selbst bauen
 
@@ -181,6 +184,7 @@ Einstellungen → Anzeige & Design → **Einheiten**: *Metrisch (°C, mm)* oder 
 - **Gäste-WLAN-QR-Code**: `WIFI_SSID`, `WIFI_PASS`, `WIFI_AUTH`.
 - **Docker-Status**: Docker-Socket nur lesend einbinden (auskommentierte Zeile in der `docker-compose.yml`).
 - **Bildschirm ausschalten** am Raspberry Pi (ein Browser kann nur schwarz anzeigen): z. B. per Cron `wlr-randr --output HDMI-A-1 --off` / `--on`.
+- **Einbetten per iframe**: Alle Seiten lassen sich in eigene Webseiten einbinden. Die Oberfläche passt sich dem Rahmen an, der Himmel füllt die Ränder.
 - **Zusatz-Skript**: `EXTRA_SCRIPT=/static/mein.js` wird in jede Seite eingebunden (z. B. ein „Zurück“-Knopf für ein Kiosk-Menü).
 
 ### Speicherort
@@ -200,7 +204,8 @@ Der Container setzt beim Start selbst den Besitzer des Ordners und läuft danach
 
 - Gedacht fürs **Heimnetz**. Ohne Passwort gibt es keine Anmeldung: Wer die Seite erreicht, kann Einstellungen und Listen ändern und die Debug-Seite sehen.
 - **Optionaler Passwortschutz:** `WM_PASSWORD=…` in der `.env` setzen. Anschauen bleibt für alle offen; wer Einstellungen oder Orte ändert oder Smart-Home-Geräte schaltet, wird einmal pro Gerät nach dem Passwort gefragt („Auf diesem Gerät merken“ hält 30 Tage; *Einstellungen → System → Jetzt sperren* beendet die Freigabe). Nach fünf Fehlversuchen ist 5 Minuten Pause. Die Android-App oder Skripte können stattdessen `API_TOKEN` als `Authorization: Bearer …` schicken. Passwort vergessen? `WM_PASSWORD` ändern oder entfernen und den Container neu starten.
-- Nicht ungeschützt ins Internet stellen. Für Zugriff von außen (Android-App, Cloudflare Tunnel o. Ä.) `API_TOKEN` setzen – Anfragen von außerhalb des Heimnetzes brauchen dann den Token.
+- **Besuchermodus** (`WM_VISITOR_MODE=1`, nur zusammen mit `WM_PASSWORD`): Besucher sehen nur Wetter, Radar, Städte, Information und Außen. Zuhause, Smart Home, Technik, Status, Debug und die Fernbedienung erscheinen erst nach der Anmeldung (Zahnrad oder Adresse `/admin`); ohne Anmeldung kann niemand etwas ändern, auch keine Listen oder Pinnwand.
+- Nicht ungeschützt ins Internet stellen. Auch mit Passwort ist ein öffentlicher Betrieb nicht empfohlen (siehe Hinweis oben). Für Zugriff von außen (Android-App, Cloudflare Tunnel o. Ä.) `API_TOKEN` setzen – Anfragen von außerhalb des Heimnetzes brauchen dann den Token.
 - Der Home-Assistant-Token bleibt auf dem Server und wird nie an einen Browser geschickt.
 - Der Server läuft als normaler Benutzer (uid 10001 oder `PUID`), nicht als root. Root braucht er nur kurz beim Start, um den Besitzer des Datenordners zu setzen. Den Docker-Socket nur einbinden, wenn du ihn brauchst, und nur lesend.
 
@@ -226,7 +231,7 @@ Leiste unten: *Wetter · Radar · Zuhause · Smart Home · Information · Techni
 | Seite | Adresse | Inhalt |
 |---|---|---|
 | Radar & Karten | `/radar` | Radar bis 48 h zurück, Nowcast, Warnungen, Blitze, Gewitterzellen, Pollen, Vorhersagekarten, Satellit, Gewitter-Modus, Multiview |
-| Städte | `/staedte` | Alle Orte nebeneinander (bis zu 10): aktuelles Wetter, Höchst- und Tiefstwert, Regen, Wind und die nächsten 3 Tage. Antippen öffnet die Wetterseite für diesen Ort |
+| Städte | `/staedte` | Alle Orte nebeneinander (bis zu 10): aktuelles Wetter, Höchst- und Tiefstwert, Regen, Wind und die nächsten 3 Tage. Antippen öffnet die Wetterseite für diesen Ort. Reihenfolge wie unter *Orte* (mit ↑ ↓) oder alphabetisch |
 | Außen | `/aussen` | Außensensoren aus Home Assistant mit 24-Stunden-Kurven, Raumluft |
 | Zuhause | `/zuhause` | Kalender (iCal-Links), Einkaufsliste, To-do, Pinnwand (auf allen Displays), Küchentimer, Countdowns |
 | Smart Home | `/smart` | Lichter, Szenen, Rollläden und Thermostate schalten, wer ist zuhause, Türkamera, Musik, „Gerät läuft“ |

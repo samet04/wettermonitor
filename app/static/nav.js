@@ -1,6 +1,14 @@
 /* Wettermonitor – Seitenleiste unten (Wetter · Zuhause · Smart Home · Info · Technik), Rückkehr zum Wetter, Fernbedienungs-Befehle. */
 (function () {
-  if (window.self !== window.top) return;     // eingebettet (Gewitter-Fenster): keine Navigation
+  // Hub-Seiten haben keine Szene → hier skalieren (auch eingebettet, sonst bleibt die Bühne 1920×1080 groß)
+  if (!window.Scene && document.getElementById('stage')) {
+    const st = document.getElementById('stage');
+    const fit = () => { const w = document.documentElement.clientWidth || innerWidth, h = document.documentElement.clientHeight || innerHeight; st.style.setProperty('--s', Math.min(w / 1920, h / 1080)); };
+    addEventListener('resize', fit); fit();
+  }
+  // im Wettermonitor selbst eingebettet (Gewitter-Fenster, Multiview): keine Navigation.
+  // In fremden Seiten per iframe eingebunden: ganz normal mit Leiste.
+  if ((function () { if (window.self === window.top) return false; try { return window.top.location.origin === location.origin; } catch (e) { return false; } })()) return;
   const PAGES = [
     { id: 'wetter', href: '/', label: 'Wetter', ic: '<path d="M7 18a4 4 0 0 1-.6-7.96A5.5 5.5 0 0 1 17 8.6 4.7 4.7 0 0 1 17.5 18z"/>' },
     { id: 'radar', href: '/radar', label: 'Radar', ic: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/>' },
@@ -22,7 +30,8 @@
   }
   function build() {
     if (dock) dock.remove();
-    const list = PAGES.filter((x) => x.id === 'wetter' || cfg[x.id] || x.id === cur);
+    const PRIV = ['zuhause', 'smart', 'technik'];       // Besuchermodus: erst nach der Anmeldung
+    const list = PAGES.filter((x) => (x.id === 'wetter' || cfg[x.id] || x.id === cur) && !(window.WM_LOCKED && PRIV.includes(x.id)));
     dock = document.createElement('nav'); dock.id = 'dock'; dock.className = 'glass';
     dock.innerHTML = list.map((x) => '<a href="' + x.href + location.search + '" class="dk' + (x.id === cur ? ' on' : '') + '" data-p="' + x.id + '"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + x.ic + '</svg><span>' + (document.documentElement.classList.contains('mob') && x.sh ? x.sh : x.label) + '</span></a>').join('');
     dock.hidden = !cfg.dock || list.length < 2;
@@ -67,12 +76,7 @@
     if (dock) dock.classList.toggle('dim', cfg.hide > 0 && idle > cfg.hide);
     if (cur !== 'wetter' && cfg.back > 0 && idle > cfg.back * 60) navTo('/' + location.search);
   }, 2000);
-  // Hub-Seiten haben keine Szene → hier skalieren
-  if (!window.Scene && document.getElementById('stage')) {
-    const st = document.getElementById('stage');
-    const fit = () => st.style.setProperty('--s', Math.min(innerWidth / 1920, innerHeight / 1080));
-    addEventListener('resize', fit); fit();
-  }
+  document.addEventListener('wm:auth', () => build());
   build(); pull(); setInterval(() => { if (!document.hidden) pull(); }, 5000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
   window.Nav = { go, cur, cfg: () => cfg };

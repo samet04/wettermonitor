@@ -57,7 +57,8 @@
     grid.dataset.rows = rows;
   }
 
-  function card(l, i) {
+  function card(l) {
+    const i = l.i;
     const w = data[key(l)];
     const head = '<div class="ct-head"><span class="ct-name">' + esc(l.name || '–') + '</span>' + (i === 0 ? '<span class="ct-main" title="Hauptort">★</span>' : '') + '<span class="sp"></span>';
     if (!w) return '<a class="hc glass ct" href="/?loc=' + i + '">' + head + '</div><div class="ct-wait">' + (w === null ? 'Keine Daten' : 'Lädt …') + '</div></a>';
@@ -93,7 +94,9 @@
     const j = await J('/api/settings');
     const s = j.s || {};
     windUnit = s.wind || (window.U && U.imp ? 'mph' : 'kmh');
-    const list = [j.primary, ...(s.locations || [])].filter((l) => l && isFinite(l.lat) && isFinite(l.lon)).slice(0, 10);
+    let list = [j.primary, ...(s.locations || [])].filter((l) => l && isFinite(l.lat) && isFinite(l.lon)).slice(0, 10)
+      .map((l, i) => ({ ...l, i }));                    // i = Index für „Antippen öffnet diesen Ort“
+    if (s.pages && s.pages.citySort === 'az') list.sort((a, b) => String(a.name).localeCompare(String(b.name), LOC, { sensitivity: 'base' }));
     const nsig = JSON.stringify(list) + windUnit;
     if (nsig !== sig) { sig = nsig; locs = list; render(); await loadWeather(); }
   }

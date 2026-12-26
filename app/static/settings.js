@@ -136,6 +136,7 @@
       ${sw('pages.radar', 'Seite „Radar & Karten“ anzeigen', 'Radar mit bis zu 48 Stunden Rückblick, Warnungen, Blitze, Pollen, Stormtracking, Satellit, Vorhersagekarten. Kartenregion unter „Orte“.')}
       ${H3('Städte')}
       ${sw('pages.staedte', 'Seite „Städte“ anzeigen', 'Alle deine Orte nebeneinander (bis zu 10). Erscheint, sobald unter „Orte“ mindestens ein weiterer Ort eingetragen ist.')}
+      ${nest('page:staedte', segRow('pages.citySort', 'Reihenfolge', 'Eigene Reihenfolge stellst du unter „Orte“ mit ↑ ↓ ein.', [['list', 'Wie unter „Orte“'], ['az', 'Alphabetisch']]))}
       ${H3('Zuhause')}
       ${sw('pages.zuhause', 'Seite „Zuhause“ anzeigen', 'Kalender, Einkaufsliste, To-do, Pinnwand, Küchentimer.')}
       ${nest('page:zuhause', `
@@ -236,7 +237,7 @@
       ${H3('Sicherung &amp; Status')}
       <div class="acts-row"><button type="button" class="pill" id="bk-exp">Einstellungen exportieren</button><button type="button" class="pill" id="bk-imp">Einstellungen importieren</button><a class="pill" href="/status" target="_blank" rel="noopener">Status der Datenquellen</a><input type="file" id="bk-file" accept="application/json,.json" hidden></div>
       <div class="hint-top" id="bk-msg">Die Sicherung enthält alle gemeinsamen Einstellungen (Orte, Anzeigen, Raumluft …), keine Zugangsdaten.</div>
-      ${window.WMAuth ? H3('Passwortschutz') + row('Passwortschutz', 'Aktiv – Änderungen brauchen das Passwort.', '<button type="button" class="pill" id="auth-lock">Jetzt sperren</button>') : ''}
+      ${window.WMAuth ? H3('Passwortschutz') + row('Passwortschutz', 'Aktiv – Änderungen brauchen das Passwort.' + (window.WM_VISITOR ? ' Besuchermodus: Zuhause, Smart Home und Technik gibt es nur nach der Anmeldung.' : ''), '<button type="button" class="pill" id="auth-lock">Jetzt sperren</button>') : ''}
       <div class="hint-top" style="margin-top:28px">Design und Leistung gelten nur für dieses Gerät, alles andere für alle Displays.</div>` },
   ];
 
@@ -250,7 +251,8 @@
     const box = $('#loclist'); if (!box) return;
     const list = A.locList(), cur = A.locIdx();
     box.innerHTML = list.map((l, i) => `<div class="loc-item${i === cur ? ' cur' : ''}"><div class="nm">${esc(l.name)}${i === 0 ? '<span class="badge">Hauptort</span>' : ''}</div>
-      <div class="acts">${i === cur ? '<span class="on">wird angezeigt</span>' : `<button type="button" data-loc="${i}">Anzeigen</button>`}${i > 0 ? `<button type="button" data-main="${i}">Zum Hauptort</button><button type="button" class="x" data-del="${i}" aria-label="Entfernen">✕</button>` : ''}</div></div>`).join('');
+      <div class="acts">${i === cur ? '<span class="on">wird angezeigt</span>' : `<button type="button" data-loc="${i}">Anzeigen</button>`}${i > 0 ? `<button type="button" class="mv" data-up="${i}" aria-label="Nach oben"${i === 1 ? ' disabled' : ''}>↑</button><button type="button" class="mv" data-down="${i}" aria-label="Nach unten"${i === list.length - 1 ? ' disabled' : ''}>↓</button><button type="button" data-main="${i}">Zum Hauptort</button><button type="button" class="x" data-del="${i}" aria-label="Entfernen">✕</button>` : ''}</div></div>`).join('')
+      + (list.length > 2 ? '<div class="loc-sort"><button type="button" class="pill" id="loc-az">Weitere Orte A–Z sortieren</button></div>' : '');
     document.querySelectorAll('[data-show="locs"]').forEach((e) => { e.hidden = list.length < 2; });
   }
   function renderSlots() {
@@ -327,6 +329,18 @@
         return;
       }
       const lb = e.target.closest('[data-loc]'); if (lb) { A.switchLoc(+lb.dataset.loc).then(renderLocs); renderLocs(); return; }
+      const mv = e.target.closest('[data-up],[data-down]');
+      if (mv) {                                         // Reihenfolge der weiteren Orte (Seite „Städte“, Wechsel)
+        const i = +(mv.dataset.up || mv.dataset.down) - 1, j = mv.dataset.up ? i - 1 : i + 1, list = sh.locations.slice();
+        if (j < 0 || j >= list.length) return;
+        [list[i], list[j]] = [list[j], list[i]];
+        const cur = A.locIdx(); if (cur === i + 1) A.setLocIdx(j + 1); else if (cur === j + 1) A.setLocIdx(i + 1);
+        A.pushShared({ locations: list }); renderLocs(); return;
+      }
+      if (e.target.closest('#loc-az')) {
+        const list = sh.locations.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'de', { sensitivity: 'base' }));
+        A.setLocIdx(0); A.pushShared({ locations: list }); renderLocs(); return;
+      }
       const del = e.target.closest('[data-del]');
       if (del) { const i = +del.dataset.del - 1, list = sh.locations.filter((_, k) => k !== i); if (A.locIdx() > list.length) A.setLocIdx(0); A.pushShared({ locations: list }); renderLocs(); return; }
       const mb = e.target.closest('[data-main]');
