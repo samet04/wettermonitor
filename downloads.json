@@ -1,0 +1,9 @@
+{
+ "schemaVersion": 1,
+ "label": "Downloads",
+ "message": "98",
+ "color": "2f4a7a",
+ "namedLogo": "docker",
+ "logoColor": "white",
+ "_parts": {"hub": 98, "ghcr": 0, "total": 98}
+}
