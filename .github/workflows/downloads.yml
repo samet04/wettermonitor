@@ -1,0 +1,87 @@
+# Zählt die Downloads von Docker Hub und GitHub Container Registry (GHCR) zusammen
+# und legt das Ergebnis als Badge-Datei im Branch "badges" ab (nicht in main).
+name: Download-Zähler
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"     # alle 6 Stunden
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-badge
+  cancel-in-progress: true
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Zahlen abrufen
+        id: n
+        shell: python
+        run: |
+          import json, os, re, urllib.request
+          def get(url):
+              req = urllib.request.Request(url, headers={"User-Agent": "wettermonitor-badge"})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return r.read().decode("utf-8", "replace")
+          hub = ghcr = None
+          try:
+              hub = int(json.loads(get("https://hub.docker.com/v2/repositories/sametazak/wettermonitor/"))["pull_count"])
+          except Exception as e:
+              print("Docker Hub:", e)
+          try:
+              html = get("https://github.com/samet04/wettermonitor/pkgs/container/wettermonitor")
+              m = re.search(r"Total downloads</span>\s*<h3[^>]*title=\"([\d,.]+)\"", html) or \
+                  re.search(r"Total downloads[\s\S]{0,300}?title=\"([\d,.]+)\"", html)
+              if m:
+                  ghcr = int(re.sub(r"[^\d]", "", m.group(1)))
+          except Exception as e:
+              print("GHCR:", e)
+          print("Docker Hub:", hub, "GHCR:", ghcr)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"hub={'' if hub is None else hub}\nghcr={'' if ghcr is None else ghcr}\n")
+
+      - name: Badge-Branch holen
+        uses: actions/checkout@v4
+        with:
+          ref: badges
+
+      - name: Badge schreiben
+        env:
+          HUB: ${{ steps.n.outputs.hub }}
+          GHCR: ${{ steps.n.outputs.ghcr }}
+        shell: python
+        run: |
+          import json, os
+          old = {}
+          try:
+              old = json.load(open("downloads.json"))
+          except Exception:
+              pass
+          prev = old.get("_parts", {})
+          hub = int(os.environ["HUB"]) if os.environ.get("HUB") else prev.get("hub", 0)
+          ghcr = int(os.environ["GHCR"]) if os.environ.get("GHCR") else prev.get("ghcr", 0)
+          tot = hub + ghcr
+          def short(n):
+              for div, suf in ((1_000_000, "M"), (1_000, "k")):
+                  if n >= div:
+                      v = n / div
+                      return (f"{v:.1f}".rstrip("0").rstrip(".") if v < 100 else f"{v:.0f}") + suf
+              return str(n)
+          badge = {"schemaVersion": 1, "label": "Downloads", "message": short(tot), "color": "2f4a7a",
+                   "namedLogo": "docker", "logoColor": "white",
+                   "_parts": {"hub": hub, "ghcr": ghcr, "total": tot}}
+          json.dump(badge, open("downloads.json", "w"), indent=1)
+          print(badge)
+
+      - name: Speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads.json
+          git diff --cached --quiet && { echo "unverändert"; exit 0; }
+          git commit -q -m "Download-Zähler aktualisiert"
+          git push -q origin HEAD:badges

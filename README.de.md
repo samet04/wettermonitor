@@ -8,7 +8,7 @@
 Animierte Wetterszenen · offizielles Radar &amp; Warnungen für Europa und Amerika · Home Assistant · ein kleiner Docker-Container</p>
 
 <a href="https://github.com/samet04/wettermonitor/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/samet04/wettermonitor?label=Release&color=2f4a7a"></a>
-<a href="https://hub.docker.com/r/sametazak/wettermonitor"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/sametazak/wettermonitor?label=Docker%20Pulls&logo=docker&logoColor=white&color=2f4a7a"></a>
+<a href="https://hub.docker.com/r/sametazak/wettermonitor"><img alt="Downloads (Docker Hub + GHCR)" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsamet04%2Fwettermonitor%2Fbadges%2Fdownloads.json&cacheSeconds=3600"></a>
 <a href="https://hub.docker.com/r/sametazak/wettermonitor/tags"><img alt="Image-Größe" src="https://img.shields.io/docker/image-size/sametazak/wettermonitor/latest?label=Image&logo=docker&logoColor=white&color=2f4a7a"></a>
 <img alt="Plattformen" src="https://img.shields.io/badge/Plattformen-amd64%20%7C%20arm64%20%7C%20armv7-2ea043">
 <img alt="Python" src="https://img.shields.io/badge/Python-nur%20Standardbibliothek-3776AB?logo=python&logoColor=white">
