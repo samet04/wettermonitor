@@ -34,6 +34,7 @@ from pathlib import Path
 
 import hub
 import maps
+import usdata
 import appapi
 import auth
 
@@ -73,10 +74,26 @@ US_RADAR_WMS = "https://nowcoast.noaa.gov/geoserver/weather_radar/ows"   # NOAA 
 US_RADAR_LAYER = "base_reflectivity_mosaic"
 
 UA = "Wettermonitor/1.0 (+self-hosted dashboard)"
-APP_VERSION = "1.8.1"
+APP_VERSION = "2.0"
 EXTRA_SCRIPT = os.environ.get("EXTRA_SCRIPT", "").strip()   # optional: zusätzliches Skript in jede Seite einbinden
-DEFAULT_LANG = (os.environ.get("WM_LANG") or "de").strip().lower()[:2]
-DEFAULT_UNITS = "imperial" if (os.environ.get("WM_UNITS") or "").strip().lower() in ("imperial", "us", "f") else "metric"   # Sprache der Oberfläche: de oder en
+# Sprache und Einheiten: per Umgebungsvariable fest, sonst automatisch nach dem Hauptort
+# (USA → Englisch + °F/mph, deutschsprachige Länder → Deutsch + metrisch, sonst Englisch + metrisch)
+DEFAULT_LANG = (os.environ.get("WM_LANG") or "").strip().lower()[:2]
+_U = (os.environ.get("WM_UNITS") or "").strip().lower()
+DEFAULT_UNITS = "imperial" if _U in ("imperial", "us", "f") else "metric" if _U in ("metric", "si", "c") else ""
+_DACH = [(5.8, 15.1, 47.2, 55.1), (9.5, 17.2, 46.3, 49.1), (5.9, 10.5, 45.8, 47.9)]
+
+
+def auto_region():
+    """'us', 'dach' oder 'world' – nach dem Hauptort."""
+    try:
+        c = load_config()
+        la, lo = float(c["lat"]), float(c["lon"])
+    except Exception:
+        return "dach"
+    if usdata.in_us(la, lo):
+        return "us"
+    return "dach" if any(w <= lo <= e and s <= la <= n for w, e, s, n in _DACH) else "world"
 LANGS = ("de", "en")
 _SSL = ssl.create_default_context()
 
@@ -373,7 +390,7 @@ def demo_weather(loc):
 # ──────────────────────────────────────────────────────────────────────────
 def ui_lang(q=None):
     """Sprache der Oberfläche: ?lang=… > gespeicherte Einstellung > WM_LANG (Standard de)."""
-    v = ((q or {}).get("lang") or get_settings()["s"].get("lang") or DEFAULT_LANG or "de")
+    v = ((q or {}).get("lang") or get_settings()["s"].get("lang") or DEFAULT_LANG or ("de" if auto_region() == "dach" else "en"))
     v = str(v).strip().lower()[:2]
     return v if v in LANGS else "de"
 
@@ -385,7 +402,7 @@ def temp_txt(c):
 
 def ui_units(q=None):
     """Einheiten der Oberfläche: ?units=… > gespeicherte Einstellung > WM_UNITS (Standard metrisch)."""
-    v = str((q or {}).get("units") or get_settings()["s"].get("units") or DEFAULT_UNITS).strip().lower()
+    v = str((q or {}).get("units") or get_settings()["s"].get("units") or DEFAULT_UNITS or ("imperial" if auto_region() == "us" else "metric")).strip().lower()
     return "imperial" if v in ("imperial", "us") else "metric"
 
 
@@ -608,16 +625,20 @@ def _pollen_level(v):
     return 1 if v < 10 else 2 if v < 50 else 3 if v < 200 else 4
 
 
+US_AQI_LABELS = [(50, "Gut"), (100, "Mäßig"), (150, "Ungesund für Empfindliche"), (200, "Ungesund"), (300, "Sehr ungesund"), (1e9, "Gefährlich")]
+
+
 def fetch_air(loc):
-    cur = ["european_aqi", "pm10", "pm2_5", "ozone", "nitrogen_dioxide"] + [k for k, _ in POLLEN]
+    us = usdata.in_us(float(loc["lat"]), float(loc["lon"]))
+    cur = ["european_aqi", "us_aqi", "pm10", "pm2_5", "ozone", "nitrogen_dioxide"] + [k for k, _ in POLLEN]
     q = {"latitude": f"{loc['lat']:.4f}", "longitude": f"{loc['lon']:.4f}", "current": ",".join(cur), "timezone": "auto"}
     d = json.loads(http_get("https://air-quality-api.open-meteo.com/v1/air-quality?" + urllib.parse.urlencode(q))[0])
     c = d.get("current") or {}
-    aqi = c.get("european_aqi")
+    aqi = c.get("us_aqi") if us else c.get("european_aqi")      # USA: EPA-Skala (wie AirNow), sonst Europäischer Index
     air = None
     if aqi is not None:
-        air = {"aqi": aqi, "label": next(l for lim, l in AQI_LABELS if aqi <= lim), "pm10": c.get("pm10"),
-               "pm25": c.get("pm2_5"), "ozone": c.get("ozone"), "no2": c.get("nitrogen_dioxide")}
+        air = {"aqi": aqi, "label": next(l for lim, l in (US_AQI_LABELS if us else AQI_LABELS) if aqi <= lim), "scale": "us" if us else "eu",
+               "pm10": c.get("pm10"), "pm25": c.get("pm2_5"), "ozone": c.get("ozone"), "no2": c.get("nitrogen_dioxide")}
     types = [{"id": k, "name": n, "value": c.get(k), "level": _pollen_level(c.get(k))} for k, n in POLLEN if c.get(k) is not None]
     return {"air": air, "pollen": types}
 
@@ -664,6 +685,9 @@ def fetch_extras(loc):
 
 
 def demo_extras(loc):
+    if usdata.in_us(float(loc["lat"]), float(loc["lon"])):
+        return {"air": {"aqi": 62, "label": "Mäßig", "scale": "us", "pm10": 22.0, "pm25": 18.4, "ozone": 70.0, "no2": 20.1},
+                "pollen": [], "flood": None, "errors": [], "fetched_at": utc_iso(datetime.now(timezone.utc))}
     return {"air": {"aqi": 34, "label": "Gut", "pm10": 14.2, "pm25": 7.8, "ozone": 61.0, "no2": 12.4},
             "pollen": [{"id": "birch_pollen", "name": "Birke", "value": 42, "level": 2}, {"id": "grass_pollen", "name": "Gräser", "value": 120, "level": 3},
                        {"id": "alder_pollen", "name": "Erle", "value": 3, "level": 1}, {"id": "mugwort_pollen", "name": "Beifuß", "value": 0, "level": 0}],
@@ -1772,6 +1796,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"entities": cached(("ha-ent",), 120, ha_entities)})
                 except Exception as e:
                     return self._json({"entities": [], "error": "Home Assistant nicht erreichbar: " + str(e)[:100]})
+            if u.path in ("/api/nws", "/api/spc"):          # US-Dienste (NWS, Storm Prediction Center)
+                loc = req_loc(q)
+                lat, lon = float(loc["lat"]), float(loc["lon"])
+                if u.path == "/api/nws":
+                    data = (usdata.demo_nws() if usdata.in_us(lat, lon) else {"us": False}) if DEMO else usdata.nws(lat, lon)
+                else:
+                    data = (usdata.demo_spc() if usdata.in_us(lat, lon) else {"us": False}) if DEMO else usdata.spc(lat, lon)
+                return self._json(data)
+            if u.path == "/api/nws/afd":
+                return self._json(usdata.demo_afd() if DEMO else usdata.afd(q.get("office", "")))
             if u.path == "/api/warnings":
                 loc = req_loc(q)
                 key = ("alerts", round(loc["lat"], 3), round(loc["lon"], 3))
@@ -1891,7 +1925,7 @@ class Handler(BaseHTTPRequestHandler):
                 body = body.replace(b'<html lang="de"', ('<html lang="%s"' % lang).encode(), 1)
             if b"<head>" in body:
                 # Einheiten (metrisch / US) für die Anzeige – vor allen anderen Skripten
-                tag = '<script>window.WM_UNITS=%s;</script><script src="/static/units.js"></script>' % json.dumps(ui_units(q))
+                tag = '<script>window.WM_UNITS=%s;window.WM_US=%d;</script><script src="/static/units.js"></script>' % (json.dumps(ui_units(q)), auto_region() == "us")
                 if auth.REQUIRED:
                     lock = auth.VISITOR and not auth.authorized(self)
                     tag += '<script>window.WM_AUTH=1;window.WM_VISITOR=%d;window.WM_LOCKED=%d;</script><script src="/static/auth.js"></script>' % (auth.VISITOR, lock)
@@ -1994,6 +2028,7 @@ def main():
     threading.Thread(target=push_loop, daemon=True).start()
     hub.init(sys.modules[__name__])
     maps.init(sys.modules[__name__])
+    usdata.init(sys.modules[__name__])
     auth.init(sys.modules[__name__])     # optionaler Passwortschutz (WM_PASSWORD) – vor appapi, damit API_TOKEN zuerst greift
     appapi.init(sys.modules[__name__])   # Erweiterungen für die Android-App (siehe appapi.py)
     srv.daemon_threads = True

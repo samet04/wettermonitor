@@ -8,8 +8,8 @@
 /* Die Kopien (#alt) ersetzen nur Hero, Kennzahlen, Tage und Hinweise. Die rechte Spalte (Radar, Tage, Stunden, Woche, Himmel, Tipps, Zuhause) bleibt die echte – nur kleiner skaliert. */
 html.alt-graphite #ui>.hero,html.alt-graphite #ui>.stats,html.alt-graphite #ui>.days,html.alt-graphite #ui>#hints,
 html.alt-dramatic #ui>.hero,html.alt-dramatic #ui>.stats,html.alt-dramatic #ui>.days,html.alt-dramatic #ui>#hints{display:none!important}
-html.alt-graphite #ui>.radar,html.alt-graphite #ui>.more,html.alt-graphite #ui>.hours,html.alt-graphite #ui>.sky,html.alt-graphite #ui>.week,html.alt-graphite #ui>.tips,html.alt-graphite #ui>.home{left:1150px!important;top:150px!important;transform-origin:0 0;scale:.864}
-html.alt-dramatic #ui>.radar,html.alt-dramatic #ui>.more,html.alt-dramatic #ui>.hours,html.alt-dramatic #ui>.sky,html.alt-dramatic #ui>.week,html.alt-dramatic #ui>.tips,html.alt-dramatic #ui>.home{left:1217px!important;top:150px!important;transform-origin:0 0;scale:.78}
+html.alt-graphite #ui>.radar,html.alt-graphite #ui>.more,html.alt-graphite #ui>.hours,html.alt-graphite #ui>.sky,html.alt-graphite #ui>.week,html.alt-graphite #ui>.tips,html.alt-graphite #ui>.nws,html.alt-graphite #ui>.home{left:1150px!important;top:150px!important;transform-origin:0 0;scale:.864}
+html.alt-dramatic #ui>.radar,html.alt-dramatic #ui>.more,html.alt-dramatic #ui>.hours,html.alt-dramatic #ui>.sky,html.alt-dramatic #ui>.week,html.alt-dramatic #ui>.tips,html.alt-dramatic #ui>.nws,html.alt-dramatic #ui>.home{left:1217px!important;top:150px!important;transform-origin:0 0;scale:.78}
 /* Fokus-Modus (F): wie im Standard nur das aktuelle Wetter, Kopien weg */
 html.alt-graphite #ui.focus #alt,html.alt-dramatic #ui.focus #alt{display:none}
 html.alt-graphite #ui.focus>.hero,html.alt-dramatic #ui.focus>.hero{display:block!important}

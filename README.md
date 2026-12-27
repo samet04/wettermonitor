@@ -31,31 +31,32 @@ Animated weather scenes · official radar &amp; warnings for Europe and America 
 ---
 
 > [!IMPORTANT]
-> **Use at your own risk.** Wettermonitor is meant for **private use**, e.g. in your home network or for your family. Hosting it as a public website for a wide audience is **not recommended**: the project isn't built for many simultaneous visitors, and the free data sources (DWD, Open-Meteo, map services) have their own terms of use and request limits. All weather data and warnings come without guarantee – in severe weather, rely on official warnings from your national weather service.
+> **Use at your own risk.** Wettermonitor is meant for **private use**, e.g. in your home network or for your family. Hosting it as a public website for a wide audience is **not recommended**: the project isn't built for many simultaneous visitors, and the free data sources (NOAA/NWS, DWD, Open-Meteo, map services) have their own terms of use and request limits. All weather data and warnings come without guarantee – in severe weather, rely on official warnings from your national weather service.
 
 ## Contents
 
-- [ Highlights](#highlights)
-- [ Screenshots](#screenshots)
-- [ Quick start](#quick-start)
-- [ Configuration](#configuration) – language, units, more options, storage
-- [ Security](#security)
-- [ Features](#features)
-- [ Home Assistant](#home-assistant)
-- [ Notifications & voice](#notifications--voice)
-- [ Radar & maps](#radar--maps) – map region Europe / America, map cache
-- [ Data sources](#data-sources)
-- [ Preview & demo mode](#preview--demo-mode)
-- [ Android app & remote access](#android-app--remote-access)
-- [ Tech stack](#tech-stack)
-- [ Contributing](#contributing)
-- [ License](#license)
-- [ Acknowledgements](#acknowledgements)
+- [Highlights](#highlights)
+- [Screenshots](#screenshots)
+- [Quick start](#quick-start)
+- [Configuration](#configuration) – language, units, more options, storage
+- [Security](#security)
+- [Features](#features)
+- [Home Assistant](#home-assistant)
+- [Notifications & voice](#notifications--voice)
+- [Radar & maps](#radar--maps) – map region Europe / America, map cache
+- [Data sources](#data-sources)
+- [Preview & demo mode](#preview--demo-mode)
+- [Android app & remote access](#android-app--remote-access)
+- [Tech stack](#tech-stack)
+- [Contributing](#contributing)
+- [License](#license)
+- [Acknowledgements](#acknowledgements)
 
 ## Highlights
 
 - **Animated weather scenes** for day, dusk and night and every kind of weather – four designs: *Standard*, *Liquid Glass*, *Graphite*, *Dramatic*
-- **Official data:** DWD radar and warnings, EUMETSAT satellite (Europe) · NOAA/NWS radar, GOES satellite and warnings (America)
+- **Official data:** NOAA/NWS radar (MRMS, NEXRAD), GOES satellite and warnings (USA) · DWD radar and warnings, EUMETSAT satellite (Europe)
+- **Built for the US too:** official NWS text forecast, Forecast Discussion and live readings from the nearest NWS station, the Storm Prediction Center severe weather outlook and nearby storm reports, EPA air quality index and wildfire smoke – and with a US location, English, °F and mph are set automatically
 - **Radar & maps** with up to 48 hours of history, nowcast, lightning, storm tracking and a thunderstorm monitor
 - **Home Assistant:** outdoor sensors, CO₂ monitor, window sensors, smart home switches, door camera, events for your automations
 - **Push & voice:** warnings, rain soon, frost, poor indoor air – to your phone (HA app, Telegram, ntfy) or spoken
@@ -133,7 +134,7 @@ docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
 
 On a NAS with a Docker app (UGREEN, Synology Container Manager, QNAP Container Station …): search the registry for **`sametazak/wettermonitor`**, or create a new project and paste the contents of `docker-compose.yml`.
 
-**Update:** `docker compose pull && docker compose up -d` (or in the NAS Docker app: pull the image again and recreate the container). Settings stay in the data volume. Tags: `latest` (newest release) or a fixed version such as `1.8.1`.
+**Update:** `docker compose pull && docker compose up -d` (or in the NAS Docker app: pull the image again and recreate the container). Settings stay in the data volume. Tags: `latest` (newest release) or a fixed version such as `2.0`.
 
 ### Option B: build from source
 
@@ -159,7 +160,7 @@ All environment options are listed, with comments, in **[`.env.example`](.env.ex
 
 ### Language
 
-The interface comes in German (default) and English. Choose one of:
+The interface comes in English and German. Without a choice it follows the main location: German in Germany, Austria and Switzerland, English everywhere else. Units follow it too: °F/in/mph for a US location, metric otherwise. To choose yourself:
 
 - **Settings → Display & design → Language** – applies to all displays; the pages reload by themselves.
 - `WM_LANG=en` in the `.env` – default language for a fresh installation.
@@ -336,7 +337,7 @@ If a map service refuses requests or is down, preloading pauses automatically (1
 
 | What | Source |
 |---|---|
-| Weather | Open-Meteo (DWD ICON models, no API key) |
+| Weather | Open-Meteo, no API key (USA: NOAA GFS & HRRR, Germany: DWD ICON – the best model for each location) |
 | Location search | Open-Meteo Geocoding; postcodes additionally via OpenStreetMap Nominatim (all countries) |
 | Warnings | DWD via Bright Sky (`api.brightsky.dev/alerts`) |
 | Radar, weather maps | DWD GeoServer WMS `maps.dwd.de` |
@@ -345,7 +346,11 @@ If a map service refuses requests or is down, preloading pauses automatically (1
 | Information | RSS feeds (default: Tagesschau), OpenLigaDB, aWATTar |
 | Water levels | PEGELONLINE |
 | America: radar, satellite, lightning, warnings map | NOAA nowCOAST (`nowcoast.noaa.gov`), Iowa Environmental Mesonet (`mesonet.agron.iastate.edu`), NASA GIBS (`gibs.earthdata.nasa.gov`) |
-| America: warnings | National Weather Service (`api.weather.gov`) |
+| America: warnings, text forecast, station readings, Forecast Discussion | National Weather Service (`api.weather.gov`) |
+| America: severe weather outlook | NOAA Storm Prediction Center (`spc.noaa.gov`, `mapservices.weather.noaa.gov`) |
+| America: storm reports | Iowa Environmental Mesonet (Local Storm Reports) |
+| America: wildfire smoke | NOAA/NWS NDGD smoke forecast (`mapservices.weather.noaa.gov`) |
+| Air quality | Open-Meteo / CAMS (USA: EPA AQI scale, Europe: European AQI) |
 
 The container needs outgoing internet access to these hosts.
 

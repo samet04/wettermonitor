@@ -10,10 +10,10 @@
      Gemeinsam (Server → alle Displays und die Handy-Fernbedienung): Ansicht, Windeinheit, Panels, Hinweise, Zusatzinfos, Orte, Nacht, Zeitplan, Home Assistant.
      Nur dieses Gerät (Browser): Leistung und Design. URL-Parameter gelten nur für diesen Aufruf (view, radar, panel, wind, perf, theme). */
   const clone = (o) => JSON.parse(JSON.stringify(o));
-  const PANELS = ['radar', 'days', 'hours', 'week', 'sky', 'tips', 'home'];
+  const PANELS = ['radar', 'days', 'hours', 'week', 'sky', 'tips', 'home', 'nws'];
   const SH_DEF = {
-    view: 'standard', wind: 'kmh', panels: ['radar'], rotateSec: 40, lang: window.WM_LANG || 'de', region: 'auto', units: window.WM_UNITS || 'metric',
-    hints: { rain: true, tips: true, compare: true, yesterday: true, window: true, heating: true },
+    view: 'standard', wind: window.WM_UNITS === 'imperial' ? 'mph' : 'kmh', panels: window.WM_US ? ['radar', 'nws'] : ['radar'], rotateSec: 40, lang: window.WM_LANG || 'de', region: 'auto', units: window.WM_UNITS || 'metric',
+    hints: { rain: true, tips: true, compare: true, yesterday: true, window: true, heating: true, spc: true },
     extras: { sun: true, moon: true, uv: true, air: true, pollen: true, flood: false, activity: true, solar: true, rainhist: true,
       dry: true, muggy: true, stars: true, heating: true, chronik: true, home: true },
     locations: [], rotateLoc: false, rotateLocSec: 45,
@@ -403,7 +403,7 @@
   let mdlT = 0;
   function openModal(html, onOpen) { clearTimeout(mdlT); const m = $('#modal'); m.classList.remove('closing'); $('#modal-body').innerHTML = html; m.hidden = false; if (onOpen) onOpen(); }
   function closeModal() {
-    const m = $('#modal'), fin = () => { m.hidden = true; m.classList.remove('closing'); $('#modal-body').innerHTML = ''; $('.modal-box').classList.remove('wide'); };
+    const m = $('#modal'), fin = () => { m.hidden = true; m.classList.remove('closing'); $('#modal-body').innerHTML = ''; $('.modal-box').classList.remove('wide', 'afd-open'); };
     if (m.classList.contains('closing')) return;
     if (m.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) { clearTimeout(mdlT); return fin(); }
     m.classList.add('closing'); mdlT = setTimeout(fin, 200);       // kurzes Ausblenden statt hartem Verschwinden
@@ -651,7 +651,7 @@
 
   function setCredits(loc) {          // Quellenangabe unten: USA = NWS + NEXRAD, sonst DWD
     const us = loc && loc.lon < -30;
-    $('#credits').textContent = 'Wetter: DWD ICON via Open-Meteo · ' + (us ? 'Warnungen: National Weather Service · Radar: NOAA MRMS (nowCOAST)' : 'Warnungen & Radar: Deutscher Wetterdienst') +
+    $('#credits').textContent = (us ? 'Wetter: NOAA GFS & HRRR via Open-Meteo · Warnungen & Vorhersagetext: National Weather Service · Radar: NOAA MRMS (nowCOAST)' : 'Wetter: DWD ICON via Open-Meteo · Warnungen & Radar: Deutscher Wetterdienst') +
       (tiles && tiles.attribution ? ' · ' + tiles.attribution : '');
   }
   async function loadRadar() {

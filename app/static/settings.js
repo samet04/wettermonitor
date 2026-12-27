@@ -24,7 +24,7 @@
   const seg = (attr, key, cur, opts) => `<div class="seg" ${attr}="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${J(v)}" class="${eq(cur, v) ? 'act' : ''}">${l}</button>`).join('')}</div>`;
   const segRow = (path, label, sub, opts, show) => row(label, sub, seg('data-path', path, getp(path), opts), show);
   const hours = (path, cur) => `<select class="sel" data-path="${path}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === cur ? ' selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select>`;
-  const PANEL_NAMES = { radar: 'Regenradar', days: 'Weitere Tage', hours: 'Nächste 24 Stunden', week: 'Wochenübersicht', sky: 'Himmel & Umwelt', tips: 'Tipps & Raumluft', home: 'Alltag & Zuhause' };
+  const PANEL_NAMES = { radar: 'Regenradar', days: 'Weitere Tage', hours: 'Nächste 24 Stunden', week: 'Wochenübersicht', sky: 'Himmel & Umwelt', tips: 'Tipps & Raumluft', home: 'Alltag & Zuhause', nws: 'NWS-Vorhersage (USA)' };
 
   const SWL = [['Satellit', [['SatKonv', 'Konvektion'], ['SatIR', 'Infrarot'], ['SatWolken', 'Wolkentyp'], ['SatRegen', 'Regenrate'], ['SatKIdx', 'Labilität'], ['SatRDT', 'Gewitter-Zellen'], ['SatBlitz', 'Blitze (Sat.)']]],
     ['Radar', [['Niederschlagsradar', 'Niederschlag'], ['RadarRV', 'Radar RV'], ['WN-Produkt', 'WN-Produkt']]],
@@ -87,11 +87,13 @@
         ${sw('extras.heating', 'Heizungs-Tipp', 'Heute gegen morgen: wärmer, kälter oder normal.')}
         ${sw('extras.chronik', 'Chronik &amp; Rekorde', 'Tagesrekorde, Mittel seit 2010 und Regen der letzten 30 Tage (Open-Meteo-Archiv).')}
         ${sw('extras.home', 'Zuhause-Kacheln', 'Frei gewählte Home-Assistant-Werte, z. B. Stromverbrauch und Solarertrag (Auswahl unter „Home Assistant“).')}`)}
+      ${panelRow('nws', 'Nur für Orte in den USA: Messwerte der nächsten NWS-Station, offizielle Textvorhersage, Unwetter-Ausblick des Storm Prediction Center und die „Forecast Discussion“.')}
       ${H3('Hinweise unter der Temperatur')}
       ${sw('hints.rain', 'Regenhinweis', 'z. B. „Regen in ca. 25 Min. · dauert ca. 45 Min.“ (15-Minuten-Daten von Open-Meteo).')}
       ${sw('hints.tips', 'Kleidungs- und Aktivitätstipps', 'z. B. „Jacke mitnehmen“, „Gutes Wetter zum Wäschetrocknen“, „Grillwetter“.')}
       ${sw('hints.yesterday', 'Vergleich zu gestern', 'z. B. „2,1° wärmer als gestern um diese Zeit“.')}
       ${sw('hints.heating', 'Heizungs-Tipp bei Temperatursprung', 'Meldet, wenn es morgen mindestens 5° wärmer oder kälter wird als heute.')}
+      ${sw('hints.spc', 'Unwetterrisiko (USA)', 'Hinweis, wenn das Storm Prediction Center heute oder morgen ein erhöhtes Gewitterrisiko für deinen Ort meldet.')}
       ${sw('hints.compare', 'Messwert gegen Vorhersage', 'Zeigt, wie weit die Außentemperatur aus Home Assistant von der Vorhersage abweicht (nur am Hauptort).')}
       ${H3('Einblendungen')}
       ${sw('rainAlert.on', 'Große Einblendung kurz vor Regen', 'Zeigt einmal pro Regenschauer groß „Regen in ca. 10 Min.“ (14 Sekunden lang).')}
@@ -258,7 +260,7 @@
   function renderSlots() {
     const box = $('#slots'); if (!box) return;
     const slots = sh.schedule.slots.slice().sort((a, b) => a.from - b.from);
-    const opts = [['radar', 'Regenradar'], ['days', 'Weitere Tage'], ['hours', 'Nächste 24 Stunden'], ['week', 'Wochenübersicht'], ['sky', 'Himmel & Umwelt'], ['tips', 'Tipps & Raumluft'], ['home', 'Alltag & Zuhause'], ['aussen', 'Seite „Außen“']];
+    const opts = [['radar', 'Regenradar'], ['days', 'Weitere Tage'], ['hours', 'Nächste 24 Stunden'], ['week', 'Wochenübersicht'], ['sky', 'Himmel & Umwelt'], ['tips', 'Tipps & Raumluft'], ['home', 'Alltag & Zuhause'], ['nws', 'NWS-Vorhersage (USA)'], ['aussen', 'Seite „Außen“']];
     box.innerHTML = slots.map((s, i) => `<div class="row"><div class="rl"><b>Ab</b></div><div class="slot">${hours('sch.' + i + '.from', s.from)}<span>zeigen:</span>
       <select class="sel" data-path="sch.${i}.panel">${opts.map(([v, l]) => `<option value="${v}"${v === s.panel ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>`).join('');
   }

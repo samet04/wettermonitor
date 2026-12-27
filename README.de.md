@@ -31,31 +31,32 @@ Animierte Wetterszenen · offizielles Radar &amp; Warnungen für Europa und Amer
 ---
 
 > [!IMPORTANT]
-> **Nutzung auf eigene Verantwortung.** Wettermonitor ist für die **private Nutzung** gedacht, z. B. im Heimnetz oder für die Familie. Es wird **nicht empfohlen**, ihn als öffentliche Webseite einer breiten Masse zur Verfügung zu stellen: Das Projekt ist nicht für viele gleichzeitige Besucher ausgelegt, und die kostenlosen Datenquellen (DWD, Open-Meteo, Kartendienste) haben eigene Nutzungsbedingungen und Anfragegrenzen. Alle Wetterdaten und Warnungen ohne Gewähr – bei Unwetter gelten die amtlichen Warnungen des Deutschen Wetterdienstes.
+> **Nutzung auf eigene Verantwortung.** Wettermonitor ist für die **private Nutzung** gedacht, z. B. im Heimnetz oder für die Familie. Es wird **nicht empfohlen**, ihn als öffentliche Webseite einer breiten Masse zur Verfügung zu stellen: Das Projekt ist nicht für viele gleichzeitige Besucher ausgelegt, und die kostenlosen Datenquellen (DWD, NOAA/NWS, Open-Meteo, Kartendienste) haben eigene Nutzungsbedingungen und Anfragegrenzen. Alle Wetterdaten und Warnungen ohne Gewähr – bei Unwetter gelten die amtlichen Warnungen des Deutschen Wetterdienstes.
 
 ## Inhalt
 
-- [ Highlights](#highlights)
-- [ Screenshots](#screenshots)
-- [ Schnellstart](#schnellstart)
-- [ Einrichtung](#einrichtung) – Sprache, Einheiten, weitere Optionen, Speicherort
-- [ Sicherheit](#sicherheit)
-- [ Funktionen](#funktionen)
-- [ Home Assistant](#home-assistant)
-- [ Benachrichtigungen & Sprachansage](#benachrichtigungen--sprachansage)
-- [ Radar & Karten](#radar--karten) – Kartenregion Europa / Amerika, Karten-Cache
-- [ Datenquellen](#datenquellen)
-- [ Vorschau & Demo-Modus](#vorschau--demo-modus)
-- [ Android-App & Zugriff von außen](#android-app--zugriff-von-außen)
-- [ Technik](#technik)
-- [ Mitmachen](#mitmachen)
-- [ Lizenz](#lizenz)
-- [ Danke](#danke)
+- [Highlights](#highlights)
+- [Screenshots](#screenshots)
+- [Schnellstart](#schnellstart)
+- [Einrichtung](#einrichtung) – Sprache, Einheiten, weitere Optionen, Speicherort
+- [Sicherheit](#sicherheit)
+- [Funktionen](#funktionen)
+- [Home Assistant](#home-assistant)
+- [Benachrichtigungen & Sprachansage](#benachrichtigungen--sprachansage)
+- [Radar & Karten](#radar--karten) – Kartenregion Europa / Amerika, Karten-Cache
+- [Datenquellen](#datenquellen)
+- [Vorschau & Demo-Modus](#vorschau--demo-modus)
+- [Android-App & Zugriff von außen](#android-app--zugriff-von-außen)
+- [Technik](#technik)
+- [Mitmachen](#mitmachen)
+- [Lizenz](#lizenz)
+- [Danke](#danke)
 
 ## Highlights
 
 - **Animierte Wetterszenen** für Tag, Dämmerung und Nacht und jede Wetterlage – vier Designs: *Standard*, *Liquid Glass*, *Graphit*, *Dramatisch*
-- **Offizielle Daten:** DWD-Radar und -Warnungen, EUMETSAT-Satellit (Europa) · NOAA/NWS-Radar, GOES-Satellit und Warnungen (Amerika)
+- **Offizielle Daten:** DWD-Radar und -Warnungen, EUMETSAT-Satellit (Europa) · NOAA/NWS-Radar (MRMS, NEXRAD), GOES-Satellit und Warnungen (USA)
+- **Auch für die USA gemacht:** offizielle NWS-Textvorhersage, Forecast Discussion und echte Messwerte der nächsten NWS-Station, Unwetter-Ausblick des Storm Prediction Center und Sturmberichte in der Nähe, Luftqualität nach EPA-Skala und Waldbrandrauch – bei einem US-Ort stellen sich Englisch, °F und mph automatisch ein
 - **Radar & Karten** mit bis zu 48 Stunden Rückblick, Nowcast, Blitzen, Gewitterzellen-Verfolgung und Gewitter-Monitor
 - **Home Assistant:** Außensensoren, CO₂-Monitor, Fenstersensoren, Smart-Home-Schalter, Türkamera, Ereignisse für deine Automationen
 - **Push & Sprachansage:** Warnungen, Regen in Kürze, Frost, schlechte Raumluft – aufs Handy (HA-App, Telegram, ntfy) oder gesprochen
@@ -137,7 +138,7 @@ docker run -d --name wettermonitor --restart unless-stopped -p 8090:8080 \
 
 Auf einem NAS mit Docker-App (UGREEN, Synology Container Manager, QNAP Container Station …): in der Registry nach **`sametazak/wettermonitor`** suchen oder ein neues Projekt anlegen und den Inhalt der `docker-compose.yml` einfügen.
 
-**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `1.8.1`.
+**Aktualisieren:** `docker compose pull && docker compose up -d` (oder in der Docker-App des NAS das Image neu laden und den Container neu erstellen). Die Einstellungen bleiben im Daten-Volume erhalten. Tags: `latest` (neuestes Release) oder eine feste Version wie `2.0`.
 
 ### Variante B: selbst bauen
 
@@ -163,7 +164,7 @@ Alle Umgebungsvariablen stehen kommentiert in der **[`.env.example`](.env.exampl
 
 ### Sprache
 
-Die Oberfläche gibt es auf Deutsch (Standard) und Englisch. Wahlweise:
+Die Oberfläche gibt es auf Deutsch und Englisch. Ohne eigene Wahl richtet sie sich nach dem Hauptort: Deutsch in Deutschland, Österreich und der Schweiz, sonst Englisch. Die Einheiten ebenso: °F/in/mph bei einem Ort in den USA, sonst metrisch. Selbst festlegen:
 
 - **Einstellungen → Anzeige & Design → Sprache** – gilt für alle Displays, die Seiten laden von selbst neu.
 - `WM_LANG=en` in der `.env` – Standardsprache für eine neue Installation.
@@ -340,7 +341,7 @@ Lehnt ein Kartendienst Anfragen ab oder ist er gestört, pausiert das Vorladen a
 
 | Was | Quelle |
 |---|---|
-| Wetter | Open-Meteo (DWD-ICON-Modelle, ohne API-Schlüssel) |
+| Wetter | Open-Meteo, ohne API-Schlüssel (Deutschland: DWD ICON, USA: NOAA GFS & HRRR – jeweils das beste Modell für den Ort) |
 | Ortssuche | Open-Meteo Geocoding; Postleitzahlen zusätzlich über OpenStreetMap Nominatim (alle Länder) |
 | Warnungen | DWD über Bright Sky (`api.brightsky.dev/alerts`) |
 | Radar, Wetterkarten | DWD GeoServer WMS `maps.dwd.de` |
@@ -349,7 +350,11 @@ Lehnt ein Kartendienst Anfragen ab oder ist er gestört, pausiert das Vorladen a
 | Information | RSS-Feeds (Standard: Tagesschau), OpenLigaDB, aWATTar |
 | Pegelstände | PEGELONLINE |
 | Amerika: Radar, Satellit, Blitze, Warnkarte | NOAA nowCOAST (`nowcoast.noaa.gov`), Iowa Environmental Mesonet (`mesonet.agron.iastate.edu`), NASA GIBS (`gibs.earthdata.nasa.gov`) |
-| Amerika: Warnungen | National Weather Service (`api.weather.gov`) |
+| Amerika: Warnungen, Textvorhersage, Stationsmesswerte, Forecast Discussion | National Weather Service (`api.weather.gov`) |
+| Amerika: Unwetter-Ausblick | NOAA Storm Prediction Center (`spc.noaa.gov`, `mapservices.weather.noaa.gov`) |
+| Amerika: Sturmberichte | Iowa Environmental Mesonet (Local Storm Reports) |
+| Amerika: Waldbrandrauch | NOAA/NWS NDGD-Rauchvorhersage (`mapservices.weather.noaa.gov`) |
+| Luftqualität | Open-Meteo / CAMS (USA: EPA-AQI-Skala, Europa: Europäischer Index) |
 
 Der Container braucht ausgehenden Internetzugang zu diesen Adressen.
 

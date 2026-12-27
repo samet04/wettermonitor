@@ -2,7 +2,7 @@
 (function () {
   const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const PANELS = ['radar', 'days', 'hours', 'week', 'sky', 'tips', 'home'];
+  const PANELS = ['radar', 'days', 'hours', 'week', 'sky', 'tips', 'home', 'nws'];
   let S = {}, primary = null;
   const get = (p) => p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), S);
   const post = async (body) => { const r = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };

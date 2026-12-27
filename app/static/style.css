@@ -260,7 +260,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #clock{margin-right:8px}
 
 /* ═════════ Layout-Modi ═════════ */
-.hero,.stats,.days,.radar,.more,.hours,.week,.tips,.home,.sky,.hints{transition:opacity .6s ease,transform .85s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.hero,.stats,.days,.radar,.more,.hours,.week,.tips,.nws,.home,.sky,.hints{transition:opacity .6s ease,transform .85s cubic-bezier(.2,.8,.2,1),visibility 0s}
 .cond{width:100%;transition:opacity .28s}
 .cond.fade{opacity:0}
 .cond.center{text-align:center}
@@ -292,7 +292,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mrow .pr svg{width:19px;height:19px}
 
 /* ═════════ Detail-Panel (fließende Aufklapp-Animation) ═════════ */
-#ui.exp-open .hero,#ui.exp-open .stats,#ui.exp-open .days,#ui.exp-open .radar,#ui.exp-open .more,#ui.exp-open .hours,#ui.exp-open .week,#ui.exp-open .tips,#ui.exp-open .home,#ui.exp-open .sky,#ui.exp-open .hints{
+#ui.exp-open .hero,#ui.exp-open .stats,#ui.exp-open .days,#ui.exp-open .radar,#ui.exp-open .more,#ui.exp-open .hours,#ui.exp-open .week,#ui.exp-open .tips,#ui.exp-open .nws,#ui.exp-open .home,#ui.exp-open .sky,#ui.exp-open .hints{
   opacity:0;pointer-events:none;transition:opacity .35s ease,transform .85s cubic-bezier(.2,.8,.2,1),visibility 0s}
 .expand{z-index:30;overflow:hidden;border-radius:30px;
   background:linear-gradient(160deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 55%,rgba(255,255,255,.02)),rgba(10,18,40,.8);
@@ -506,15 +506,15 @@ html .modal-box.wide #modal-body{max-height:none;height:100%;overflow:hidden}
 #q{margin-top:6px}
 
 /* ═════════ Rechte Spalte: vier Anzeigen (Radar · Weitere Tage · Stunden · Himmel) ═════════ */
-.hours,.sky,.week,.tips,.home{left:1040px;top:150px;width:808px;height:858px;padding:30px 34px 26px;display:flex;flex-direction:column;
+.hours,.sky,.week,.tips,.nws,.home{left:1040px;top:150px;width:808px;height:858px;padding:30px 34px 26px;display:flex;flex-direction:column;
   opacity:0;transform:scale(.97);visibility:hidden;pointer-events:none}
-.radar,.more,.hours,.sky,.week,.tips,.home{opacity:0;transform:scale(.97);visibility:hidden;pointer-events:none;transition:opacity .5s ease,transform .6s ease,visibility 0s .6s}
-#ui[data-panel="radar"] .radar,#ui[data-panel="days"] .more,#ui[data-panel="hours"] .hours,#ui[data-panel="week"] .week,#ui[data-panel="tips"] .tips,#ui[data-panel="home"] .home,#ui[data-panel="sky"] .sky{
+.radar,.more,.hours,.sky,.week,.tips,.nws,.home{opacity:0;transform:scale(.97);visibility:hidden;pointer-events:none;transition:opacity .5s ease,transform .6s ease,visibility 0s .6s}
+#ui[data-panel="radar"] .radar,#ui[data-panel="days"] .more,#ui[data-panel="hours"] .hours,#ui[data-panel="week"] .week,#ui[data-panel="tips"] .tips,#ui[data-panel="nws"] .nws,#ui[data-panel="home"] .home,#ui[data-panel="sky"] .sky{
   opacity:1;transform:none;visibility:visible;pointer-events:auto;transition:opacity .5s ease .15s,transform .6s ease .15s,visibility 0s}
-#ui.focus .radar,#ui.focus .more,#ui.focus .hours,#ui.focus .week,#ui.focus .tips,#ui.focus .home,#ui.focus .sky{opacity:0;transform:translateX(70px);visibility:hidden;pointer-events:none;
+#ui.focus .radar,#ui.focus .more,#ui.focus .hours,#ui.focus .week,#ui.focus .tips,#ui.focus .nws,#ui.focus .home,#ui.focus .sky{opacity:0;transform:translateX(70px);visibility:hidden;pointer-events:none;
   transition:opacity .5s ease,transform .75s cubic-bezier(.5,0,.75,.35),visibility 0s .75s}
-#ui.exp-open .radar,#ui.exp-open .more,#ui.exp-open .hours,#ui.exp-open .week,#ui.exp-open .tips,#ui.exp-open .home,#ui.exp-open .sky{opacity:0;pointer-events:none}
-#ui.swapping .hero,#ui.swapping .stats,#ui.swapping .days,#ui.swapping .hints,#ui.swapping .radar,#ui.swapping .more,#ui.swapping .hours,#ui.swapping .week,#ui.swapping .tips,#ui.swapping .home,#ui.swapping .sky{opacity:0!important;transition:opacity .35s ease!important}
+#ui.exp-open .radar,#ui.exp-open .more,#ui.exp-open .hours,#ui.exp-open .week,#ui.exp-open .tips,#ui.exp-open .nws,#ui.exp-open .home,#ui.exp-open .sky{opacity:0;pointer-events:none}
+#ui.swapping .hero,#ui.swapping .stats,#ui.swapping .days,#ui.swapping .hints,#ui.swapping .radar,#ui.swapping .more,#ui.swapping .hours,#ui.swapping .week,#ui.swapping .tips,#ui.swapping .nws,#ui.swapping .home,#ui.swapping .sky{opacity:0!important;transition:opacity .35s ease!important}
 .pn-head{font-size:19px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;opacity:.7;margin:2px 4px 14px;display:flex;justify-content:space-between;align-items:baseline}
 .pn-head b{font-weight:500;letter-spacing:0;text-transform:none;font-size:22px;opacity:.9}
 
@@ -1188,3 +1188,36 @@ html:not(.mob) body.hubp::before{content:"";position:fixed;inset:0;pointer-event
 .ct-pager .dots{display:flex;gap:10px}
 .ct-pager .dot{width:12px;height:12px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.3);cursor:pointer}
 .ct-pager .dot.on{background:#fff;width:28px;border-radius:6px}
+
+/* US: Anzeige „NWS-Vorhersage“ */
+.nws-grid{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+.nws-obs{flex:none;padding:14px 22px}
+.nws-obs-row{display:flex;align-items:center;gap:26px}
+.nws-obs .sk-big{font-size:58px;flex:none}
+.nws-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px;flex:1;min-width:0}
+.nws-facts span{display:flex;flex-direction:column;min-width:0}
+.nws-facts i{font-style:normal;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.55}
+.nws-facts b{font-size:19px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nws-cond{font-size:17px;opacity:.75;margin-top:4px}
+.nws-spc{flex:none;padding:12px 22px}
+.spc-chips{display:flex;flex-wrap:wrap;gap:8px 10px}
+.spc-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:18px;background:rgba(255,255,255,.08);font-size:17px}
+.spc-chip i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.spc-rep{font-size:15px;opacity:.75;margin-top:8px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nws-periods{flex:1;min-height:0;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));gap:8px}
+.nws-p{display:flex;gap:14px;align-items:center;min-height:0;padding:8px 14px;border-radius:20px;background:rgba(255,255,255,.05)}
+.nws-p .ic{width:62px;height:62px;flex:none}
+.nws-pt{flex:1;min-width:0}
+.nws-pt b{font-size:19px;font-weight:600}
+.nws-pt .t{font-size:22px;font-weight:300;margin-left:12px}
+.nws-pt .pop{font-size:15px;opacity:.7;margin-left:12px}
+.nws-short{font-size:15px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nws-text{font-size:14px;opacity:.6;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+.nws-afd{margin-top:12px;align-self:flex-start;height:44px;padding:0 20px;border-radius:22px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:inherit;font:500 16px/1 inherit;font-family:inherit;cursor:pointer}
+.nws-afd:hover{background:rgba(255,255,255,.15)}
+pre.afd{white-space:pre-wrap;font:15px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;max-height:70vh;overflow:auto;background:rgba(0,0,0,.2);padding:16px 18px;border-radius:14px;margin:12px 0 0}
+.modal-box.afd-open{width:min(1200px,92vw)!important;max-width:none}
+.modal-box.afd-open pre.afd{font-size:17px;max-height:72vh}
+html.mob .modal-box.afd-open pre.afd{font-size:12px}
+.mtabs button[hidden]{display:none}
+.nws-facts .w{grid-column:span 2}

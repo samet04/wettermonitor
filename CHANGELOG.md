@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0 – 2026-12-27
+
+### New: much more for the USA
+
+- **NWS forecast panel** (*Settings → Weather page*, shown by default for US locations): live readings from the nearest NWS station (temperature, feels like, humidity, wind and gusts, pressure, visibility), the official NWS text forecast for the next periods, and the full **Area Forecast Discussion** of the local NWS office.
+- **Storm Prediction Center:** the severe weather risk for your location today, tomorrow and on day 3 (Marginal to High) plus storm reports within 50 miles from the last 24 hours. From *Slight* on, a hint appears under the temperature.
+- **New maps for America** on the radar page: SPC outlook today / tomorrow / day 3, tornado, hail and damaging wind probabilities, and **wildfire smoke**.
+- **Air quality on the EPA scale** (like AirNow) for US locations.
+- **Automatic US defaults:** with a main location in the USA and nothing chosen yet, the interface uses English, °F, inches and mph. Outside Germany, Austria and Switzerland the default language is now English.
+- Source credits for US locations now name NOAA GFS & HRRR (the models Open-Meteo uses there) and the National Weather Service.
+
 ## 1.8.1 – 2026-12-26
 
 ### New

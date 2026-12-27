@@ -126,6 +126,7 @@
   function renderHints() {
     const box = $('#hints'); if (!box) return;
     const list = [];
+    if (sh.hints.spc !== false && window.USWx) { const t = USWx.hint(); if (t) list.unshift(t); }
     if (sh.hints.rain) { const t = rainHint(); if (t) list.push({ c: '#7cc4ff', t }); }
     if (sh.hints.tips) tips().slice(0, 2).forEach((x) => list.push(x));
     if (sh.hints.compare) { const t = compareHint(); if (t) list.push({ c: '#ffb36b', t }); }
@@ -208,12 +209,13 @@
   const UVL = [[3, 'Niedrig', '#8be28b'], [6, 'Mäßig', '#ffd23f'], [8, 'Hoch', '#ff9f1c'], [11, 'Sehr hoch', '#ff453a'], [99, 'Extrem', '#bf5af2']];
   const uvCard = (v) => { const u = v.today.uv ?? 0, l = UVL.find((x) => u < x[0]); return `<div class="sk-card"><h4>UV-Index heute</h4><div class="sk-big">${n1(u)}</div><div class="sk-sub" style="color:${l[2]}">${l[1]}</div><div class="sk-bar" style="--c:${l[2]}">${Array.from({ length: 11 }, (_, i) => `<i class="${i < Math.round(u) ? 'on' : ''}"></i>`).join('')}</div></div>`; };
   const moonCard = () => { const ph = A.moonPhase(), m = moonSVG(ph); return `<div class="sk-card"><h4>Mond</h4><div class="sk-moon">${m.svg}<div><div class="sk-sub" style="margin:0;font-size:22px;opacity:1">${MOON_NAMES[Math.round(ph * 8) % 8]}</div><div class="sk-sub">${m.lit} % beleuchtet</div></div></div></div>`; };
+  const AQ_US = [[50, '#5fe05f'], [100, '#ffe14d'], [150, '#ff9f1c'], [200, '#ff453a'], [300, '#c86bf2'], [1e9, '#d0405e']];   // EPA-Farben, auf dunklem Grund aufgehellt
   const AQ_COL = [[20, '#5ee2c4'], [40, '#8be28b'], [60, '#ffd23f'], [80, '#ff9f1c'], [100, '#ff453a'], [1e9, '#bf5af2']];
   const airCard = () => {
     const a = extras && extras.air;
     if (!a) return `<div class="sk-card"><h4>Luftqualität</h4><div class="sk-empty">Keine Daten</div></div>`;
-    const c = AQ_COL.find((x) => a.aqi <= x[0])[1];
-    return `<div class="sk-card"><h4>Luftqualität</h4><div class="sk-big" style="color:${c}">${esc(a.label)}</div><div class="sk-sub">Index ${Math.round(a.aqi)} · Feinstaub PM2,5 ${n1(a.pm25)} · PM10 ${n1(a.pm10)} µg/m³</div></div>`;
+    const us = a.scale === 'us', c = (us ? AQ_US : AQ_COL).find((x) => a.aqi <= x[0])[1];
+    return `<div class="sk-card"><h4>Luftqualität</h4><div class="sk-big" style="color:${c}">${esc(a.label)}</div><div class="sk-sub">${us ? 'AQI (EPA)' : 'Index'} ${Math.round(a.aqi)} · Feinstaub PM2,5 ${n1(a.pm25)} · PM10 ${n1(a.pm10)} µg/m³</div></div>`;
   };
   const POL_L = ['kein', 'gering', 'mäßig', 'hoch', 'sehr hoch'], POL_C = ['#7d8ba8', '#8be28b', '#ffd23f', '#ff9f1c', '#ff453a'];
   const pollenCard = () => {
@@ -238,7 +240,7 @@
     if (e.uv) small.push(uvCard(v));
     if (e.air) small.push(airCard());
     const wide = [];
-    if (e.pollen) wide.push(pollenCard());
+    if (e.pollen && !(extras && extras.air && extras.air.scale === 'us' && !(extras.pollen || []).length)) wide.push(pollenCard());   // USA: keine Pollendaten (CAMS nur Europa)
     if (e.flood) wide.push(floodCard());
     // Halbbreite Karten paarweise; eine einzelne übrige Karte wird breit
     const html = cards.join('') + small.map((c, i) => (i === small.length - 1 && small.length % 2 ? c.replace('class="sk-card"', 'class="sk-card w2"') : c)).join('') + wide.join('');

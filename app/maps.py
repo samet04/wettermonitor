@@ -164,6 +164,8 @@ US_SW, US_SH = 1400, 1082
 NC = "https://nowcoast.noaa.gov/geoserver/%s/ows"
 IEM = "https://mesonet.agron.iastate.edu/cgi-bin/wms/"
 GIBS = "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi"
+SPC = "https://mapservices.weather.noaa.gov/vector/services/outlooks/SPC_wx_outlks/MapServer/WMSServer"
+SMOKE = "https://mapservices.weather.noaa.gov/raster/services/air_quality/ndgd_smoke_sfc_1hr_avg_time/ImageServer/WMSServer"
 _US = {
     "Niederschlagsradar": dict(label="Radar (MRMS)", group="Radar", icon="🌧", kind="past", hours=7, step=240, wms=(NC % "weather_radar") + "|base_reflectivity_mosaic",
                                opacity=0.8, legend=(NC % "weather_radar") + "|base_reflectivity_mosaic", demo="Niederschlagsradar", credit="NOAA nowCOAST (MRMS)",
@@ -190,6 +192,23 @@ _US = {
                       "|tropical_cyclone_watches_warnings,tropical_cyclone_track_forecast,tropical_cyclone_intensity_forecast,active_tropical_cyclones",
                       opacity=0.95, legend="", demo="Warnungen", credit="NOAA / National Hurricane Center", box=US_SATBOX,
                       info="Aktive tropische Wirbelstürme mit vorhergesagter Zugbahn und Küstenwarnungen (National Hurricane Center). Außerhalb der Saison meist leer."),
+    "SPC1": dict(label="Unwetter heute", group="Gefahren", icon="🌩", kind="static", wms=SPC + "|25", opacity=0.75, legend="", nocaps=True,
+                 demo="Warnungen", credit="NOAA Storm Prediction Center",
+                 info="SPC Convective Outlook für heute: Risiko für schwere Gewitter in 5 Stufen – Marginal, Slight, Enhanced, Moderate, High."),
+    "SPC2": dict(label="Unwetter morgen", group="Gefahren", icon="🌩", kind="static", wms=SPC + "|17", opacity=0.75, legend="", nocaps=True,
+                 demo="Warnungen", credit="NOAA Storm Prediction Center", info="SPC Convective Outlook für morgen (Tag 2)."),
+    "SPC3": dict(label="Unwetter übermorgen", group="Gefahren", icon="🌩", kind="static", wms=SPC + "|9", opacity=0.75, legend="", nocaps=True,
+                 demo="Warnungen", credit="NOAA Storm Prediction Center", info="SPC Convective Outlook für übermorgen (Tag 3)."),
+    "SPCTornado": dict(label="Tornado-Risiko", group="Gefahren", icon="🌪", kind="static", wms=SPC + "|23", opacity=0.75, legend="", nocaps=True,
+                       demo="Warnungen", credit="NOAA Storm Prediction Center",
+                       info="SPC: Wahrscheinlichkeit für einen Tornado im Umkreis von 25 Meilen (40 km) eines Punktes, heute."),
+    "SPCHagel": dict(label="Hagel-Risiko", group="Gefahren", icon="🧊", kind="static", wms=SPC + "|21", opacity=0.75, legend="", nocaps=True,
+                     demo="Warnungen", credit="NOAA Storm Prediction Center", info="SPC: Wahrscheinlichkeit für großen Hagel (ab 1 Zoll) im Umkreis von 25 Meilen, heute."),
+    "SPCWind": dict(label="Sturmböen-Risiko", group="Gefahren", icon="💨", kind="static", wms=SPC + "|19", opacity=0.75, legend="", nocaps=True,
+                    demo="Warnungen", credit="NOAA Storm Prediction Center", info="SPC: Wahrscheinlichkeit für schwere Gewitterböen (ab 58 mph) im Umkreis von 25 Meilen, heute."),
+    "Rauch": dict(label="Waldbrandrauch", group="Gefahren", icon="🔥", kind="static", wms=SMOKE + "|ndgd_smoke_sfc_1hr_avg_time", opacity=0.75, legend="", nocaps=True,
+                  demo="Warnungen", credit="NOAA / NWS (NDGD Smoke)",
+                  info="Rauch von Waldbränden in Bodennähe (Vorhersage des NWS, stündlich). Gut zu sehen bei großen Bränden im Westen der USA und in Kanada."),
     "SatGeo": dict(label="GeoColor", group="Satellit", icon="🛰", kind="past", hours=48, step=600, wms=GIBS + "|GOES-East_ABI_GeoColor", opacity=1.0, sat=1,
                    demo="Satellit", credit="NASA GIBS / NOAA GOES",
                    info="GOES-Ost GeoColor (NASA GIBS): Echtfarben am Tag, Infrarot mit Stadtlichtern in der Nacht. Alle 10 Minuten, ca. 1–2 Std. Verzögerung."),
@@ -302,7 +321,7 @@ BREAK = {"until": 0.0, "level": 0, "fails": collections.deque(maxlen=40), "trips
 
 
 HEALTH = {}           # Host -> Zustand des Kartendienstes (DWD, EUMETSAT)
-_SVC = {"maps.dwd.de": "DWD", "view.eumetsat.int": "EUMETSAT", "nowcoast.noaa.gov": "NOAA nowCOAST",
+_SVC = {"mapservices.weather.noaa.gov": "NOAA (SPC / NWS)", "maps.dwd.de": "DWD", "view.eumetsat.int": "EUMETSAT", "nowcoast.noaa.gov": "NOAA nowCOAST",
         "mesonet.agron.iastate.edu": "Iowa Mesonet", "gibs.earthdata.nasa.gov": "NASA GIBS"}
 
 

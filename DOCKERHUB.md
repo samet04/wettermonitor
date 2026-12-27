@@ -1,8 +1,8 @@
 # Wettermonitor
 
-A self-hosted weather dashboard for 16:9 displays – wall-mounted monitor, old tablet or Raspberry Pi. Animated weather scenes, official **DWD radar and warnings** (Europe) or **NOAA/NWS radar and warnings** (America), EUMETSAT/GOES satellite imagery and an optional **Home Assistant** integration. Interface in **English and German**, metric or US units.
+A self-hosted weather dashboard for 16:9 displays – wall-mounted monitor, old tablet or Raspberry Pi. Animated weather scenes, official **NOAA/NWS radar, warnings and text forecasts** (USA) or **DWD radar and warnings** (Europe), GOES/EUMETSAT satellite imagery and an optional **Home Assistant** integration. Interface in **English and German**, US or metric units – set automatically from your location.
 
-*Selbst gehostetes Wetter-Dashboard für 16:9-Bildschirme mit DWD-Radar, Unwetterwarnungen, Satellitenbildern und Home Assistant – auf Deutsch und Englisch.*
+*Selbst gehostetes Wetter-Dashboard für 16:9-Bildschirme mit DWD- und NOAA-Radar, Unwetterwarnungen, Satellitenbildern und Home Assistant – auf Deutsch und Englisch.*
 
 ![Wettermonitor](https://raw.githubusercontent.com/samet04/wettermonitor/main/docs/screenshots/en/overview.jpg)
 
@@ -55,7 +55,7 @@ Use at your own risk. Wettermonitor is meant for **private use** (home network, 
 | Tag | Meaning |
 |---|---|
 | `latest` | newest release |
-| `1.8.1`, … | fixed version |
+| `2.0`, … | fixed version |
 
 Platforms: `linux/amd64`, `linux/arm64` (Raspberry Pi 4/5, ARM NAS), `linux/arm/v7` (older Raspberry Pi).
 
@@ -64,7 +64,8 @@ The same images are also available as `ghcr.io/samet04/wettermonitor`.
 ## Features
 
 - Current weather, hourly and 10-day forecast, rain countdown, sun & moon, UV, air quality, pollen
-- Radar & maps up to 48 h back: DWD / RADOLAN, lightning, storm tracking, satellite (Europe); MRMS / NEXRAD, GOES, NWS warnings, hurricanes (America)
+- Radar & maps up to 48 h back: MRMS / NEXRAD, GOES, NWS warnings, SPC severe weather outlooks, hurricanes, wildfire smoke (USA); DWD / RADOLAN, lightning, storm tracking, satellite (Europe)
+- USA: official NWS text forecast, Forecast Discussion, live readings from the nearest NWS station, SPC risk for your location, nearby storm reports, EPA air quality index
 - Official weather warnings with pop-up and push notifications (Home Assistant, Telegram, ntfy)
 - Four designs, night mode, schedules, phone view, voice announcements
 - Home Assistant: outdoor sensors, indoor air / CO₂, window sensors, smart home controls, door camera
