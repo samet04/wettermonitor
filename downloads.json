@@ -1,13 +1,13 @@
 {
  "schemaVersion": 1,
  "label": "Downloads",
- "message": "1.9k",
+ "message": "2k",
  "color": "2f4a7a",
  "namedLogo": "docker",
  "logoColor": "white",
  "_parts": {
-  "hub": 1089,
-  "ghcr": 763,
-  "total": 1852
+  "hub": 1171,
+  "ghcr": 797,
+  "total": 1968
  }
 }
