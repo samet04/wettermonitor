@@ -64,7 +64,7 @@ The same images are also available as `ghcr.io/samet04/wettermonitor`.
 ## Features
 
 - Current weather, hourly and 10-day forecast, rain countdown, sun & moon, UV, air quality, pollen
-- Radar & maps up to 48 h back: MRMS / NEXRAD, GOES, NWS warnings, SPC severe weather outlooks, hurricanes, wildfire smoke (USA); DWD / RADOLAN, lightning, storm tracking, satellite (Europe)
+- Radar & maps up to 48 h back: MRMS / NEXRAD, GOES, NWS warnings, SPC severe weather outlooks, hurricanes, wildfire smoke, WPC rain forecasts, snow depth, air quality and drought (USA); DWD / RADOLAN, lightning, storm tracking, satellite (Europe)
 - USA: official NWS text forecast, Forecast Discussion, live readings from the nearest NWS station, SPC risk for your location, nearby storm reports, EPA air quality index
 - Official weather warnings with pop-up and push notifications (Home Assistant, Telegram, ntfy)
 - Four designs, night mode, schedules, phone view, voice announcements

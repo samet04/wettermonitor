@@ -430,7 +430,12 @@ a.icon-btn{display:inline-flex;align-items:center;justify-content:center;color:i
   background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,rgba(18,26,52,.78)),rgba(12,18,40,.88));
   border:1.5px solid color-mix(in srgb,var(--c) 60%,transparent);
   -webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:0 40px 100px rgba(0,0,0,.45);transform-origin:0 0}
+#warn-pop:not([hidden]){display:flex;flex-direction:column}
 #warn-pop[hidden]{display:none}
+.wp-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin-right:-24px;padding-right:24px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}
+.wp-list::-webkit-scrollbar{width:8px}.wp-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:4px}
+#warn-pop.scrolls .wp-list{-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent);padding-bottom:30px}
+#warn-pop .wp-head,#warn-pop .wp-more{flex:none}
 #warn-pop[data-l="1"]{--c:#ffd23f}#warn-pop[data-l="2"]{--c:#ff9f1c}#warn-pop[data-l="3"]{--c:#ff453a}#warn-pop[data-l="4"]{--c:#bf5af2}
 .wp-head{display:flex;align-items:center;gap:16px;margin-bottom:6px}
 .wp-head .dot{width:16px;height:16px;border-radius:50%;background:var(--c);animation:ping 2.4s ease-out infinite;flex:none}
@@ -1119,6 +1124,12 @@ html.mob .rd-arch{position:fixed!important;left:8px!important;right:8px!importan
 #modal:not([hidden]) .modal-box{animation:mdl-box .38s cubic-bezier(.2,.85,.25,1) both}
 #modal.closing{animation:mdl-bg-out .2s ease-in both;pointer-events:none}
 #modal.closing .modal-box{animation:mdl-box-out .2s ease-in both}
+#rd-modal:not([hidden]){animation:mdl-bg .28s ease-out both}
+#rd-modal:not([hidden]) .rd-box{animation:mdl-box .38s cubic-bezier(.2,.85,.25,1) both}
+#rd-modal.closing{animation:mdl-bg-out .2s ease-in both;pointer-events:none}
+#rd-modal.closing .rd-box{animation:mdl-box-out .2s ease-in both}
+.pk-i{transition:background .2s,border-color .2s,opacity .2s,transform .15s}.pk-i:active{transform:scale(.97)}
+.pk-i .pk-c{transition:background .2s,border-color .2s}
 @keyframes mdl-bg{from{opacity:0}to{opacity:1}}
 @keyframes mdl-box{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes mdl-bg-out{from{opacity:1}to{opacity:0}}
@@ -1221,3 +1232,18 @@ pre.afd{white-space:pre-wrap;font:15px/1.45 ui-monospace,SFMono-Regular,Menlo,Co
 html.mob .modal-box.afd-open pre.afd{font-size:12px}
 .mtabs button[hidden]{display:none}
 .nws-facts .w{grid-column:span 2}
+
+/* ───────── Quellen: kleiner Knopf unten links + Fenster ───────── */
+button.credits{position:absolute;display:flex;align-items:center;gap:7px;padding:6px 12px 6px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;opacity:.6;cursor:pointer;transition:opacity .2s,background .2s;white-space:nowrap}
+button.credits:hover,button.credits:focus-visible{opacity:1;background:rgba(255,255,255,.12)}
+button.credits:focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}
+button.credits svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.src-intro{margin:6px 0 18px;opacity:.7;font-size:18px;line-height:1.4}
+.src{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}
+.src-s h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.08em;opacity:.55;font-weight:600}
+.src-r{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px;padding:9px 0;border-top:1px solid rgba(255,255,255,.08);font-size:17px}
+.src-w{opacity:.75}
+.src-n{text-align:right}.src-n b{display:block;font-weight:600}.src-n small{display:block;font-size:13px;opacity:.55;margin-top:2px}
+html.mob .src{grid-template-columns:1fr}html.mob .src-r{font-size:14px}html.mob .src-intro{font-size:14px}
+html.mob #ui>button.credits{width:max-content!important;max-width:calc(100% - 24px);margin:6px auto 10px!important;align-self:center!important;left:auto!important;font-size:11px;padding:5px 10px 5px 8px}
+html:not(.mob) .modal-box.srcbox{width:1180px;max-width:none}

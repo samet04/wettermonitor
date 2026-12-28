@@ -167,7 +167,7 @@ html.mob .db h2{font-size:18px}
     <main class="db">
       <section class="flow glass" aria-label="Datenfluss">
         <div class="st">
-          <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg>DWD &amp; EUMETSAT</div>
+          <div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg><span id="f-src">DWD &amp; EUMETSAT</span></div>
           <div class="v num" id="f-dwd">–</div>
           <div class="d" id="f-dwd2">&nbsp;</div>
         </div>
@@ -255,8 +255,12 @@ html.mob .db h2{font-size:18px}
     const calls = st.dwd_ok + st.dwd_err, avg = calls ? st.dwd_ms / calls : 0;
     $('#f-dwd').innerHTML = nf(st.inflight) + '<small>/ ' + (c.dwd_parallel || '?') + ' laufen</small>';
     $('#f-dwd2').innerHTML = 'Ø <b>' + nf(avg) + ' ms</b> pro Abruf, ' + (st.waiting ? '<b>' + st.waiting + '</b> warten' : nf(st.dwd_err) + ' Fehler');
-    const sv = (D.services || {}).DWD;
-    if (sv && sv.down) $('#f-dwd2').innerHTML = '<b style="color:var(--g-bad)">DWD nicht erreichbar seit ' + hm(sv.since).slice(0, 5) + ' Uhr</b>';
+    // Kartenregion: Europa = DWD & EUMETSAT, Amerika = NOAA & NASA
+    const US = D.region === 'us', SRC = US ? 'NOAA' : 'DWD';
+    $('#f-src').textContent = US ? 'NOAA & NASA' : 'DWD & EUMETSAT';
+    const svs = D.services || {};
+    const sv = US ? Object.entries(svs).filter(([n, v]) => /NOAA|NASA|Mesonet/.test(n) && v.down).map(([, v]) => v)[0] : svs.DWD;
+    if (sv && sv.down) $('#f-dwd2').innerHTML = '<b style="color:var(--g-bad)">' + SRC + ' nicht erreichbar seit ' + hm(sv.since).slice(0, 5) + ' Uhr</b>';
     const bo = D.backoff;
     if (bo && bo.active && !(sv && sv.down)) $('#f-dwd2').innerHTML = '<b style="color:var(--g-bad)">Lehnt ab – Vorladen pausiert bis ' + hm(bo.until).slice(0, 5) + ' Uhr</b>';
     const qi = (D.warm_img && D.warm_img.queued) || q.img || 0;
@@ -282,7 +286,7 @@ html.mob .db h2{font-size:18px}
     const w = D.warm || {}, c = D.config, bo = D.backoff || {};
     const sw = $('#bo-sw'); if (!sw.disabled) sw.setAttribute('aria-checked', String(bo.enabled !== false));
     sw.hidden = !D.backoff;
-    $('#bo-tx').textContent = !D.backoff ? '' : bo.enabled === false ? 'Aus: Der Server fragt auch bei Ablehnungen weiter an. Der DWD kann dann länger sperren.' : 'An: Lehnt der DWD ab oder ist er nicht erreichbar, wartet das Vorladen 1 bis 16 Minuten.';
+    $('#bo-tx').textContent = !D.backoff ? '' : bo.enabled === false ? 'Aus: Der Server fragt auch bei Ablehnungen weiter an. Der ' + (D.region === 'us' ? 'Kartendienst' : 'DWD') + ' kann dann länger sperren.' : 'An: Lehnt der ' + (D.region === 'us' ? 'Kartendienst' : 'DWD') + ' ab oder ist er nicht erreichbar, wartet das Vorladen 1 bis 16 Minuten.';
     if (!c.warm) { $('#w-t').textContent = 'ausgeschaltet (MAP_TILE_WARM=0)'; return; }
     if (D.backoff && D.backoff.active) {
       $('#w-t').innerHTML = '<span style="color:var(--g-bad)">Pausiert bis ' + hm(D.backoff.until).slice(0, 5) + ' Uhr: Der Kartendienst lehnt gerade Anfragen ab (' + esc(D.backoff.reason || 'Überlastung') + ').</span>';

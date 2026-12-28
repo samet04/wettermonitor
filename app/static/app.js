@@ -339,13 +339,13 @@
   const stageScale = () => parseFloat(getComputedStyle($('#stage')).getPropertyValue('--s')) || 1;
   function popHTML(list, test) {
     const tz = tzOf(), f = (iso) => F(tz, { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
-    const top = list[0], shown = list.slice(0, 2), more = list.length - shown.length;
+    const top = list[0];
     return `<div class="wp-head"><i class="dot"></i><span class="lvl">Stufe ${top.level} · ${LEVEL_NAME[top.level]}</span>${test ? '<span class="test">TEST</span>' : ''}
       <button class="wp-min" type="button">Minimieren<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button></div>` +
-      shown.map((a) => `<div class="wp-item"><h2>${esc(a.event)}</h2>
+      '<div class="wp-list">' + list.map((a) => `<div class="wp-item"><h2>${esc(a.event)}</h2>
         <div class="meta">${esc(a.headline || '')}<br>${esc(f(a.onset))}${a.expires ? ' – ' + esc(f(a.expires)) : ''}</div>
-        ${a.description ? `<p>${esc(a.description)}</p>` : ''}${a.instruction ? `<p><b>Verhalten:</b> ${esc(a.instruction)}</p>` : ''}</div>`).join('') +
-      (more > 0 ? `<div class="wp-more">+ ${more} weitere Warnung${more > 1 ? 'en' : ''}</div>` : '') + '<div class="wp-bar"></div>';
+        ${a.description ? `<p>${esc(a.description)}</p>` : ''}${a.instruction ? `<p><b>Verhalten:</b> ${esc(a.instruction)}</p>` : ''}</div>`).join('') + '</div>' +
+      (list.length > 1 ? `<div class="wp-more">${list.length} ${window.WM_LANG === 'en' ? 'warnings – scroll to read' : 'Warnungen – zum Lesen scrollen'}</div>` : '') + '<div class="wp-bar"></div>';
   }
   const flipTo = (from, to, s) => ({ transform: `translate(${((to.left - from.left) / s).toFixed(1)}px,${((to.top - from.top) / s).toFixed(1)}px) scale(${(to.width / from.width).toFixed(4)},${(to.height / from.height).toFixed(4)})` });
   const popMs = () => Math.max(5, Math.min(900, +((shared.warnpop || {}).sec) || 60)) * 1000;
@@ -366,6 +366,17 @@
     pop.querySelector('.wp-bar').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: ms, easing: 'linear', fill: 'forwards' });
     pop.querySelector('.wp-min').onclick = (e) => { e.stopPropagation(); closePop(true); };
     popTimer = setTimeout(() => closePop(true), ms);
+    // Mehrere Warnungen: Liste scrollbar. Wer scrollt, liest gerade – dann nicht mehr automatisch schließen.
+    const wl = pop.querySelector('.wp-list');
+    const scrollable = wl.scrollHeight > wl.clientHeight + 2;
+    pop.classList.toggle('scrolls', scrollable);
+    if (!scrollable) { const m = pop.querySelector('.wp-more'); if (m) m.remove(); }
+    wl.addEventListener('scroll', () => {
+      if (!popTimer) return;
+      clearTimeout(popTimer); popTimer = 0;
+      pop.querySelector('.wp-bar').getAnimations().forEach((x) => x.cancel());
+      pop.querySelector('.wp-bar').style.opacity = '0';
+    }, { passive: true });
   }
   function closePop(animate) {
     if (!popOpen) return;
@@ -403,7 +414,7 @@
   let mdlT = 0;
   function openModal(html, onOpen) { clearTimeout(mdlT); const m = $('#modal'); m.classList.remove('closing'); $('#modal-body').innerHTML = html; m.hidden = false; if (onOpen) onOpen(); }
   function closeModal() {
-    const m = $('#modal'), fin = () => { m.hidden = true; m.classList.remove('closing'); $('#modal-body').innerHTML = ''; $('.modal-box').classList.remove('wide', 'afd-open'); };
+    const m = $('#modal'), fin = () => { m.hidden = true; m.classList.remove('closing'); $('#modal-body').innerHTML = ''; $('.modal-box').classList.remove('wide', 'afd-open', 'srcbox'); };
     if (m.classList.contains('closing')) return;
     if (m.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) { clearTimeout(mdlT); return fin(); }
     m.classList.add('closing'); mdlT = setTimeout(fin, 200);       // kurzes Ausblenden statt hartem Verschwinden
@@ -597,7 +608,7 @@
     reloadAll: () => reloadAll(), curPanel: () => curPanel, locIdx: () => locIdx, setLocIdx: (i) => { locIdx = i; }, primary: () => primary, setPrimary: (p) => { primary = p; },
     loadExtras: () => document.dispatchEvent(new CustomEvent('wx:reload')), cyclePanel, prevPanel: () => setPanel(PANELS[(PANELS.indexOf(curPanel) + PANELS.length - 1) % PANELS.length], true) };
   $('#warn').onclick = openWarnings;
-  pop.addEventListener('click', () => closePop(true));
+  pop.addEventListener('click', (e) => { if (pop.classList.contains('scrolls') && e.target.closest('.wp-list')) return; closePop(true); });
 
   /* ───────── Regenradar ───────── */
   const R = { map: null, marker: null, overlays: [], list: [], now: 0, idx: 0, playing: true, timer: null, resume: null, gen: 0, bounds: null };
@@ -649,11 +660,46 @@
     return true;
   }
 
-  function setCredits(loc) {          // Quellenangabe unten: USA = NWS + NEXRAD, sonst DWD
-    const us = loc && loc.lon < -30;
-    $('#credits').textContent = (us ? 'Wetter: NOAA GFS & HRRR via Open-Meteo · Warnungen & Vorhersagetext: National Weather Service · Radar: NOAA MRMS (nowCOAST)' : 'Wetter: DWD ICON via Open-Meteo · Warnungen & Radar: Deutscher Wetterdienst') +
-      (tiles && tiles.attribution ? ' · ' + tiles.attribution : '');
+  // Quellenangabe: unten links nur ein kleiner Knopf mit den wichtigsten Namen, die volle Liste im Fenster
+  let srcUS = false;
+  function setCredits(loc) {
+    srcUS = !!(loc && loc.lon < -30);
+    $('#credits-t').textContent = srcUS ? 'Quellen: NOAA / NWS · Open-Meteo' : 'Quellen: DWD · Open-Meteo';
   }
+  function sourcesHTML() {
+    const EN = window.WM_LANG === 'en', T = (de, en) => (EN ? en : de);
+    const row = (what, who, note) => `<div class="src-r"><span class="src-w">${esc(what)}</span><span class="src-n"><b>${esc(who)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span></div>`;
+    const sec = (title, rows) => `<section class="src-s"><h3>${esc(title)}</h3>${rows.join('')}</section>`;
+    const ex = (shared && shared.extras) || {};
+    const out = [];
+    out.push(sec(T('Wetter', 'Weather'), [
+      row(T('Vorhersage & aktuelle Werte', 'Forecast & current conditions'), 'Open-Meteo', srcUS ? 'NOAA GFS & HRRR' : 'DWD ICON (D2 / EU / global)'),
+      row(T('Rückblick & Rekorde', 'History & records'), T('Open-Meteo Archiv', 'Open-Meteo archive'), 'ERA5 / Copernicus'),
+    ].concat(srcUS ? [row(T('Messwerte der nächsten Station', 'Nearest station readings'), 'National Weather Service', 'api.weather.gov'),
+      row(T('Vorhersagetext & Forecast Discussion', 'Text forecast & Forecast Discussion'), 'National Weather Service', 'api.weather.gov')] : [])));
+    out.push(sec(T('Warnungen & Unwetter', 'Warnings & severe weather'), srcUS ? [
+      row(T('Amtliche Warnungen', 'Official warnings'), 'National Weather Service', 'api.weather.gov'),
+      row(T('Unwetter-Ausblick', 'Severe weather outlook'), 'NOAA Storm Prediction Center', 'spc.noaa.gov'),
+      row(T('Unwetter-Meldungen', 'Storm reports'), 'Iowa Environmental Mesonet', 'Local Storm Reports'),
+    ] : [row(T('Amtliche Warnungen', 'Official warnings'), 'Deutscher Wetterdienst', T('über Bright Sky', 'via Bright Sky'))]));
+    out.push(sec(T('Radar & Karten', 'Radar & maps'), (srcUS ? [
+      row('Radar', 'NOAA MRMS', 'nowCOAST'), row('NEXRAD', 'Iowa Environmental Mesonet'),
+      row(T('Satellit', 'Satellite'), 'NOAA GOES', 'nowCOAST · NASA GIBS'),
+      row(T('Weitere Karten', 'More maps'), 'NOAA / NWS', 'SPC · WPC · CPC · NOHRSC'),
+    ] : [
+      row(T('Radar & Wetterkarten', 'Radar & weather maps'), 'Deutscher Wetterdienst', 'maps.dwd.de'),
+      row(T('Satellit', 'Satellite'), '© EUMETSAT', 'EUMETView'),
+    ]).concat([row(T('Grundkarte', 'Base map'), ((tiles && tiles.attribution) || '© Esri, © OpenStreetMap').replace(/^(Karte|Map):\s*/, ''))])));
+    const env = [];
+    if (ex.air !== false) env.push(row(T('Luftqualität', 'Air quality'), 'Open-Meteo', srcUS ? 'CAMS · EPA-AQI' : 'CAMS · European AQI'));
+    if (ex.pollen !== false) env.push(row('Pollen', 'Open-Meteo', 'CAMS'));
+    if (srcUS) env.push(row(T('Waldbrandrauch', 'Wildfire smoke'), 'NOAA / NWS', 'NDGD'));
+    if (ex.flood) env.push(row(T('Pegelstände', 'Water levels'), 'PEGELONLINE', 'WSV'));
+    if (env.length) out.push(sec(T('Umwelt', 'Environment'), env));
+    out.push(sec(T('Ortssuche', 'Location search'), [row(T('Orte & Postleitzahlen', 'Places & postcodes'), 'Open-Meteo Geocoding', '© OpenStreetMap (Nominatim)')]));
+    return `<h2>${T('Datenquellen', 'Data sources')}</h2><p class="src-intro">${T('Alle Daten kostenlos von diesen Diensten – ohne Gewähr. Bei Unwetter gelten die amtlichen Warnungen.', 'All data comes free of charge from these services – without guarantee. In severe weather, official warnings apply.')}</p><div class="src">${out.join('')}</div>`;
+  }
+  $('#credits').addEventListener('click', () => openModal(sourcesHTML(), () => $('.modal-box').classList.add('srcbox')));
   async function loadRadar() {
     setCredits(curLoc());
     if (!radarWanted()) return;

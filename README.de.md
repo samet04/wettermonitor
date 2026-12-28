@@ -353,7 +353,8 @@ Lehnt ein Kartendienst Anfragen ab oder ist er gestört, pausiert das Vorladen a
 | Amerika: Warnungen, Textvorhersage, Stationsmesswerte, Forecast Discussion | National Weather Service (`api.weather.gov`) |
 | Amerika: Unwetter-Ausblick | NOAA Storm Prediction Center (`spc.noaa.gov`, `mapservices.weather.noaa.gov`) |
 | Amerika: Sturmberichte | Iowa Environmental Mesonet (Local Storm Reports) |
-| Amerika: Waldbrandrauch | NOAA/NWS NDGD-Rauchvorhersage (`mapservices.weather.noaa.gov`) |
+| Amerika: Waldbrandrauch, Feinstaub, Ozon | NOAA/NWS NDGD-Luftqualitätsvorhersagen (`mapservices.weather.noaa.gov`) |
+| Amerika: Regenvorhersage, 6–10-Tage-Ausblick, Feuerwetter, Winterstürme, Schneehöhe, Dürre | NOAA WPC, CPC, SPC und NOHRSC (`mapservices.weather.noaa.gov`) |
 | Luftqualität | Open-Meteo / CAMS (USA: EPA-AQI-Skala, Europa: Europäischer Index) |
 
 Der Container braucht ausgehenden Internetzugang zu diesen Adressen.

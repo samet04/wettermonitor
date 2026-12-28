@@ -1,15 +1,64 @@
 # Changelog
 
+## 2.0.1 – 2026-12-28
+
+### New
+
+- **Many more maps for America** on the radar page, all from NOAA:
+  - *Forecast:* rain today, rain over the next 3 days and over the next 7 days (Weather Prediction Center), and the 6–10 day outlook for temperature and precipitation (Climate Prediction Center: warmer/colder or wetter/drier than normal).
+  - *Hazards:* fire weather outlook (Storm Prediction Center) and the Winter Storm Severity Index for the next 3 days (Weather Prediction Center).
+  - *Environment* (new group for America): snow depth (NOHRSC), fine particles PM2.5 and ozone forecasts (national air quality model) and the monthly drought outlook.
+- **Sources button on the weather page:** the long source line at the bottom left is now a small button (“Sources: DWD · Open-Meteo” or “Sources: NOAA / NWS · Open-Meteo”). It opens a window listing every data source by topic – weather, warnings, radar & maps, environment and location search.
+- The **“Choose maps” window** on the radar page now fades in and out like the settings menu, and the map tiles change smoothly when you select or deselect them.
+
+### Fixed
+
+- **US radar sometimes showed DWD images:** after switching the map region from Europe to America, individual frames of the animation could still come from the browser cache of the European radar (both maps use the same internal names). Every map request now includes the region, so images of the two regions can no longer get mixed up.
+- **Several warnings couldn't be scrolled:** with more than one warning, the warnings window was cut off and the list didn't scroll. It now scrolls with mouse wheel, touch and swipe; scrolling stops the automatic closing, and a tap inside the list no longer closes the window.
+- **Debug page with the America region:** the data flow box at the top left now says “NOAA & NASA” instead of “DWD & EUMETSAT”, and outage and pause messages name the right service.
+
 ## 2.0 – 2026-12-27
 
-### New: much more for the USA
+The biggest update so far: Wettermonitor is now just as useful in the USA as in Germany.
 
-- **NWS forecast panel** (*Settings → Weather page*, shown by default for US locations): live readings from the nearest NWS station (temperature, feels like, humidity, wind and gusts, pressure, visibility), the official NWS text forecast for the next periods, and the full **Area Forecast Discussion** of the local NWS office.
-- **Storm Prediction Center:** the severe weather risk for your location today, tomorrow and on day 3 (Marginal to High) plus storm reports within 50 miles from the last 24 hours. From *Slight* on, a hint appears under the temperature.
-- **New maps for America** on the radar page: SPC outlook today / tomorrow / day 3, tornado, hail and damaging wind probabilities, and **wildfire smoke**.
-- **Air quality on the EPA scale** (like AirNow) for US locations.
-- **Automatic US defaults:** with a main location in the USA and nothing chosen yet, the interface uses English, °F, inches and mph. Outside Germany, Austria and Switzerland the default language is now English.
-- Source credits for US locations now name NOAA GFS & HRRR (the models Open-Meteo uses there) and the National Weather Service.
+### New: NWS forecast panel
+
+- New panel **“NWS forecast”** on the weather page (*Settings → Weather page*). For US locations it is switched on automatically; for locations outside the USA it stays hidden.
+- **Live readings** from the nearest NWS weather station: temperature, feels like, humidity, wind and gusts, air pressure and visibility, with the station name and how old the reading is. Readings older than 3 hours are skipped and the next station is used.
+- The **official NWS text forecast** for the next periods (e.g. “Tonight”, “Monday”, “Monday Night”) with icon, temperature and the short forecast.
+- The full **Area Forecast Discussion** of your local NWS office – the background text in which the meteorologists explain their forecast – opens in a large window.
+- On phones the panel has its own **“NWS” tab**; it only appears for US locations.
+- The panel can also be selected on the **remote** page.
+
+### New: severe weather from the Storm Prediction Center
+
+- The NWS panel shows the **severe thunderstorm risk** for your location for today, tomorrow and day 3, with the official SPC categories (Marginal, Slight, Enhanced, Moderate, High) in their usual colors.
+- **Storm reports** (tornado, hail, wind damage) within 50 miles from the last 24 hours, with type, place and time.
+- From **“Slight”** on, a **hint appears under the temperature** on the weather page. It can be switched off under *Settings → Hints → Severe weather risk (USA)*.
+
+### New: maps for America
+
+- On the radar page with the America map region: SPC **severe weather outlook for today, tomorrow and day 3**, the **tornado, hail and damaging wind probabilities** for today, and a **wildfire smoke** map (NWS smoke forecast, hourly).
+- The debug page and the status of the map services also know the new NOAA map service.
+
+### New: air quality for the USA
+
+- For US locations the air quality card uses the **EPA AQI scale** (the same as AirNow) with its six levels from “Good” to “Hazardous” and the EPA colors. Europe keeps the European index.
+- The pollen card is hidden for US locations, because no pollen data is available there.
+
+### New: automatic settings for your country
+
+- With a **main location in the USA** and nothing chosen yet, the interface automatically uses **English, °F, inches and mph**, and the weather page shows the radar plus the NWS panel.
+- With a main location **outside Germany, Austria and Switzerland**, the default language is now **English**. In Germany, Austria and Switzerland it stays German.
+- Your own choices in the settings and the environment variables `WM_LANG` and `WM_UNITS` always win.
+
+### Changed
+
+- The source line on the weather page names **NOAA GFS & HRRR** (the weather models Open-Meteo uses for the USA) and the **National Weather Service** for US locations.
+- The **demo mode** includes US example data (station readings, text forecast, SPC risk, storm reports, Forecast Discussion and EPA air quality) for a location in the USA.
+- The **download badge** in the README now counts Docker Hub pulls and GitHub package (GHCR) downloads together.
+- The **READMEs** no longer use emojis.
+- README, Docker Hub page and website describe the new US features and list the new data sources (National Weather Service, Storm Prediction Center, Iowa Environmental Mesonet storm reports, NWS smoke forecast).
 
 ## 1.8.1 – 2026-12-26
 

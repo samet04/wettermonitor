@@ -349,7 +349,8 @@ If a map service refuses requests or is down, preloading pauses automatically (1
 | America: warnings, text forecast, station readings, Forecast Discussion | National Weather Service (`api.weather.gov`) |
 | America: severe weather outlook | NOAA Storm Prediction Center (`spc.noaa.gov`, `mapservices.weather.noaa.gov`) |
 | America: storm reports | Iowa Environmental Mesonet (Local Storm Reports) |
-| America: wildfire smoke | NOAA/NWS NDGD smoke forecast (`mapservices.weather.noaa.gov`) |
+| America: wildfire smoke, PM2.5, ozone | NOAA/NWS NDGD air quality forecasts (`mapservices.weather.noaa.gov`) |
+| America: rain forecast, 6–10 day outlook, fire weather, winter storms, snow depth, drought | NOAA WPC, CPC, SPC and NOHRSC (`mapservices.weather.noaa.gov`) |
 | Air quality | Open-Meteo / CAMS (USA: EPA AQI scale, Europe: European AQI) |
 
 The container needs outgoing internet access to these hosts.

@@ -2,7 +2,11 @@
 (function () {
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // Kartenregion an jede Karten-Anfrage hängen: Europa und Amerika nutzen teils dieselben Kartennamen,
+  // ohne r= könnte der Browser-Cache (oder ein gerade umgestellter Server) Bilder der anderen Region liefern.
+  const RQ = (u) => (typeof u === 'string' && u.startsWith('/api/map/') && !/[?&]r=/.test(u) && meta && meta.region) ? u + (u.includes('?') ? '&' : '?') + 'r=' + meta.region : u;
   const J = async (u, body) => {
+    u = RQ(u);
     const r = await fetch(u, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status); return r.json();
   };
@@ -55,7 +59,7 @@
     // höchstens 4 gleichzeitig: Chrome öffnet je Server nur 6 Verbindungen, 2 bleiben für Seite und Daten frei
     while (inflight < 4 && queue.length) {
       const q = queue.shift(); inflight++;
-      fetch(q.url).then((r) => {
+      fetch(RQ(q.url)).then((r) => {
         if (r.status === 503 && q.n < 5 && q.g === S.gen) { q.n++; setTimeout(() => { if (q.g === S.gen) { queue.push(q); drain(); } }, 3000 + q.n * 2000); return null; }   // Server lädt noch
         if (!r.ok) throw new Error(r.status); return r.blob();
       }).then((b) => { if (!b) return; const u = URL.createObjectURL(b); S.blobs.push(u); q.res(u); }, q.rej).finally(() => { inflight--; drain(); });
@@ -386,8 +390,15 @@
       } else body.innerHTML = fs.map(stormCard).join('');
     } catch (err) { body.innerHTML = '<div class="wc-none">❌ Abfrage fehlgeschlagen</div>'; }
   }
-  $('#rd-mx').onclick = () => { $('#rd-modal').hidden = true; closePicker(); };
-  $('#rd-modal').addEventListener('click', (e) => { if (e.target.id === 'rd-modal') { e.target.hidden = true; closePicker(); } });
+  // Fenster mit kurzer Ausblend-Animation schließen (wie das Einstellungsmenü)
+  function hideModal() {
+    const m = $('#rd-modal'); if (m.hidden || m.classList.contains('closing')) return;
+    const done = () => { m.classList.remove('closing'); m.hidden = true; closePicker(); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+    m.classList.add('closing'); setTimeout(done, 200);
+  }
+  $('#rd-mx').onclick = hideModal;
+  $('#rd-modal').addEventListener('click', (e) => { if (e.target.id === 'rd-modal') hideModal(); });
 
   /* ── Archiv: gespeicherte Tage ansehen ── */
   const DN = window.WM_LANG === 'en' ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] : ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -526,14 +537,14 @@
   function setScale(info) {
     const sc = $('#rd-scale'), im = $('#rd-scale-img'), box = $('#rd-sc'), key = info && info.key, tok = ++scaleTok;
     if (!(info && info.legend)) { sc.hidden = true; im.removeAttribute('src'); box.innerHTML = ''; return; }
-    sc.hidden = false; $('#rd-scale-link').href = '/api/map/legend?layer=' + encodeURIComponent(key);
+    sc.hidden = false; $('#rd-scale-link').href = RQ('/api/map/legend?layer=' + encodeURIComponent(key));
     $('#rd-sl').textContent = 'Skala'; box.hidden = false; box.innerHTML = '<span class="sc-wait">Skala wird geladen …</span>'; lastScale = null; im.hidden = true; im.removeAttribute('src');
     const fallback = () => {       // JSON-Legende nicht verfügbar → Bild des Servers
       if (tok !== scaleTok) return; box.hidden = true; im.hidden = false; im.dataset.v = '';
-      im.onerror = () => { if (!im.dataset.v) { im.dataset.v = '1'; im.src = '/api/map/legend?layer=' + encodeURIComponent(key); } else sc.hidden = true; };
-      im.src = '/api/map/legend?h=1&layer=' + encodeURIComponent(key);
+      im.onerror = () => { if (!im.dataset.v) { im.dataset.v = '1'; im.src = RQ('/api/map/legend?layer=' + encodeURIComponent(key)); } else sc.hidden = true; };
+      im.src = RQ('/api/map/legend?h=1&layer=' + encodeURIComponent(key));
     };
-    fetch('/api/map/scale?layer=' + encodeURIComponent(key)).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((d) => {
+    fetch(RQ('/api/map/scale?layer=' + encodeURIComponent(key))).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((d) => {
       if (tok !== scaleTok) return;
       if (!drawScale(d)) return fallback();
       if (d.title && d.title.length <= 18) $('#rd-sl').textContent = d.title;
@@ -806,7 +817,19 @@
     const all = meta.layers.map((l) => l.key);
     let h = [...new Set(keys)].filter((k) => all.includes(k));
     if (h.length >= all.length) return;          // mindestens eine Karte bleibt sichtbar
-    cfg.hidden = h; save(); buildTabs(); $('#rd-mb').innerHTML = pickerBody();
+    cfg.hidden = h; save(); buildTabs(); patchPicker();
+  }
+  // Auswahl im offenen Fenster nur aktualisieren statt neu zu zeichnen – so laufen die Übergänge der Kacheln
+  function patchPicker() {
+    const mb = $('#rd-mb'), tmp = document.createElement('div'); tmp.innerHTML = pickerBody();
+    const old = mb.querySelectorAll('.pk-i, .pk-gh span, .pk-gh button, .pk-foot span'), neu = tmp.querySelectorAll('.pk-i, .pk-gh span, .pk-gh button, .pk-foot span');
+    if (old.length !== neu.length) { mb.innerHTML = tmp.innerHTML; return; }
+    old.forEach((el, i) => {
+      const n = neu[i];
+      if (el.classList.contains('pk-i')) { el.classList.toggle('on', n.classList.contains('on')); el.setAttribute('aria-pressed', n.getAttribute('aria-pressed')); }
+      else if (el.tagName === 'BUTTON') el.disabled = n.disabled;
+      else el.textContent = n.textContent;
+    });
   }
   function openPicker() {
     const m = $('#rd-modal'); m.hidden = false; m.classList.add('pk');
@@ -823,7 +846,7 @@
     const it = e.target.closest('[data-pk]'), gb = e.target.closest('[data-pg]'), dn = e.target.closest('[data-done]');
     if (it) { const k = it.dataset.pk; setHidden(cfg.hidden.includes(k) ? cfg.hidden.filter((x) => x !== k) : cfg.hidden.concat(k)); }
     else if (gb) { const ks = meta.layers.filter((l) => l.group === gb.dataset.pg).map((l) => l.key); setHidden(gb.dataset.on === '1' ? cfg.hidden.filter((k) => !ks.includes(k)) : cfg.hidden.concat(ks)); }
-    else if (dn) { $('#rd-modal').hidden = true; closePicker(); }
+    else if (dn) hideModal();
   });
 
   /* ── Start ── */

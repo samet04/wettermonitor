@@ -165,6 +165,8 @@ NC = "https://nowcoast.noaa.gov/geoserver/%s/ows"
 IEM = "https://mesonet.agron.iastate.edu/cgi-bin/wms/"
 GIBS = "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi"
 SPC = "https://mapservices.weather.noaa.gov/vector/services/outlooks/SPC_wx_outlks/MapServer/WMSServer"
+NWSV = "https://mapservices.weather.noaa.gov/vector/services/"
+NWSR = "https://mapservices.weather.noaa.gov/raster/services/"
 SMOKE = "https://mapservices.weather.noaa.gov/raster/services/air_quality/ndgd_smoke_sfc_1hr_avg_time/ImageServer/WMSServer"
 _US = {
     "Niederschlagsradar": dict(label="Radar (MRMS)", group="Radar", icon="🌧", kind="past", hours=7, step=240, wms=(NC % "weather_radar") + "|base_reflectivity_mosaic",
@@ -209,6 +211,38 @@ _US = {
     "Rauch": dict(label="Waldbrandrauch", group="Gefahren", icon="🔥", kind="static", wms=SMOKE + "|ndgd_smoke_sfc_1hr_avg_time", opacity=0.75, legend="", nocaps=True,
                   demo="Warnungen", credit="NOAA / NWS (NDGD Smoke)",
                   info="Rauch von Waldbränden in Bodennähe (Vorhersage des NWS, stündlich). Gut zu sehen bei großen Bränden im Westen der USA und in Kanada."),
+    # ── zusätzliche NOAA-Karten (mapservices.weather.noaa.gov, ArcGIS-WMS, Ebenen per Nummer) ──
+    "Feuerwetter": dict(label="Feuerwetter", group="Gefahren", icon="🔥", kind="static", wms=NWSV + "fire_weather/SPC_firewx/MapServer/WMSServer|0", opacity=0.75,
+                        legend="", nocaps=True, demo="Warnungen", credit="NOAA Storm Prediction Center",
+                        info="SPC Fire Weather Outlook für heute: Gebiete mit erhöhter Waldbrandgefahr durch Wind, Trockenheit oder trockene Gewitter. Im Winter meist leer."),
+    "Winterwetter": dict(label="Winterwetter-Index", group="Gefahren", icon="🌨", kind="static", wms=NWSV + "outlooks/wpc_wssi/MapServer/WMSServer|4", opacity=0.75,
+                         legend="", nocaps=True, demo="Warnungen", credit="NOAA Weather Prediction Center (WSSI)",
+                         info="Winter Storm Severity Index (WPC) für die nächsten 3 Tage: wie stark Schnee, Eis und Wind den Alltag beeinträchtigen – von gering bis extrem."),
+    "Schneehoehe": dict(label="Schneehöhe", group="Umwelt", icon="⛄", kind="static", wms=NWSR + "snow/NOHRSC_Snow_Analysis/MapServer/WMSServer|0", opacity=0.75,
+                        legend="", nocaps=True, demo="Regenmenge", credit="NOAA NOHRSC",
+                        info="Aktuelle Schneehöhe in den USA (NOAA National Snow Analysis, aus Messungen, Satellit und Schneemodell). Viermal am Tag neu."),
+    "Feinstaub": dict(label="Feinstaub PM2.5", group="Umwelt", icon="😷", kind="static", wms=NWSR + "air_quality/ndgd_apm25_hr01/ImageServer/WMSServer|ndgd_apm25_hr01",
+                      opacity=0.7, legend="", nocaps=True, demo="Warnungen", credit="NOAA / NWS (NAQFC)",
+                      info="Vorhersage der Feinstaubbelastung (PM2.5, Stundenmittel) in Bodennähe aus dem nationalen Luftqualitätsmodell der NOAA."),
+    "Ozon": dict(label="Ozon", group="Umwelt", icon="🌫", kind="static", wms=NWSR + "air_quality/ndgd_ozone_8hr_avg_time/ImageServer/WMSServer|ndgd_ozone_8hr_avg_time",
+                 opacity=0.7, legend="", nocaps=True, demo="Warnungen", credit="NOAA / NWS (NAQFC)",
+                 info="Vorhersage der bodennahen Ozonwerte (8-Stunden-Mittel). Hohe Werte vor allem an heißen, sonnigen Sommertagen."),
+    "Duerre": dict(label="Dürre-Ausblick", group="Umwelt", icon="🏜", kind="static", wms=NWSV + "outlooks/cpc_drought_outlk/MapServer/WMSServer|0", opacity=0.7,
+                   legend="", nocaps=True, demo="Warnungen", credit="NOAA Climate Prediction Center",
+                   info="Monatlicher Dürre-Ausblick (CPC): wo sich Dürre voraussichtlich hält, verschärft, bildet oder auflöst."),
+    "QPF1": dict(label="Regen heute", group="Vorhersage", icon="☔", kind="static", wms=NWSV + "precip/wpc_qpf/MapServer/WMSServer|1", opacity=0.75,
+                 legend="", nocaps=True, demo="Regenmenge", credit="NOAA Weather Prediction Center",
+                 info="Erwartete Niederschlagsmenge für die nächsten 24 Stunden, von den Meteorologen des Weather Prediction Center erstellt."),
+    "QPF3": dict(label="Regen 3 Tage", group="Vorhersage", icon="🌂", kind="static", wms=NWSV + "precip/wpc_qpf/MapServer/WMSServer|9", opacity=0.75,
+                 legend="", nocaps=True, demo="Regenmenge", credit="NOAA Weather Prediction Center", info="Erwartete Niederschlagsmenge für die nächsten 3 Tage (WPC)."),
+    "QPF7": dict(label="Regen 7 Tage", group="Vorhersage", icon="🗓", kind="static", wms=NWSV + "precip/wpc_qpf/MapServer/WMSServer|11", opacity=0.75,
+                 legend="", nocaps=True, demo="Regenmenge", credit="NOAA Weather Prediction Center", info="Erwartete Niederschlagsmenge für die nächsten 7 Tage (WPC)."),
+    "CPCTemp": dict(label="Temperatur 6–10 Tage", group="Vorhersage", icon="🌡", kind="static", wms=NWSV + "outlooks/cpc_6_10_day_outlk/MapServer/WMSServer|0",
+                    opacity=0.65, legend="", nocaps=True, demo="Temperatur", credit="NOAA Climate Prediction Center",
+                    info="Ausblick des Climate Prediction Center: wird es in 6 bis 10 Tagen wärmer (rot) oder kälter (blau) als üblich?"),
+    "CPCRegen": dict(label="Niederschlag 6–10 Tage", group="Vorhersage", icon="💧", kind="static", wms=NWSV + "outlooks/cpc_6_10_day_outlk/MapServer/WMSServer|1",
+                     opacity=0.65, legend="", nocaps=True, demo="Regenmenge", credit="NOAA Climate Prediction Center",
+                     info="Ausblick des Climate Prediction Center: wird es in 6 bis 10 Tagen nasser (grün) oder trockener (braun) als üblich?"),
     "SatGeo": dict(label="GeoColor", group="Satellit", icon="🛰", kind="past", hours=48, step=600, wms=GIBS + "|GOES-East_ABI_GeoColor", opacity=1.0, sat=1,
                    demo="Satellit", credit="NASA GIBS / NOAA GOES",
                    info="GOES-Ost GeoColor (NASA GIBS): Echtfarben am Tag, Infrarot mit Stadtlichtern in der Nacht. Alle 10 Minuten, ca. 1–2 Std. Verzögerung."),
@@ -267,8 +301,15 @@ def region_of(lat, lon):
         return "eu"
 
 
+_tl = threading.local()     # Region einer einzelnen Anfrage (Parameter r=eu|us)
+
+
 def region():
-    """Aktive Kartenregion für die Seite „Radar & Karten“."""
+    """Aktive Kartenregion für die Seite „Radar & Karten“. Fragt die Seite mit r=eu|us an, gilt diese Region –
+    so bekommt sie nie Bilder der anderen Region (z. B. kurz nach dem Umstellen oder aus dem Browser-Cache)."""
+    r = getattr(_tl, "r", None)
+    if r:
+        return r
     if time.time() - _reg["t"] > 5:
         try:
             v = (((S.get_settings() or {}).get("s") or {}).get("region") or REGION_ENV or "auto")
@@ -748,7 +789,7 @@ def catalog():
                    click=("warn" if v.get("click") == "nws" else v.get("click")), legend=bool(v.get("legend")), sat=bool(v.get("sat")), arch=(k in _arch_set()),
                    **({"tile": {"url": EUM_WMS, "layer": v["wms"][4:], "fmt": "image/png" if v.get("tr") else "image/jpeg", "tr": bool(v.get("tr"))}}
                       if v.get("sat") and v["wms"].startswith("eum~") else {}),
-                   **({"tile": {"tpl": "/api/map/tile?layer=" + _pub(k) + "&z={z}&x={x}&y={y}&t={t}", "always": v.get("kind") == "static", "xyz": True}}
+                   **({"tile": {"tpl": "/api/map/tile?layer=" + _pub(k) + "&r=" + reg + "&z={z}&x={x}&y={y}&t={t}", "always": v.get("kind") == "static", "xyz": True}}
                       if tile_ok(k) and not v.get("sat") else {}),
                    **({"bounds": [[v["bbox"][2], v["bbox"][0]], [v["bbox"][3], v["bbox"][1]]]} if v.get("bbox") else {}))
               for k, v in CAT.items() if not v.get("hidden") and v.get("region", "eu") == reg]
@@ -779,7 +820,7 @@ def frames(key, full=False, hours=None, start=None, end=None):
         raise ValueError("layer")
     pk = _pub(key)
     if c["kind"] == "static":
-        return {"key": pk, "frames": [{"t": "", "kind": "now", "url": "/api/map/img?layer=" + pk}], "now": 0}
+        return {"key": pk, "frames": [{"t": "", "kind": "now", "url": "/api/map/img?layer=" + pk + "&r=" + region()}], "now": 0}
     now = datetime.now(timezone.utc)
     step = c["step"]
     if c["kind"] in ("past", "sat"):
@@ -831,7 +872,7 @@ def frames(key, full=False, hours=None, start=None, end=None):
         q = {"layer": pk, "t": _utc(t)}
         if use_primary:
             q["p"] = "1"
-        out.append({"t": _utc(t), "kind": kind, "url": "/api/map/img?" + urllib.parse.urlencode(q)})
+        out.append({"t": _utc(t), "kind": kind, "url": "/api/map/img?" + urllib.parse.urlencode({**q, "r": region()})})
     _LASTF[(key, full)] = out
     if not S.DEMO and out and pk not in hidden_layers():
         _prefetch(key, out, full)
@@ -849,7 +890,7 @@ def frames(key, full=False, hours=None, start=None, end=None):
         for t in arch:
             if lo2 <= t <= hi2 and _utc(t) not in have:
                 q = {"layer": pk, "t": _utc(t)}
-                extra.append({"t": _utc(t), "kind": "past", "url": "/api/map/img?" + urllib.parse.urlencode(q)})
+                extra.append({"t": _utc(t), "kind": "past", "url": "/api/map/img?" + urllib.parse.urlencode({**q, "r": region()})})
         out = sorted(extra + out, key=lambda f: f["t"])
         # lange Zeiträume ausdünnen (höchstens ~300 Bilder, das neueste bleibt)
         if len(out) > 300:
@@ -1446,6 +1487,7 @@ def debug_info(cov=False):
                    for k, v in CAT.items() if not v.get("hidden")},
     }
     out["services"] = services()
+    out["region"] = region()
     recent = [v for t, v in LAG if t > now - 60]
     out["lag"] = {"max": round(max(recent), 1) if recent else 0, "avg": round(sum(recent) / len(recent), 1) if recent else 0}
     out["backoff"] = {"enabled": backoff_enabled(), "active": backoff_active(), "until": BREAK["until"], "level": BREAK["level"], "trips": BREAK["trips"], "reason": BREAK["reason"]}
@@ -1819,6 +1861,14 @@ def demo_info(kind, lat, lng):
 def handle_get(h, path, q):
     if not path.startswith("/api/map/"):
         return False
+    _tl.r = q.get("r") if q.get("r") in ("eu", "us") else None
+    try:
+        return _handle_get(h, path, q)
+    finally:
+        _tl.r = None
+
+
+def _handle_get(h, path, q):
     p = path[len("/api/map/"):]
     if p == "layers":
         h._json(catalog())

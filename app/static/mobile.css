@@ -82,7 +82,7 @@ html.mob .credits{position:relative!important;font-size:10px;text-align:center;o
 html.mob #preview-tag{display:none}
 
 /* Overlays */
-html.mob #warn-pop{position:fixed!important;margin:0!important;overflow:auto;z-index:120}
+html.mob #warn-pop{position:fixed!important;margin:0!important;overflow:hidden;z-index:120}
 html.mob #modal{z-index:150;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 /* Liquid Glass: Kasten darf am Handy nicht mit dem Inhalt mitwachsen (sonst wird alles riesig/abgeschnitten) */
 html.mob.liquid #modal .modal-box{overflow:auto;border-radius:0}
