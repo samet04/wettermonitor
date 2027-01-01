@@ -192,7 +192,7 @@ _US = {
                      info="Kurzfristige Warnungen für Tornados, schwere Gewitter und Sturzfluten als Gebiete (NWS-Polygone)."),
     "Hurrikane": dict(label="Hurrikane", group="Gefahren", icon="🌀", kind="static", wms=(NC % "tropical_cyclones") +
                       "|tropical_cyclone_watches_warnings,tropical_cyclone_track_forecast,tropical_cyclone_intensity_forecast,active_tropical_cyclones",
-                      opacity=0.95, legend="", demo="Warnungen", credit="NOAA / National Hurricane Center", box=US_SATBOX,
+                      opacity=0.95, legend=(NC % "tropical_cyclones") + "|tropical_cyclone_watches_warnings", demo="Warnungen", credit="NOAA / National Hurricane Center", box=US_SATBOX,
                       info="Aktive tropische Wirbelstürme mit vorhergesagter Zugbahn und Küstenwarnungen (National Hurricane Center). Außerhalb der Saison meist leer."),
     "SPC1": dict(label="Unwetter heute", group="Gefahren", icon="🌩", kind="static", wms=SPC + "|25", opacity=0.75, legend="", nocaps=True,
                  demo="Warnungen", credit="NOAA Storm Prediction Center",
@@ -212,13 +212,13 @@ _US = {
                   demo="Warnungen", credit="NOAA / NWS (NDGD Smoke)",
                   info="Rauch von Waldbränden in Bodennähe (Vorhersage des NWS, stündlich). Gut zu sehen bei großen Bränden im Westen der USA und in Kanada."),
     # ── zusätzliche NOAA-Karten (mapservices.weather.noaa.gov, ArcGIS-WMS, Ebenen per Nummer) ──
-    "Feuerwetter": dict(label="Feuerwetter", group="Gefahren", icon="🔥", kind="static", wms=NWSV + "fire_weather/SPC_firewx/MapServer/WMSServer|0", opacity=0.75,
+    "Feuerwetter": dict(label="Feuerwetter", group="Gefahren", icon="🔥", kind="static", wms=NWSV + "fire_weather/SPC_firewx/MapServer/WMSServer|23,22", opacity=0.75,
                         legend="", nocaps=True, demo="Warnungen", credit="NOAA Storm Prediction Center",
                         info="SPC Fire Weather Outlook für heute: Gebiete mit erhöhter Waldbrandgefahr durch Wind, Trockenheit oder trockene Gewitter. Im Winter meist leer."),
-    "Winterwetter": dict(label="Winterwetter-Index", group="Gefahren", icon="🌨", kind="static", wms=NWSV + "outlooks/wpc_wssi/MapServer/WMSServer|4", opacity=0.75,
+    "Winterwetter": dict(label="Winterwetter-Index", group="Gefahren", icon="🌨", kind="static", wms=NWSV + "outlooks/wpc_wssi/MapServer/WMSServer|21", opacity=0.75,
                          legend="", nocaps=True, demo="Warnungen", credit="NOAA Weather Prediction Center (WSSI)",
                          info="Winter Storm Severity Index (WPC) für die nächsten 3 Tage: wie stark Schnee, Eis und Wind den Alltag beeinträchtigen – von gering bis extrem."),
-    "Schneehoehe": dict(label="Schneehöhe", group="Umwelt", icon="⛄", kind="static", wms=NWSR + "snow/NOHRSC_Snow_Analysis/MapServer/WMSServer|0", opacity=0.75,
+    "Schneehoehe": dict(label="Schneehöhe", group="Umwelt", icon="⛄", kind="static", wms=NWSR + "snow/NOHRSC_Snow_Analysis/MapServer/WMSServer|5", opacity=0.75,
                         legend="", nocaps=True, demo="Regenmenge", credit="NOAA NOHRSC",
                         info="Aktuelle Schneehöhe in den USA (NOAA National Snow Analysis, aus Messungen, Satellit und Schneemodell). Viermal am Tag neu."),
     "Feinstaub": dict(label="Feinstaub PM2.5", group="Umwelt", icon="😷", kind="static", wms=NWSR + "air_quality/ndgd_apm25_hr01/ImageServer/WMSServer|ndgd_apm25_hr01",
@@ -227,20 +227,20 @@ _US = {
     "Ozon": dict(label="Ozon", group="Umwelt", icon="🌫", kind="static", wms=NWSR + "air_quality/ndgd_ozone_8hr_avg_time/ImageServer/WMSServer|ndgd_ozone_8hr_avg_time",
                  opacity=0.7, legend="", nocaps=True, demo="Warnungen", credit="NOAA / NWS (NAQFC)",
                  info="Vorhersage der bodennahen Ozonwerte (8-Stunden-Mittel). Hohe Werte vor allem an heißen, sonnigen Sommertagen."),
-    "Duerre": dict(label="Dürre-Ausblick", group="Umwelt", icon="🏜", kind="static", wms=NWSV + "outlooks/cpc_drought_outlk/MapServer/WMSServer|0", opacity=0.7,
+    "Duerre": dict(label="Dürre-Ausblick", group="Umwelt", icon="🏜", kind="static", wms=NWSV + "outlooks/cpc_drought_outlk/MapServer/WMSServer|5", opacity=0.7,
                    legend="", nocaps=True, demo="Warnungen", credit="NOAA Climate Prediction Center",
                    info="Monatlicher Dürre-Ausblick (CPC): wo sich Dürre voraussichtlich hält, verschärft, bildet oder auflöst."),
-    "QPF1": dict(label="Regen heute", group="Vorhersage", icon="☔", kind="static", wms=NWSV + "precip/wpc_qpf/MapServer/WMSServer|1", opacity=0.75,
+    "QPF1": dict(label="Regen heute", group="Vorhersage", icon="☔", kind="static", wms=NWSV + "precip/wpc_qpf/MapServer/WMSServer|25", opacity=0.75,
                  legend="", nocaps=True, demo="Regenmenge", credit="NOAA Weather Prediction Center",
                  info="Erwartete Niederschlagsmenge für die nächsten 24 Stunden, von den Meteorologen des Weather Prediction Center erstellt."),
-    "QPF3": dict(label="Regen 3 Tage", group="Vorhersage", icon="🌂", kind="static", wms=NWSV + "precip/wpc_qpf/MapServer/WMSServer|9", opacity=0.75,
+    "QPF3": dict(label="Regen 3 Tage", group="Vorhersage", icon="🌂", kind="static", wms=NWSV + "precip/wpc_qpf/MapServer/WMSServer|17", opacity=0.75,
                  legend="", nocaps=True, demo="Regenmenge", credit="NOAA Weather Prediction Center", info="Erwartete Niederschlagsmenge für die nächsten 3 Tage (WPC)."),
-    "QPF7": dict(label="Regen 7 Tage", group="Vorhersage", icon="🗓", kind="static", wms=NWSV + "precip/wpc_qpf/MapServer/WMSServer|11", opacity=0.75,
+    "QPF7": dict(label="Regen 7 Tage", group="Vorhersage", icon="🗓", kind="static", wms=NWSV + "precip/wpc_qpf/MapServer/WMSServer|15", opacity=0.75,
                  legend="", nocaps=True, demo="Regenmenge", credit="NOAA Weather Prediction Center", info="Erwartete Niederschlagsmenge für die nächsten 7 Tage (WPC)."),
-    "CPCTemp": dict(label="Temperatur 6–10 Tage", group="Vorhersage", icon="🌡", kind="static", wms=NWSV + "outlooks/cpc_6_10_day_outlk/MapServer/WMSServer|0",
+    "CPCTemp": dict(label="Temperatur 6–10 Tage", group="Vorhersage", icon="🌡", kind="static", wms=NWSV + "outlooks/cpc_6_10_day_outlk/MapServer/WMSServer|1",
                     opacity=0.65, legend="", nocaps=True, demo="Temperatur", credit="NOAA Climate Prediction Center",
                     info="Ausblick des Climate Prediction Center: wird es in 6 bis 10 Tagen wärmer (rot) oder kälter (blau) als üblich?"),
-    "CPCRegen": dict(label="Niederschlag 6–10 Tage", group="Vorhersage", icon="💧", kind="static", wms=NWSV + "outlooks/cpc_6_10_day_outlk/MapServer/WMSServer|1",
+    "CPCRegen": dict(label="Niederschlag 6–10 Tage", group="Vorhersage", icon="💧", kind="static", wms=NWSV + "outlooks/cpc_6_10_day_outlk/MapServer/WMSServer|0",
                      opacity=0.65, legend="", nocaps=True, demo="Regenmenge", credit="NOAA Climate Prediction Center",
                      info="Ausblick des Climate Prediction Center: wird es in 6 bis 10 Tagen nasser (grün) oder trockener (braun) als üblich?"),
     "SatGeo": dict(label="GeoColor", group="Satellit", icon="🛰", kind="past", hours=48, step=600, wms=GIBS + "|GOES-East_ABI_GeoColor", opacity=1.0, sat=1,
@@ -264,6 +264,51 @@ _US = {
                          demo="Satellit", credit="NASA GIBS / NOAA GOES", info="GOES-Ost Air Mass RGB: Luftmassen, Jetstream und Tiefdruckwirbel. Alle 10 Minuten, ca. 1–2 Std. Verzögerung."),
 }
 _US_DWD = ["Temperatur", "Wind", "Luftdruck", "UV"]     # DWD-Karten, die weltweit Daten haben
+# ── Skalen für US-Karten, deren Dienst keine (lesbare) Legende liefert ──
+# Farben aus den Legenden der Anbieter (IEM-Farbtabellen, NOAA-ArcGIS-Legenden); Beschriftung metrisch / US.
+_MRMS = [("#0018ff", "1", "0.04"), ("#003cff", "2.5", "0.1"), ("#0096ff", "6", "0.25"), ("#00fea2", "13", "0.5"), ("#8afe00", "25", "1"),
+         ("#fed800", "51", "2"), ("#fe6000", "76", "3"), ("#fe0006", "100", "4"), ("#fe0096", "150", "6"), ("#fe00d2", "200", "8"), ("#fe24fe", "250", "10")]
+_CAT = [("#c1e9c1", "TSTM"), ("#66a366", "Marginal"), ("#ffe066", "Slight"), ("#ffa366", "Enhanced"), ("#e06666", "Moderate"), ("#ee99ee", "High")]
+_PROB = [("#c5a392", "5 %"), ("#ffeb7f", "15 %"), ("#ff7f7f", "30 %"), ("#ff7fff", "45 %"), ("#c895f6", "60 %")]
+_QPF = [("#7fff00", "0.25", "0.01"), ("#00ff00", "2.5", "0.1"), ("#088b00", "6", "0.25"), ("#104e8b", "13", "0.5"), ("#1e90ff", "19", "0.75"),
+        ("#00b2ee", "25", "1"), ("#00eeee", "32", "1.25"), ("#8968cd", "38", "1.5"), ("#912cee", "44", "1.75"), ("#8b008b", "51", "2"),
+        ("#8b0000", "64", "2.5"), ("#ff0000", "76", "3"), ("#ee4000", "100", "4"), ("#ff7f00", "130", "5"), ("#ce8500", "180", "7"),
+        ("#ffd700", "250", "10"), ("#ffff00", "380", "15"), ("#ffc0b7", "510", "20")]
+_CPC = lambda lo, hi: ([(c, l) for c, l in zip(lo, ["90 %", "", "70 %", "", "50 %", "", "33 %"])] + [("#a0a0a0", "Normal")] +
+                       [(c, l) for c, l in zip(hi, ["33 %", "", "50 %", "", "70 %", "", "90 %"])])
+SCALES = {
+    "NEXRAD": ("Radar (dBZ)", None, [(c, str(v)) for c, v in zip(["#6376a8", "#4568a6", "#60b4d4", "#43d67e", "#0eb314", "#0b840e", "#327308", "#ffe200",
+                                                                 "#ffac00", "#f80000", "#aa0000", "#ffeaff", "#f960fa", "#a400f7", "#05eaf0"], range(5, 80, 5))]),
+    "Regen1h": ("Regen (mm)", "Regen (in)", _MRMS[:8]),
+    "SF24": ("Regen (mm)", "Regen (in)", _MRMS),
+    "Regen72h": ("Regen (mm)", "Regen (in)", _MRMS + [("#fe8cfe", "380", "15")]),
+    "SPC1": ("Unwetterrisiko", None, _CAT), "SPC2": ("Unwetterrisiko", None, _CAT), "SPC3": ("Unwetterrisiko", None, _CAT),
+    "SPCTornado": ("Tornado-Risiko", None, [("#79ba7a", "2 %"), ("#bd998a", "5 %"), ("#ffe481", "10 %"), ("#ff8080", "15 %"),
+                                             ("#ff80ff", "30 %"), ("#c896f7", "45 %"), ("#104e8b", "60 %")]),
+    "SPCHagel": ("Hagel-Risiko", None, _PROB), "SPCWind": ("Sturmböen-Risiko", None, _PROB),
+    "Rauch": ("Rauch (µg/m³)", None, [(c, str(v)) for c, v in zip(["#c8b1aa", "#b69c95", "#a18379", "#8f6c61", "#7e5649", "#754536", "#7d3e2a",
+                                                                   "#8b3a21", "#a23717", "#b03412", "#bb320b", "#c73107", "#db3304", "#ee3901"],
+                                                                  [1, 12, 23, 34, 45, 56, 67, 78, 89, 100, 111, 122, 133, 150])]),
+    "Feuerwetter": ("Feuerwetter", None, [("#e69800", "Erhöht"), ("#ff0000", "Kritisch"), ("#e600a8", "Extrem"), ("#732600", "Trockengewitter")]),
+    "Winterwetter": ("Auswirkungen", None, [("#d2dfe7", "Winterwetter"), ("#faf5a3", "Gering"), ("#f7962f", "Mäßig"), ("#e61f26", "Stark"), ("#7853a1", "Extrem")]),
+    "Schneehoehe": ("Schnee (cm)", "Schnee (in)", [("#abc1bf", "1", "0.4"), ("#66c1c4", "5", "2"), ("#63a9cb", "10", "4"), ("#5079c8", "25", "10"),
+                                                   ("#3c3fc2", "50", "20"), ("#5720c3", "100", "39"), ("#7d01bb", "150", "59"), ("#b404b1", "250", "98"),
+                                                   ("#a91377", "500", "197"), ("#992b50", "750", "295"), ("#8b4545", "1000", "394")]),
+    "Feinstaub": ("PM2.5 (µg/m³)", None, [(c, str(v)) for c, v in zip(["#009900", "#bde539", "#f8ff4d", "#f6e74a", "#f18b3a", "#ea3625", "#de232c",
+                                                                       "#ca2b45", "#b6335f", "#9b3260", "#731010"], [0, 9, 12, 18, 36, 54, 72, 108, 144, 180, 250])]),
+    "Ozon": ("Ozon (ppb)", None, [(c, str(v)) for c, v in zip(["#105a96", "#0f82db", "#24a76e", "#72b800", "#b4d000", "#ded200", "#ff9100", "#fd5100",
+                                                              "#e32f12", "#c3344a", "#9f3d82", "#99004c"], [0, 13, 26, 39, 52, 65, 78, 91, 104, 130, 156, 180])]),
+    "Unwetter": ("Warnung", None, [("#ff0000", "Tornado"), ("#ffa500", "Schweres Gewitter"), ("#8b0000", "Sturzflut")]),
+    "Duerre": ("Dürre", None, [("#9b634a", "Hält an"), ("#ffde63", "Entsteht"), ("#b2ad69", "Endet"), ("#ded4bc", "Bessert sich")]),
+    "QPF1": ("Regen (mm)", "Regen (in)", _QPF[:14]), "QPF3": ("Regen (mm)", "Regen (in)", _QPF), "QPF7": ("Regen (mm)", "Regen (in)", _QPF),
+    "CPCTemp": ("Kälter ↔ wärmer", None, _CPC(["#221852", "#2e216f", "#005da1", "#389fdc", "#77b5e2", "#a0c0df", "#bfcbe4"],
+                                               ["#e7b168", "#e38b4b", "#da5731", "#c93b1a", "#b32e05", "#912600", "#702100"])),
+    "CPCRegen": ("Trockener ↔ nasser", None, _CPC(["#4f2f2f", "#804000", "#934639", "#9b5031", "#bb6d33", "#d8a74f", "#f0d493"],
+                                                  ["#b3d9ab", "#95ce7f", "#48b430", "#009620", "#007814", "#28600a", "#285300"])),
+}
+for _k, _sc in SCALES.items():
+    _US[_k]["scale"] = _sc
+
 for _k, _c in _US.items():
     _c.setdefault("region", "us")
     if _c.get("sat"):
@@ -786,7 +831,8 @@ def _parse(s):
 def catalog():
     reg = region()
     layers = [dict(key=_pub(k), **{x: v[x] for x in ("label", "group", "icon", "kind", "info", "opacity", "credit", "hours") if x in v},
-                   click=("warn" if v.get("click") == "nws" else v.get("click")), legend=bool(v.get("legend")), sat=bool(v.get("sat")), arch=(k in _arch_set()),
+                   click=("warn" if v.get("click") == "nws" else v.get("click")), legend=bool(v.get("legend") or v.get("scale")),
+                   ik="k:" + _pub(k), gid="g-" + {"Radar": "rad", "Satellit": "sat", "Gefahren": "gef", "Vorhersage": "vor", "Umwelt": "umw"}.get(v.get("group"), "x"), sat=bool(v.get("sat")), arch=(k in _arch_set()),
                    **({"tile": {"url": EUM_WMS, "layer": v["wms"][4:], "fmt": "image/png" if v.get("tr") else "image/jpeg", "tr": bool(v.get("tr"))}}
                       if v.get("sat") and v["wms"].startswith("eum~") else {}),
                    **({"tile": {"tpl": "/api/map/tile?layer=" + _pub(k) + "&r=" + reg + "&z={z}&x={x}&y={y}&t={t}", "always": v.get("kind") == "static", "xyz": True}}
@@ -1681,6 +1727,10 @@ def legend(key, horizontal=False):
 def scale(key):
     """Skala als Daten (Farbe + Beschriftung) aus der JSON-Legende des GeoServers – das Frontend zeichnet sie selbst, passend zur Breite."""
     c = CAT.get(_ik(key)) or {}
+    if c.get("scale"):                     # eigene Skala (US-Karten)
+        t, ti, its = c["scale"]
+        return {"title": t, "title_imp": ti or t, "own": True,
+                "items": [{"c": it[0], "l": it[1], **({"li": it[2]} if len(it) > 2 else {})} for it in its]}
     lay = c.get("legend")
     if not lay:
         return None

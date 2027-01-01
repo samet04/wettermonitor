@@ -1247,3 +1247,19 @@ button.credits svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColo
 html.mob .src{grid-template-columns:1fr}html.mob .src-r{font-size:14px}html.mob .src-intro{font-size:14px}
 html.mob #ui>button.credits{width:max-content!important;max-width:calc(100% - 24px);margin:6px auto 10px!important;align-self:center!important;left:auto!important;font-size:11px;padding:5px 10px 5px 8px}
 html:not(.mob) .modal-box.srcbox{width:1180px;max-width:none}
+
+/* ───────── Radar & Karten: eigene Symbole statt Emojis ───────── */
+svg.mi{width:1.15em;height:1.15em;display:block;flex:none;color:var(--mi,#9fd0ff)}
+[data-g="g-rad"]{--mi:#7cc4ff}[data-g="g-sat"]{--mi:#c3a6ff}[data-g="g-gef"]{--mi:#ffb35c}[data-g="g-vor"]{--mi:#6fe0c4}[data-g="g-umw"]{--mi:#9be37a}
+.rd-gb button span{display:flex;align-items:center;justify-content:center;width:1.15em;height:1.15em}
+.rd-gb button.act svg.mi{color:#fff}
+.pk-i .pk-ic{display:flex;align-items:center}
+.rd-info b{display:flex;align-items:center;gap:10px}.rd-info b svg.mi{width:1.05em;height:1.05em}
+.rm-tag{display:inline-flex;align-items:center;gap:7px}.rm-tag svg.mi{--mi:currentColor}
+.rd-modes button{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.rd-modes .mi-s{display:flex}.rd-modes .mi-s svg.mi{--mi:currentColor;width:1.1em;height:1.1em}
+.mi-e{font-size:.9em}
+.rd-modes button{gap:6px;padding-left:4px;padding-right:4px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rd-modes button{flex:1 1 auto}html[lang="en"] .rd-modes button{font-size:17px}
+html.mob .rd-modes button{gap:4px}html.mob .rd-modes .mi-s svg.mi{width:1em;height:1em}
+#rd-sl.own{text-transform:none;letter-spacing:.02em}

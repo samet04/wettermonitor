@@ -5,6 +5,7 @@
   // Kartenregion an jede Karten-Anfrage hängen: Europa und Amerika nutzen teils dieselben Kartennamen,
   // ohne r= könnte der Browser-Cache (oder ein gerade umgestellter Server) Bilder der anderen Region liefern.
   const RQ = (u) => (typeof u === 'string' && u.startsWith('/api/map/') && !/[?&]r=/.test(u) && meta && meta.region) ? u + (u.includes('?') ? '&' : '?') + 'r=' + meta.region : u;
+  document.querySelectorAll('[data-mi]').forEach((e) => { e.innerHTML = MapIcon.named(e.dataset.mi); });
   const J = async (u, body) => {
     u = RQ(u);
     const r = await fetch(u, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
@@ -86,7 +87,7 @@
     key = info.key; cfg.layer = key; save();
     S.layer = key; S.info = info; S.kind = info.kind;
     document.querySelectorAll('#rd-tabs button').forEach((b) => b.classList.toggle('act', b.dataset.k === key));
-    $('#rd-info').innerHTML = '<b>' + esc(info.icon + ' ' + info.label) + '</b><span>' + esc(info.info) + '</span><small>' + esc(credit(info)) + '</small>';
+    $('#rd-info').innerHTML = '<b data-g="' + (info.gid || '') + '">' + MapIcon(info) + esc(info.label) + '</b><span>' + esc(info.info) + '</span><small>' + esc(credit(info)) + '</small>';
     setScale(info);
     $('#rd-q').hidden = !(info.tile && !info.tile.always); syncQ();
     const timed = ['past', 'nowcast', 'model', 'sat'].includes(info.kind);
@@ -523,9 +524,11 @@
   let lastScale = null;
   function drawScale(d) {
     lastScale = d;
-    const box = $('#rd-sc'), items = d.items || [], n = items.length; if (!n) return false;
+    const box = $('#rd-sc'), imp = window.WM_UNITS === 'imperial', n = (d.items || []).length; if (!n) return false;
+    const items = d.items.map((i) => (imp && i.li != null ? { c: i.c, l: i.li } : i));   // eigene Skalen haben US-Beschriftungen
     const W = Math.max(200, box.clientWidth || 600), maxLen = Math.max(1, ...items.map((i) => String(i.l || '').length));
-    const cap = Math.max(2, Math.floor(W / (maxLen * 9.5 + 14))), step = Math.max(1, Math.ceil(n / cap));
+    const fitsAll = maxLen * 9.5 + 10 <= W / n;   // jede Beschriftung passt in ihr Feld (z. B. Kategorien) → alle zeigen
+    const cap = Math.max(2, Math.floor(W / (maxLen * 9.5 + 14))), step = fitsAll ? 1 : Math.max(1, Math.ceil(n / cap));
     let h = '<div class="sc-bar">' + items.map((i) => '<i style="background:' + esc(i.c) + '"></i>').join('') + '</div><div class="sc-lab">';
     items.forEach((i, k) => {
       if (!i.l || k % step !== 0 && !(k === n - 1 && (n - 1) % step >= step / 2)) return;
@@ -537,8 +540,8 @@
   function setScale(info) {
     const sc = $('#rd-scale'), im = $('#rd-scale-img'), box = $('#rd-sc'), key = info && info.key, tok = ++scaleTok;
     if (!(info && info.legend)) { sc.hidden = true; im.removeAttribute('src'); box.innerHTML = ''; return; }
-    sc.hidden = false; $('#rd-scale-link').href = RQ('/api/map/legend?layer=' + encodeURIComponent(key));
-    $('#rd-sl').textContent = 'Skala'; box.hidden = false; box.innerHTML = '<span class="sc-wait">Skala wird geladen …</span>'; lastScale = null; im.hidden = true; im.removeAttribute('src');
+    sc.hidden = false; $('#rd-scale-link').hidden = false; $('#rd-scale-link').href = RQ('/api/map/legend?layer=' + encodeURIComponent(key));
+    $('#rd-sl').textContent = 'Skala'; $('#rd-sl').classList.remove('own'); box.hidden = false; box.innerHTML = '<span class="sc-wait">Skala wird geladen …</span>'; lastScale = null; im.hidden = true; im.removeAttribute('src');
     const fallback = () => {       // JSON-Legende nicht verfügbar → Bild des Servers
       if (tok !== scaleTok) return; box.hidden = true; im.hidden = false; im.dataset.v = '';
       im.onerror = () => { if (!im.dataset.v) { im.dataset.v = '1'; im.src = RQ('/api/map/legend?layer=' + encodeURIComponent(key)); } else sc.hidden = true; };
@@ -547,12 +550,15 @@
     fetch(RQ('/api/map/scale?layer=' + encodeURIComponent(key))).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((d) => {
       if (tok !== scaleTok) return;
       if (!drawScale(d)) return fallback();
-      if (d.title && d.title.length <= 18) $('#rd-sl').textContent = d.title;
+      const ttl = (window.WM_UNITS === 'imperial' && d.title_imp) || d.title;
+      if (ttl && ttl.length <= 18) $('#rd-sl').textContent = ttl;
+      $('#rd-sl').classList.toggle('own', !!d.own);   // Einheiten wie µg/m³ nicht in Großbuchstaben
+      $('#rd-scale-link').hidden = !!d.own;          // eigene Skala: kein Bild des Anbieters
     }).catch(fallback);
   }
   function credit(info) { return info.credit ? '© ' + info.credit : /EUMETSAT/.test(info.info) ? '© EUMETSAT (EUMETView)' : '© Deutscher Wetterdienst (CC BY 4.0)'; }
   function setInfo(info) {
-    $('#rd-info').innerHTML = '<b>' + esc(info.icon + ' ' + info.label) + '</b><span>' + esc(info.info) + '</span><small>' + esc(credit(info)) + '</small>';
+    $('#rd-info').innerHTML = '<b data-g="' + (info.gid || '') + '">' + MapIcon(info) + esc(info.label) + '</b><span>' + esc(info.info) + '</span><small>' + esc(credit(info)) + '</small>';
   }
   function syncQ() { document.querySelectorAll('#rd-q [data-q]').forEach((b) => b.classList.toggle('act', (+b.dataset.q === 1) === !!cfg.sharp)); }
   const curMaps = () => (MODE === 'multi' && MV.maps.length ? MV.maps : [map]);
@@ -722,7 +728,7 @@
     document.querySelectorAll('#rd-tabs button').forEach((b) => b.classList.toggle('act', b.dataset.k === key));
     if (info) { setInfo(info); setScale(info); }
   }
-  function mvTags() { document.querySelectorAll('.rm-pane').forEach((p, i) => { const inf = INFO(cfg.multi.layers[i]); p.querySelector('.rm-tag').textContent = inf ? inf.icon + ' ' + inf.label : ''; }); }
+  function mvTags() { document.querySelectorAll('.rm-pane').forEach((p, i) => { const inf = INFO(cfg.multi.layers[i]); p.querySelector('.rm-tag').innerHTML = inf ? MapIcon(inf) + esc(inf.label) : ''; }); }
   async function loadMulti(keepT) {
     clearAll(); msg(''); S.timerStarted = false; S.layer = '_multi'; S.kind = 'multi'; S.info = { key: '_multi', label: 'Multiview', icon: '▦', info: '', opacity: 0.8 };
     if (MV.maps.length !== cfg.multi.n) mvBuild();
@@ -797,7 +803,7 @@
     $('#rd-tabs').innerHTML = meta.groups.map((g) => {
       const ls = meta.layers.filter((l) => l.group === g && !hid.has(l.key));
       return ls.length ? '<div class="rd-gh">' + esc(g) + '</div><div class="rd-gb">' + ls.map((l) =>
-        '<button type="button" data-k="' + l.key + '"><span>' + l.icon + '</span>' + esc(l.label) + '</button>').join('') + '</div>' : '';
+        '<button type="button" data-k="' + l.key + '" data-g="' + (l.gid || '') + '"><span>' + MapIcon(l) + '</span>' + esc(l.label) + '</button>').join('') + '</div>' : '';
     }).join('') + '<button type="button" class="rd-pickbtn" id="rd-pickbtn"><span>✎</span>Karten auswählen' + (hid.size ? '<small>' + hid.size + ' ausgeblendet</small>' : '') + '</button>';
     const cur = MODE === 'multi' ? cfg.multi.layers[MV.act] : S.layer;
     document.querySelectorAll('#rd-tabs button[data-k]').forEach((b) => b.classList.toggle('act', b.dataset.k === cur));
@@ -810,7 +816,7 @@
         const on = ls.filter((l) => !hid.has(l.key)).length;
         return '<section class="pk-g"><div class="pk-gh"><b>' + esc(g) + '</b><span>' + on + ' von ' + ls.length + '</span>' +
           '<button type="button" data-pg="' + esc(g) + '" data-on="1"' + (on === ls.length ? ' disabled' : '') + '>Alle</button><button type="button" data-pg="' + esc(g) + '" data-on="0"' + (on === 0 ? ' disabled' : '') + '>Keine</button></div>' +
-          '<div class="pk-gb">' + ls.map((l) => '<button type="button" class="pk-i' + (hid.has(l.key) ? '' : ' on') + '" data-pk="' + l.key + '" aria-pressed="' + !hid.has(l.key) + '"><span class="pk-ic">' + l.icon + '</span><span class="pk-l">' + esc(l.label) + '</span><span class="pk-c" aria-hidden="true"></span></button>').join('') + '</div></section>';
+          '<div class="pk-gb">' + ls.map((l) => '<button type="button" class="pk-i' + (hid.has(l.key) ? '' : ' on') + '" data-g="' + (l.gid || '') + '" data-pk="' + l.key + '" aria-pressed="' + !hid.has(l.key) + '"><span class="pk-ic">' + MapIcon(l) + '</span><span class="pk-l">' + esc(l.label) + '</span><span class="pk-c" aria-hidden="true"></span></button>').join('') + '</div></section>';
       }).join('') + '<div class="pk-foot"><span>' + vis + ' von ' + meta.layers.length + ' Karten sichtbar</span><button type="button" class="pk-done" data-done="1">Fertig</button></div>';
   }
   function setHidden(keys) {

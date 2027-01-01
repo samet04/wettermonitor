@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.2 – 2026-12-29
+
+### New
+
+- **Own symbols instead of emojis** on the “Radar & maps” page: every map has a clean line symbol, tinted by group (radar blue, satellite violet, hazards orange, forecast turquoise, environment green). They look the same on every device – no more colorful phone emojis. This also applies to the mode buttons (map, thunderstorm, multiview), the info box, the multiview labels and the “Choose maps” window.
+- **Scales for the US maps:** nearly every American map now shows a color scale at the bottom – NEXRAD (dBZ), rain 1 h / 24 h / 72 h, SPC outlooks (TSTM to High), tornado, hail and wind probabilities, wildfire smoke, storm polygons, hurricanes, rain forecasts, 6–10 day outlooks, fire weather, winter storm index, snow depth, PM2.5, ozone and drought. Rain and snow are labeled in inches with US units and in mm/cm otherwise.
+
+### Fixed
+
+- **Some of the new US maps from 2.0.1 showed the wrong product:** NOAA's map service numbers its layers differently for map images than in its catalog. “Rain today / 3 days / 7 days”, the winter storm index, fire weather, snow depth and drought now show the intended map, and the 6–10 day temperature and precipitation outlooks are no longer swapped.
+
 ## 2.0.1 – 2026-12-28
 
 ### New
