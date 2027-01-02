@@ -6,8 +6,8 @@
  "namedLogo": "docker",
  "logoColor": "white",
  "_parts": {
-  "hub": 1558,
-  "ghcr": 1200,
-  "total": 2758
+  "hub": 1564,
+  "ghcr": 1246,
+  "total": 2810
  }
 }
